@@ -28,9 +28,9 @@ namespace RuntimeSpy.WebBrowser {
         const string FileProtocolsAreNotSupported = "/_content/rsenvblazor/webBrowser/fileNotSupported.html";
         const string Home = "/_content/rsenvblazor/webBrowser/home.html";
 
-        string iframeURL = Home;
+        internal string iframeURL = Home;
         int refreshKey;
-        string url = string.Empty;
+        internal string url = string.Empty;
         ElementReference iframeElement;
         IJSObjectReference? module;
 
@@ -62,7 +62,7 @@ namespace RuntimeSpy.WebBrowser {
         /// <summary>
         /// Refreshes the iframe.
         /// </summary>
-        void Refresh() {
+        internal void Refresh() {
             refreshKey++;
             StateHasChanged();
         }
@@ -70,12 +70,12 @@ namespace RuntimeSpy.WebBrowser {
         /// <summary>
         /// Aborts the webpage currently being loaded.
         /// </summary>
-        async Task Abort() {
+        internal async Task Abort() {
             if (module is not null)
                 await module.InvokeVoidAsync("abortIframe", iframeElement);
         }
 
-        void Navigate() {
+        internal void Navigate() {
             StateHasChanged();
             url = url.Replace("\r\n", string.Empty)
                 .Replace("\n", string.Empty)

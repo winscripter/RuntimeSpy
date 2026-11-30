@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\rsenv\rsenv.csproj" />
     <ProjectReference Include="..\RuntimeSpy.Contracts.Application\RuntimeSpy.Contracts.Application.csproj" />
     <ProjectReference Include="..\UI\RuntimeSpy.UI.Razor\RuntimeSpy.UI.Razor.csproj" />
   </ItemGroup>

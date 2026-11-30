@@ -17,9 +17,10 @@
 //
 
 namespace RuntimeSpy.COM {
-    static class HRESULT {
+    public static class HRESULT {
         public const int S_OK = 0;
         public const int S_FALSE = 1;
         public const int E_FAIL = unchecked((int)0x80004005);
+        public const int E_NOTIMPL = unchecked((int)0x80004001);
     }
 }

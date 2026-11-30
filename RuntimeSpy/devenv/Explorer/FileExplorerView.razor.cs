@@ -20,6 +20,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
+using RuntimeSpy;
 using RuntimeSpy.UI.Razor.Iron;
 using System.Globalization;
 using System.IO.Compression;
@@ -40,52 +41,52 @@ namespace devenv.Explorer {
     /// The title of the hosting window or tab follows the current folder.
     /// </remarks>
     public partial class FileExplorerView : IDisposable {
-        private const string Caption = "File Explorer";
+        const string Caption = "File Explorer";
 
-        private readonly HashSet<UPath> selected = new();
-        private readonly Stack<UPath> backHistory = new();
-        private readonly Stack<UPath> forwardHistory = new();
+        readonly HashSet<UPath> selected = new();
+        readonly Stack<UPath> backHistory = new();
+        readonly Stack<UPath> forwardHistory = new();
 
-        private ElementReference root;
-        private ElementReference list;
-        private ElementReference fileMenuButton;
-        private ElementReference editMenuButton;
-        private ElementReference viewMenuButton;
-        private ElementReference renameInput;
-        private InputFile? uploadInput;
+        ElementReference root;
+        ElementReference list;
+        ElementReference fileMenuButton;
+        ElementReference editMenuButton;
+        ElementReference viewMenuButton;
+        ElementReference renameInput;
+        InputFile? uploadInput;
 
-        private UPath current = ExplorerPaths.DriveRoot;
-        private List<ExplorerItem> items = new();
-        private List<ExplorerItem> visible = new();
-        private string addressText = "";
-        private string searchText = "";
+        UPath current = ExplorerPaths.DriveRoot;
+        List<ExplorerItem> items = new();
+        List<ExplorerItem> visible = new();
+        string addressText = "";
+        string searchText = "";
 
-        private ExplorerViewMode viewMode = ExplorerViewMode.Details;
-        private ExplorerSortColumn sortColumn = ExplorerSortColumn.Name;
-        private bool sortAscending = true;
-        private bool showRibbon = true;
-        private bool showNavigationPane = true;
+        ExplorerViewMode viewMode = ExplorerViewMode.Details;
+        ExplorerSortColumn sortColumn = ExplorerSortColumn.Name;
+        bool sortAscending = true;
+        bool showRibbon = true;
+        bool showNavigationPane = true;
 
-        private int focusIndex = -1;
-        private int anchorIndex = -1;
-        private int pendingSingleSelect = -1;
-        private bool scrollToFocus;
+        int focusIndex = -1;
+        int anchorIndex = -1;
+        int pendingSingleSelect = -1;
+        bool scrollToFocus;
 
-        private UPath? renaming;
-        private string renameText = "";
-        private bool focusRenameInput;
+        UPath? renaming;
+        string renameText = "";
+        bool focusRenameInput;
 
-        private List<UPath>? dragging;
-        private UPath? dropTarget;
+        List<UPath>? dragging;
+        UPath? dropTarget;
 
-        private int version;
-        private string lastTitle = "";
-
-        [Inject]
-        private IronRuntime Iron { get; set; } = default!;
+        int version;
+        string lastTitle = "";
 
         [Inject]
-        private IJSRuntime JS { get; set; } = default!;
+        IronRuntime Iron { get; set; } = default!;
+
+        [Inject]
+        IJSRuntime JS { get; set; } = default!;
 
         /// <summary>
         /// The folder to show first, as a Windows path such as <c>C:\System</c>. Defaults to C:\.
@@ -105,22 +106,22 @@ namespace devenv.Explorer {
         [CascadingParameter]
         public IronContentHandle? Host { get; set; }
 
-        private ExplorerOperations Operations { get; } = new(VM.Instance.Disk);
+        ExplorerOperations Operations { get; } = new(VM.Instance.Disk);
 
-        private bool HasSelection => selected.Count > 0;
+        bool HasSelection => selected.Count > 0;
 
-        private bool CanGoBack => backHistory.Count > 0;
+        bool CanGoBack => backHistory.Count > 0;
 
-        private bool CanGoForward => forwardHistory.Count > 0;
+        bool CanGoForward => forwardHistory.Count > 0;
 
-        private bool CanGoUp => current != ExplorerPaths.DriveRoot;
+        bool CanGoUp => current != ExplorerPaths.DriveRoot;
 
-        private int DiskPercent => Operations.QuotaBytes == 0 ? 0 : (int)Math.Round(Operations.UsedBytes * 100.0 / Operations.QuotaBytes);
+        int DiskPercent => Operations.QuotaBytes == 0 ? 0 : (int)Math.Round(Operations.UsedBytes * 100.0 / Operations.QuotaBytes);
 
         /// <summary>
         /// The total size of the selection when it holds only files, like Explorer's status bar.
         /// </summary>
-        private long? SelectedFilesSize {
+        long? SelectedFilesSize {
             get {
                 List<ExplorerItem> s = SelectedItems();
                 return s.Count > 0 && s.All(i => !i.IsDirectory) ? s.Sum(i => i.Size) : null;
@@ -163,18 +164,18 @@ namespace devenv.Explorer {
             ExplorerOperations.DiskChanged -= OnDiskChanged;
         }
 
-        private void OnSharedStateChanged() {
+        void OnSharedStateChanged() {
             _ = InvokeAsync(StateHasChanged);
         }
 
-        private void OnDiskChanged() {
+        void OnDiskChanged() {
             _ = InvokeAsync(() => {
                 Load();
                 StateHasChanged();
             });
         }
 
-        private async Task UpdateHostTitleAsync() {
+        async Task UpdateHostTitleAsync() {
             string title = ExplorerPaths.GetDisplayName(current);
             if (title == lastTitle) {
                 return;
@@ -194,7 +195,7 @@ namespace devenv.Explorer {
         /// If the folder itself is gone (for example deleted by a program in the VM), goes up
         /// to the nearest folder that still exists.
         /// </summary>
-        private void Load() {
+        void Load() {
             IFileSystem fs = Operations.FileSystem;
             while (current != ExplorerPaths.DriveRoot && !fs.DirectoryExists(current)) {
                 current = current.GetDirectory();
@@ -213,7 +214,7 @@ namespace devenv.Explorer {
         /// <summary>
         /// Applies the search filter and the sort order to the listed items.
         /// </summary>
-        private void UpdateVisible() {
+        void UpdateVisible() {
             UPath? focused = focusIndex >= 0 && focusIndex < visible.Count ? visible[focusIndex].Path : null;
 
             IEnumerable<ExplorerItem> query = items;
@@ -233,7 +234,7 @@ namespace devenv.Explorer {
             }
         }
 
-        private int CompareItems(ExplorerItem a, ExplorerItem b) {
+        int CompareItems(ExplorerItem a, ExplorerItem b) {
             // Folders always come first, as in Explorer.
             if (a.IsDirectory != b.IsDirectory) {
                 return a.IsDirectory ? -1 : 1;
@@ -253,7 +254,7 @@ namespace devenv.Explorer {
         /// <summary>
         /// Compares names the way Explorer does, with numbers by value: "file2" before "file10".
         /// </summary>
-        private static int NaturalCompare(string x, string y) {
+        static int NaturalCompare(string x, string y) {
             int i = 0;
             int j = 0;
             while (i < x.Length && j < y.Length) {
@@ -284,7 +285,7 @@ namespace devenv.Explorer {
             return (x.Length - i).CompareTo(y.Length - j);
         }
 
-        private void SortBy(ExplorerSortColumn column) {
+        void SortBy(ExplorerSortColumn column) {
             if (sortColumn == column) {
                 sortAscending = !sortAscending;
             } else {
@@ -294,20 +295,20 @@ namespace devenv.Explorer {
             UpdateVisible();
         }
 
-        private string SortArrow(ExplorerSortColumn column) {
+        string SortArrow(ExplorerSortColumn column) {
             return sortColumn != column ? "" : sortAscending ? "▲" : "▼";
         }
 
-        private List<ExplorerItem> SelectedItems() {
+        List<ExplorerItem> SelectedItems() {
             return visible.Where(i => selected.Contains(i.Path)).ToList();
         }
 
-        private string SelectionStatusText() {
+        string SelectionStatusText() {
             string text = $"{selected.Count} {(selected.Count == 1 ? "item" : "items")} selected";
             return SelectedFilesSize is long size ? text + "  " + ExplorerPaths.FormatSize(size) : text;
         }
 
-        private static string Tooltip(ExplorerItem item) {
+        static string Tooltip(ExplorerItem item) {
             StringBuilder sb = new();
             sb.Append(item.Name).Append('\n').Append("Type: ").Append(item.TypeName);
             if (!item.IsDirectory) {
@@ -319,11 +320,11 @@ namespace devenv.Explorer {
 
         // ---------------------------------------------------------------- Navigation
 
-        private Task NavigateAsync(UPath folder) {
+        Task NavigateAsync(UPath folder) {
             return NavigateCoreAsync(folder, addToHistory: true, select: null);
         }
 
-        private async Task NavigateCoreAsync(UPath folder, bool addToHistory, UPath? select) {
+        async Task NavigateCoreAsync(UPath folder, bool addToHistory, UPath? select) {
             await CommitRenameAsync();
             if (!Operations.FileSystem.DirectoryExists(folder)) {
                 await ShowErrorAsync($"'{ExplorerPaths.ToDisplay(folder)}' is unavailable. It may have been moved or deleted.");
@@ -347,7 +348,7 @@ namespace devenv.Explorer {
             }
         }
 
-        private async Task GoBackAsync() {
+        async Task GoBackAsync() {
             if (backHistory.Count > 0) {
                 UPath from = current;
                 forwardHistory.Push(current);
@@ -355,7 +356,7 @@ namespace devenv.Explorer {
             }
         }
 
-        private async Task GoForwardAsync() {
+        async Task GoForwardAsync() {
             if (forwardHistory.Count > 0) {
                 UPath from = current;
                 backHistory.Push(current);
@@ -363,20 +364,20 @@ namespace devenv.Explorer {
             }
         }
 
-        private async Task GoUpAsync() {
+        async Task GoUpAsync() {
             if (CanGoUp) {
                 // Select the folder we came from, as Explorer does.
                 await NavigateCoreAsync(current.GetDirectory(), addToHistory: true, select: current);
             }
         }
 
-        private Task RefreshAsync() {
+        Task RefreshAsync() {
             Operations.RecalculateUsage();
             Load();
             return Task.CompletedTask;
         }
 
-        private async Task OnAddressKeyDownAsync(KeyboardEventArgs e) {
+        async Task OnAddressKeyDownAsync(KeyboardEventArgs e) {
             if (e.Key == "Enter") {
                 if (ExplorerPaths.TryParseFolder(Operations.FileSystem, addressText, out UPath folder)) {
                     await NavigateAsync(folder);
@@ -391,11 +392,11 @@ namespace devenv.Explorer {
             }
         }
 
-        private void ResetAddress() {
+        void ResetAddress() {
             addressText = ExplorerPaths.ToDisplay(current);
         }
 
-        private async Task OnSearchKeyDown(KeyboardEventArgs e) {
+        async Task OnSearchKeyDown(KeyboardEventArgs e) {
             if (e.Key == "Escape") {
                 searchText = "";
                 UpdateVisible();
@@ -410,7 +411,7 @@ namespace devenv.Explorer {
 
         // ---------------------------------------------------------------- Selection
 
-        private void SelectOnly(int index) {
+        void SelectOnly(int index) {
             selected.Clear();
             if (index >= 0 && index < visible.Count) {
                 selected.Add(visible[index].Path);
@@ -420,7 +421,7 @@ namespace devenv.Explorer {
             scrollToFocus = true;
         }
 
-        private void ToggleSelection(int index) {
+        void ToggleSelection(int index) {
             UPath path = visible[index].Path;
             if (!selected.Remove(path)) {
                 selected.Add(path);
@@ -429,7 +430,7 @@ namespace devenv.Explorer {
             anchorIndex = index;
         }
 
-        private void SelectRange(int from, int to, bool additive) {
+        void SelectRange(int from, int to, bool additive) {
             if (!additive) {
                 selected.Clear();
             }
@@ -442,23 +443,23 @@ namespace devenv.Explorer {
             scrollToFocus = true;
         }
 
-        private void SelectAll() {
+        void SelectAll() {
             selected.Clear();
             selected.UnionWith(visible.Select(i => i.Path));
         }
 
-        private void SelectNone() {
+        void SelectNone() {
             selected.Clear();
         }
 
-        private void InvertSelection() {
+        void InvertSelection() {
             HashSet<UPath> all = visible.Select(i => i.Path).ToHashSet();
             all.ExceptWith(selected);
             selected.Clear();
             selected.UnionWith(all);
         }
 
-        private void SelectPaths(IEnumerable<UPath> paths) {
+        void SelectPaths(IEnumerable<UPath> paths) {
             selected.Clear();
             foreach (UPath p in paths) {
                 if (visible.Any(i => i.Path == p)) {
@@ -470,7 +471,7 @@ namespace devenv.Explorer {
             scrollToFocus = focusIndex >= 0;
         }
 
-        private void OnItemMouseDown(MouseEventArgs e, int index) {
+        void OnItemMouseDown(MouseEventArgs e, int index) {
             UPath path = visible[index].Path;
             pendingSingleSelect = -1;
             if (e.Button == 2) {
@@ -497,14 +498,14 @@ namespace devenv.Explorer {
             }
         }
 
-        private void OnItemClick(MouseEventArgs e, int index) {
+        void OnItemClick(MouseEventArgs e, int index) {
             if (pendingSingleSelect == index && !e.CtrlKey && !e.ShiftKey) {
                 SelectOnly(index);
             }
             pendingSingleSelect = -1;
         }
 
-        private void OnBackgroundMouseDown(MouseEventArgs e) {
+        void OnBackgroundMouseDown(MouseEventArgs e) {
             if (e.Button == 0 && !e.CtrlKey && !e.ShiftKey) {
                 SelectNone();
                 focusIndex = -1;
@@ -513,7 +514,7 @@ namespace devenv.Explorer {
 
         // ---------------------------------------------------------------- Keyboard
 
-        private async Task OnRootKeyDownAsync(KeyboardEventArgs e) {
+        async Task OnRootKeyDownAsync(KeyboardEventArgs e) {
             if (e.Key == "F5") {
                 await RefreshAsync();
             } else if (e.AltKey && e.Key == "ArrowLeft") {
@@ -525,7 +526,7 @@ namespace devenv.Explorer {
             }
         }
 
-        private async Task OnListKeyDownAsync(KeyboardEventArgs e) {
+        async Task OnListKeyDownAsync(KeyboardEventArgs e) {
             if (renaming != null || e.AltKey) {
                 // Typing in the rename box, or a navigation key the root handles.
                 if (e.AltKey && e.Key == "Enter") {
@@ -593,7 +594,7 @@ namespace devenv.Explorer {
             }
         }
 
-        private async Task GoBackOrUpAsync() {
+        async Task GoBackOrUpAsync() {
             if (CanGoBack) {
                 await GoBackAsync();
             } else {
@@ -601,7 +602,7 @@ namespace devenv.Explorer {
             }
         }
 
-        private void MoveFocus(int index, bool extend) {
+        void MoveFocus(int index, bool extend) {
             if (visible.Count == 0) {
                 return;
             }
@@ -616,7 +617,7 @@ namespace devenv.Explorer {
         /// <summary>
         /// Typing a letter selects the next item whose name starts with it, as in Explorer.
         /// </summary>
-        private void JumpToLetter(string letter) {
+        void JumpToLetter(string letter) {
             for (int step = 1; step <= visible.Count; step++) {
                 int i = (Math.Max(focusIndex, -1) + step) % visible.Count;
                 if (visible[i].Name.StartsWith(letter, StringComparison.OrdinalIgnoreCase)) {
@@ -628,7 +629,7 @@ namespace devenv.Explorer {
 
         // ---------------------------------------------------------------- Opening
 
-        private async Task OpenSelectionAsync() {
+        async Task OpenSelectionAsync() {
             ExplorerItem? item = focusIndex >= 0 && focusIndex < visible.Count && selected.Contains(visible[focusIndex].Path)
                 ? visible[focusIndex]
                 : SelectedItems().FirstOrDefault();
@@ -637,7 +638,7 @@ namespace devenv.Explorer {
             }
         }
 
-        private async Task OpenAsync(ExplorerItem item) {
+        async Task OpenAsync(ExplorerItem item) {
             if (renaming != null) {
                 return;
             }
@@ -653,7 +654,7 @@ namespace devenv.Explorer {
                 });
         }
 
-        private async Task OpenInNewWindowAsync(UPath folder) {
+        async Task OpenInNewWindowAsync(UPath folder) {
             await Iron.CreateWindowAsync<FileExplorerView>(
                 new IronWindowOptions { Title = ExplorerPaths.GetDisplayName(folder), Width = 820, Height = 520 },
                 new Dictionary<string, object?> {
@@ -664,20 +665,20 @@ namespace devenv.Explorer {
 
         // ---------------------------------------------------------------- Rename
 
-        private void BeginRenameSelected() {
+        void BeginRenameSelected() {
             List<ExplorerItem> s = SelectedItems();
             if (s.Count == 1) {
                 BeginRename(s[0].Path);
             }
         }
 
-        private void BeginRename(UPath path) {
+        void BeginRename(UPath path) {
             renaming = path;
             renameText = path.GetName();
             focusRenameInput = true;
         }
 
-        private async Task OnRenameKeyDownAsync(KeyboardEventArgs e) {
+        async Task OnRenameKeyDownAsync(KeyboardEventArgs e) {
             if (e.Key == "Enter") {
                 await CommitRenameAsync();
                 await list.FocusAsync();
@@ -687,7 +688,7 @@ namespace devenv.Explorer {
             }
         }
 
-        private async Task CommitRenameAsync() {
+        async Task CommitRenameAsync() {
             if (renaming is not UPath path) {
                 return;
             }
@@ -711,7 +712,7 @@ namespace devenv.Explorer {
 
         // ---------------------------------------------------------------- Create, delete
 
-        private async Task NewFolderAsync() {
+        async Task NewFolderAsync() {
             await RunAsync(() => {
                 UPath folder = Operations.CreateFolder(current);
                 Load();
@@ -720,7 +721,7 @@ namespace devenv.Explorer {
             });
         }
 
-        private async Task NewTextFileAsync() {
+        async Task NewTextFileAsync() {
             await RunAsync(() => {
                 UPath file = Operations.CreateTextFile(current);
                 Load();
@@ -729,7 +730,7 @@ namespace devenv.Explorer {
             });
         }
 
-        private async Task DeleteSelectedAsync() {
+        async Task DeleteSelectedAsync() {
             List<ExplorerItem> targets = SelectedItems();
             if (targets.Count == 0) {
                 return;
@@ -755,14 +756,14 @@ namespace devenv.Explorer {
 
         // ---------------------------------------------------------------- Clipboard, drag and drop
 
-        private void CutOrCopy(bool cut) {
+        void CutOrCopy(bool cut) {
             List<ExplorerItem> s = SelectedItems();
             if (s.Count > 0) {
                 ExplorerClipboard.Set(s.Select(i => i.Path), cut);
             }
         }
 
-        private async Task PasteAsync(UPath targetFolder) {
+        async Task PasteAsync(UPath targetFolder) {
             if (!ExplorerClipboard.HasItems) {
                 return;
             }
@@ -781,7 +782,7 @@ namespace devenv.Explorer {
             });
         }
 
-        private void OnDragStart(int index) {
+        void OnDragStart(int index) {
             pendingSingleSelect = -1;
             if (!selected.Contains(visible[index].Path)) {
                 SelectOnly(index);
@@ -789,20 +790,20 @@ namespace devenv.Explorer {
             dragging = SelectedItems().Select(i => i.Path).ToList();
         }
 
-        private void OnDragEnd() {
+        void OnDragEnd() {
             dragging = null;
             dropTarget = null;
         }
 
-        private void OnDragEnterItem(ExplorerItem item) {
+        void OnDragEnterItem(ExplorerItem item) {
             dropTarget = dragging != null && item.IsDirectory && !dragging.Contains(item.Path) ? item.Path : null;
         }
 
-        private Task DropOnItemAsync(ExplorerItem item) {
+        Task DropOnItemAsync(ExplorerItem item) {
             return item.IsDirectory ? DropIntoAsync(item.Path) : Task.CompletedTask;
         }
 
-        private async Task DropIntoAsync(UPath folder) {
+        async Task DropIntoAsync(UPath folder) {
             List<UPath>? sources = dragging;
             dragging = null;
             dropTarget = null;
@@ -817,7 +818,7 @@ namespace devenv.Explorer {
 
         // ---------------------------------------------------------------- Upload, download
 
-        private async Task UploadAsync(InputFileChangeEventArgs e) {
+        async Task UploadAsync(InputFileChangeEventArgs e) {
             IReadOnlyList<IBrowserFile> files = e.GetMultipleFiles(maximumFileCount: 1000);
             if (files.Count == 0) {
                 return;
@@ -858,7 +859,7 @@ namespace devenv.Explorer {
             }
         }
 
-        private async Task ChooseFilesToUploadAsync() {
+        async Task ChooseFilesToUploadAsync() {
             if (uploadInput?.Element is ElementReference input) {
                 await JS.InvokeVoidAsync("DomClick", input);
             }
@@ -867,7 +868,7 @@ namespace devenv.Explorer {
         /// <summary>
         /// Downloads a single file as is, and folders or several items as one .zip file.
         /// </summary>
-        private async Task DownloadAsync() {
+        async Task DownloadAsync() {
             List<ExplorerItem> targets = SelectedItems();
             if (targets.Count == 0) {
                 return;
@@ -899,7 +900,7 @@ namespace devenv.Explorer {
             }
         }
 
-        private static void AddToZip(ZipArchive archive, IFileSystem fs, UPath path, string entryName) {
+        static void AddToZip(ZipArchive archive, IFileSystem fs, UPath path, string entryName) {
             if (fs.DirectoryExists(path)) {
                 List<UPath> children = fs.EnumeratePaths(path, "*", SearchOption.TopDirectoryOnly, SearchTarget.Both).ToList();
                 if (children.Count == 0) {
@@ -917,7 +918,7 @@ namespace devenv.Explorer {
             input.CopyTo(output);
         }
 
-        private async Task CopyPathAsync(UPath path) {
+        async Task CopyPathAsync(UPath path) {
             try {
                 await JS.InvokeVoidAsync("navigator.clipboard.writeText", ExplorerPaths.ToDisplay(path));
             } catch (JSException) {
@@ -927,7 +928,7 @@ namespace devenv.Explorer {
 
         // ---------------------------------------------------------------- Properties
 
-        private async Task ShowPropertiesAsync() {
+        async Task ShowPropertiesAsync() {
             List<ExplorerItem> targets = SelectedItems();
             StringBuilder sb = new();
             string caption;
@@ -967,7 +968,7 @@ namespace devenv.Explorer {
             await Iron.ShowMessageBoxAsync(sb.ToString(), caption, IronMessageBoxButtons.OK, IronMessageBoxIcon.Information);
         }
 
-        private void AppendFileProperties(StringBuilder sb, ExplorerItem item) {
+        void AppendFileProperties(StringBuilder sb, ExplorerItem item) {
             sb.Append("Name:\t\t").Append(item.Name).Append('\n')
               .Append("Type:\t\t").Append(item.TypeName).Append('\n')
               .Append("Location:\t").Append(ExplorerPaths.ToDisplay(item.Path.GetDirectory())).Append('\n')
@@ -977,7 +978,7 @@ namespace devenv.Explorer {
             AppendDatesAndAttributes(sb, item);
         }
 
-        private void AppendFolderProperties(StringBuilder sb, ExplorerItem item) {
+        void AppendFolderProperties(StringBuilder sb, ExplorerItem item) {
             ExplorerStats stats = Operations.GetStats(item.Path);
             sb.Append("Name:\t\t").Append(ExplorerPaths.GetDisplayName(item.Path)).Append('\n')
               .Append("Type:\t\t").Append(item.Path == ExplorerPaths.DriveRoot ? "Local Disk" : "File folder").Append('\n');
@@ -991,7 +992,7 @@ namespace devenv.Explorer {
             AppendDatesAndAttributes(sb, item);
         }
 
-        private static void AppendDatesAndAttributes(StringBuilder sb, ExplorerItem item) {
+        static void AppendDatesAndAttributes(StringBuilder sb, ExplorerItem item) {
             sb.Append("Created:\t").Append(item.Created.ToString("F", CultureInfo.CurrentCulture)).Append('\n')
               .Append("Modified:\t").Append(item.Modified.ToString("F", CultureInfo.CurrentCulture)).Append('\n');
             List<string> attributes = new();
@@ -1010,19 +1011,19 @@ namespace devenv.Explorer {
             sb.Append("Attributes:\t").Append(attributes.Count == 0 ? "None" : string.Join(", ", attributes));
         }
 
-        private static string Describe(ExplorerStats stats) {
+        static string Describe(ExplorerStats stats) {
             return $"{stats.Files.ToString("N0", CultureInfo.CurrentCulture)} {(stats.Files == 1 ? "file" : "files")}, "
                 + $"{stats.Folders.ToString("N0", CultureInfo.CurrentCulture)} {(stats.Folders == 1 ? "folder" : "folders")}";
         }
 
         // ---------------------------------------------------------------- Menus
 
-        private async Task ShowMenuAsync(ElementReference anchor, List<IronMenuItem> menu) {
+        async Task ShowMenuAsync(ElementReference anchor, List<IronMenuItem> menu) {
             await CommitRenameAsync();
             await Iron.ShowContextMenuAsync(anchor, menu);
         }
 
-        private async Task OnItemContextMenuAsync(MouseEventArgs e, int index) {
+        async Task OnItemContextMenuAsync(MouseEventArgs e, int index) {
             await CommitRenameAsync();
             ExplorerItem item = visible[index];
             List<ExplorerItem> s = SelectedItems();
@@ -1050,7 +1051,7 @@ namespace devenv.Explorer {
             await Iron.ShowContextMenuAsync(e.ClientX, e.ClientY, menu);
         }
 
-        private async Task OnBackgroundContextMenuAsync(MouseEventArgs e) {
+        async Task OnBackgroundContextMenuAsync(MouseEventArgs e) {
             await CommitRenameAsync();
             List<IronMenuItem> menu = new() {
                 BuildViewModeSubmenu(),
@@ -1074,7 +1075,7 @@ namespace devenv.Explorer {
             await Iron.ShowContextMenuAsync(e.ClientX, e.ClientY, menu);
         }
 
-        private List<IronMenuItem> BuildFileMenu() {
+        List<IronMenuItem> BuildFileMenu() {
             List<IronMenuItem> menu = new() {
                 new IronMenuItem("New") {
                     Items = {
@@ -1096,7 +1097,7 @@ namespace devenv.Explorer {
             return menu;
         }
 
-        private List<IronMenuItem> BuildEditMenu() {
+        List<IronMenuItem> BuildEditMenu() {
             return new List<IronMenuItem> {
                 Item("Cut", () => CutOrCopy(cut: true), "Ctrl+X", disabled: !HasSelection),
                 Item("Copy", () => CutOrCopy(cut: false), "Ctrl+C", disabled: !HasSelection),
@@ -1113,7 +1114,7 @@ namespace devenv.Explorer {
             };
         }
 
-        private List<IronMenuItem> BuildViewMenu() {
+        List<IronMenuItem> BuildViewMenu() {
             return new List<IronMenuItem> {
                 BuildViewModeSubmenu(),
                 BuildSortSubmenu(),
@@ -1125,7 +1126,7 @@ namespace devenv.Explorer {
             };
         }
 
-        private IronMenuItem BuildViewModeSubmenu() {
+        IronMenuItem BuildViewModeSubmenu() {
             return new IronMenuItem("View") {
                 Items = {
                     Item("Large icons", () => viewMode = ExplorerViewMode.LargeIcons, isChecked: viewMode == ExplorerViewMode.LargeIcons),
@@ -1134,7 +1135,7 @@ namespace devenv.Explorer {
             };
         }
 
-        private IronMenuItem BuildSortSubmenu() {
+        IronMenuItem BuildSortSubmenu() {
             IronMenuItem SortItem(string label, ExplorerSortColumn column) {
                 return Item(label, () => {
                     sortColumn = column;
@@ -1154,7 +1155,7 @@ namespace devenv.Explorer {
             };
         }
 
-        private async Task CloseHostAsync() {
+        async Task CloseHostAsync() {
             if (Host is IronWindow window) {
                 await window.CloseAsync();
             } else if (Host is IronDocumentTab tab) {
@@ -1167,7 +1168,7 @@ namespace devenv.Explorer {
         /// Iron menu clicks come from JS, outside Blazor's event handling, so this is needed for
         /// the change to show.
         /// </summary>
-        private IronMenuItem Item(string label, Func<Task> action, string? shortcut = null, bool disabled = false, bool isChecked = false) {
+        IronMenuItem Item(string label, Func<Task> action, string? shortcut = null, bool disabled = false, bool isChecked = false) {
             return new IronMenuItem(label, () => InvokeAsync(async () => {
                 await action();
                 StateHasChanged();
@@ -1181,7 +1182,7 @@ namespace devenv.Explorer {
             };
         }
 
-        private IronMenuItem Item(string label, Action action, string? shortcut = null, bool disabled = false, bool isChecked = false) {
+        IronMenuItem Item(string label, Action action, string? shortcut = null, bool disabled = false, bool isChecked = false) {
             return Item(label, () => {
                 action();
                 return Task.CompletedTask;
@@ -1193,7 +1194,7 @@ namespace devenv.Explorer {
         /// <summary>
         /// Runs a disk operation, reporting user-facing failures in a message box.
         /// </summary>
-        private async Task RunAsync(Action operation) {
+        async Task RunAsync(Action operation) {
             try {
                 operation();
             } catch (Exception e) when (e is ExplorerException or IOException or UnauthorizedAccessException) {
@@ -1202,7 +1203,7 @@ namespace devenv.Explorer {
             }
         }
 
-        private async Task ShowErrorAsync(string message) {
+        async Task ShowErrorAsync(string message) {
             await Iron.ShowMessageBoxAsync(message, Caption, IronMessageBoxButtons.OK, IronMessageBoxIcon.Error);
         }
     }

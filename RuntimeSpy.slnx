@@ -15,6 +15,7 @@
   <Folder Name="/RuntimeSpy/">
     <Project Path="RuntimeSpy/devenv/devenv.csproj" Id="17b5e76e-1218-4570-b17c-2af51893c76f" />
     <Project Path="RuntimeSpy/rsenv/rsenv.csproj" Id="d4dcc7d7-9765-4da7-a367-ebf3d480d4e9" />
+    <Project Path="RuntimeSpy/rsenvblazor/rsenvblazor.csproj" Id="5524c560-28b3-4283-ad33-b33e18f3b172" />
     <Project Path="RuntimeSpy/RuntimeSpy.Contracts.Application/RuntimeSpy.Contracts.Application.csproj" />
     <Project Path="RuntimeSpy/RuntimeSpy.Contracts.VirtualMachine/RuntimeSpy.Contracts.VirtualMachine.csproj" />
   </Folder>

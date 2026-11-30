@@ -19,6 +19,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
+using Microsoft.VisualStudio.Shell.Interop;
 using RuntimeSpy.Resources;
 using RuntimeSpy.UI.Razor.Iron;
 using System.Threading.Tasks;
@@ -96,6 +97,10 @@ namespace RuntimeSpy.WebBrowser {
         public async ValueTask DisposeAsync() {
             if (module is not null)
                 await module.DisposeAsync();
+        }
+
+        public IVsWebBrowser CreateIVsWebBrowser() {
+            return new WebBrowserImpl(this);
         }
     }
 }

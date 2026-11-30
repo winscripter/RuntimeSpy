@@ -1,0 +1,10 @@
+﻿<div class="lock-screen" @onclick="Unlock">
+    <h1 @onclick="Unlock">Click anywhere to unlock</h1>
+</div>
+
+@code {
+    void Unlock() {
+        MainLayout.Instance.ShowLockScreen = false;
+        MainLayout.Instance.Update();
+    }
+}

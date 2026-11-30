@@ -1,0 +1,93 @@
+@* Copyright (C) 2023-2026, RuntimeSpy. Part of RuntimeSpy, licensed under the GNU GPL v3 or later. *@
+@* The content of an IronMessageBox window. Shown by IronMessageBox, not meant to be used directly. *@
+@using System.ComponentModel
+@using Microsoft.AspNetCore.Components.Web
+@attribute [EditorBrowsable(EditorBrowsableState.Never)]
+
+<div class="fe-msgbox" @onkeydown="OnKeyDown">
+    <div class="fe-msgbox-main">
+        @if (iconClass != null) {
+            <span class="fe-msgbox-icon @iconClass" aria-hidden="true">@iconGlyph</span>
+        }
+        <div class="fe-msgbox-text">@Text</div>
+    </div>
+    <div class="fe-msgbox-buttons">
+        @for (int i = 0; i < results.Length; i++) {
+            int index = i;
+            IronDialogResult result = results[i];
+            <button type="button" class="fe-msgbox-btn" @ref="buttonRefs[index]" @onclick="() => ChooseAsync(result)">@IronMessageBox.GetLabel(result)</button>
+        }
+    </div>
+</div>
+
+@code {
+    private IronDialogResult[] results = new IronDialogResult[0];
+    private ElementReference[] buttonRefs = new ElementReference[0];
+    private IronDialogResult cancelResult;
+    private string? iconClass;
+    private string? iconGlyph;
+    private bool chosen;
+
+    [CascadingParameter]
+    public IronWindow? Window { get; set; }
+
+    [Parameter]
+    public string Text { get; set; } = "";
+
+    [Parameter]
+    public IronMessageBoxButtons Buttons { get; set; }
+
+    [Parameter]
+    public IronMessageBoxIcon Icon { get; set; }
+
+    [Parameter]
+    public IronMessageBoxDefaultButton DefaultButton { get; set; }
+
+    [Parameter]
+    public Action<IronDialogResult>? OnResult { get; set; }
+
+    protected override void OnParametersSet() {
+        results = IronMessageBox.GetResults(Buttons);
+        buttonRefs = new ElementReference[results.Length];
+        cancelResult = IronMessageBox.GetCancelResult(Buttons);
+        (iconClass, iconGlyph) = Icon switch {
+            IronMessageBoxIcon.Error => ("error", "✕"),
+            IronMessageBoxIcon.Question => ("question", "?"),
+            IronMessageBoxIcon.Warning => ("warning", "⚠"),
+            IronMessageBoxIcon.Information => ("information", "i"),
+            _ => ((string?)null, (string?)null)
+        };
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender) {
+        if (firstRender && buttonRefs.Length > 0) {
+            int index = DefaultButton switch {
+                IronMessageBoxDefaultButton.Button2 => 1,
+                IronMessageBoxDefaultButton.Button3 => 2,
+                _ => 0
+            };
+            if (index >= buttonRefs.Length) {
+                index = 0;
+            }
+            await buttonRefs[index].FocusAsync();
+        }
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e) {
+        // Enter needs no handling: it presses the focused button natively.
+        if (e.Key == "Escape" && cancelResult != IronDialogResult.None) {
+            await ChooseAsync(cancelResult);
+        }
+    }
+
+    private async Task ChooseAsync(IronDialogResult result) {
+        if (chosen) {
+            return;
+        }
+        chosen = true;
+        OnResult?.Invoke(result);
+        if (Window != null) {
+            await Window.CloseAsync();
+        }
+    }
+}

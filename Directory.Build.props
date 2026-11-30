@@ -1,0 +1,10 @@
+<Project>
+	<PropertyGroup>
+		<LangVersion>9</LangVersion>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>disable</ImplicitUsings>
+
+		<Company>RuntimeSpy and Contributors</Company>
+		<Copyright>Copyright (c) 2023-2026, RuntimeSpy and Contributors</Copyright>
+	</PropertyGroup>
+</Project>

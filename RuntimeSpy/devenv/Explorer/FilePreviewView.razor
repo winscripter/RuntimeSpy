@@ -1,0 +1,122 @@
+@* Read-only preview of a file on the VM disk: text, or a hex dump for binary files. *@
+@using System.Text
+@using Zio
+
+<div class="preview">
+    <div class="preview-bar">
+        <span class="preview-path">@ExplorerPaths.ToDisplay(Path)</span>
+        <span class="preview-info">@info</span>
+        @if (canShowText) {
+            <button class="fe-simple-btn preview-btn" @onclick="ToggleMode">@(showHex ? "Show as text" : "Show as hex")</button>
+        }
+        <button class="fe-simple-btn preview-btn" @onclick="Load">⟳ Reload</button>
+    </div>
+    @if (error != null) {
+        <div class="preview-error">@error</div>
+    } else {
+        <pre class="preview-content">@content</pre>
+    }
+</div>
+
+@code {
+    private const int MaxTextBytes = 1024 * 1024;
+    private const int MaxHexBytes = 64 * 1024;
+
+    private byte[] data = Array.Empty<byte>();
+    private string content = "";
+    private string info = "";
+    private string? error;
+    private bool canShowText;
+    private bool showHex;
+
+    [Parameter, EditorRequired]
+    public IFileSystem FileSystem { get; set; } = default!;
+
+    [Parameter]
+    public UPath Path { get; set; }
+
+    protected override void OnInitialized() {
+        Load();
+    }
+
+    private void Load() {
+        error = null;
+        try {
+            long length = FileSystem.GetFileLength(Path);
+            using Stream stream = FileSystem.OpenFile(Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            int toRead = (int)Math.Min(length, MaxTextBytes);
+            data = new byte[toRead];
+            stream.ReadExactly(data);
+
+            canShowText = LooksLikeText(data);
+            showHex = !canShowText;
+            info = ExplorerPaths.FormatSizeWithBytes(length)
+                + (length > (canShowText ? MaxTextBytes : MaxHexBytes) ? " (showing the beginning)" : "");
+            Render();
+        } catch (IOException e) {
+            error = "The file could not be read: " + e.Message;
+        } catch (UnauthorizedAccessException e) {
+            error = "The file could not be read: " + e.Message;
+        }
+    }
+
+    private void ToggleMode() {
+        showHex = !showHex;
+        Render();
+    }
+
+    private void Render() {
+        content = showHex ? HexDump(data, MaxHexBytes) : WithLineNumbers(Encoding.UTF8.GetString(data));
+    }
+
+    private static bool LooksLikeText(byte[] bytes) {
+        int sample = Math.Min(bytes.Length, 8192);
+        for (int i = 0; i < sample; i++) {
+            if (bytes[i] == 0) {
+                return false;
+            }
+        }
+        try {
+            new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes, 0, sample);
+            return true;
+        } catch (ArgumentException) {
+            // When the sample ends mid-file, the failure may just be a character cut in two.
+            return sample != bytes.Length;
+        }
+    }
+
+    private static string WithLineNumbers(string text) {
+        string[] lines = text.Replace("\r\n", "\n").Split('\n');
+        int width = lines.Length.ToString().Length;
+        StringBuilder sb = new();
+        for (int i = 0; i < lines.Length; i++) {
+            sb.Append((i + 1).ToString().PadLeft(width)).Append(" │ ").Append(lines[i]).Append('\n');
+        }
+        return sb.ToString();
+    }
+
+    private static string HexDump(byte[] bytes, int max) {
+        int count = Math.Min(bytes.Length, max);
+        StringBuilder sb = new();
+        for (int offset = 0; offset < count; offset += 16) {
+            sb.Append(offset.ToString("X8")).Append("  ");
+            for (int i = 0; i < 16; i++) {
+                if (offset + i < count) {
+                    sb.Append(bytes[offset + i].ToString("X2")).Append(' ');
+                } else {
+                    sb.Append("   ");
+                }
+                if (i == 7) {
+                    sb.Append(' ');
+                }
+            }
+            sb.Append(' ');
+            for (int i = 0; i < 16 && offset + i < count; i++) {
+                byte b = bytes[offset + i];
+                sb.Append(b >= 0x20 && b < 0x7F ? (char)b : '.');
+            }
+            sb.Append('\n');
+        }
+        return sb.ToString();
+    }
+}

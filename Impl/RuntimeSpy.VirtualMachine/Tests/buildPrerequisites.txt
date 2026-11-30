@@ -1,0 +1,13 @@
+To invoke buildAll-MSYS2-MinGW.cmd, you'll need to have the following tools (on Windows):
+
+  1. MinGW
+     This provides gcc and g++, which are 32-bit / produce 32-bit binaries.
+     buildAll-MSYS2-MinGW.cmd assumes MinGW to be inside AppData\Local\Programs.
+     Otherwise, you may have to manually set the MINGW_PATH variable in your
+     terminal before launching the script.
+
+  2. MSYS2
+     You have to install MSYS2 normally. After that, you have to open MSYS2 UCRT64
+     and run pacman -Syu and then install 64-bit GCC from there.
+     This is used to test 64-bit binaries.
+     buildAll-MSYS2-MinGW.cmd assumes MSYS2 gcc to be inside C:\msys64\ucrt64\bin.

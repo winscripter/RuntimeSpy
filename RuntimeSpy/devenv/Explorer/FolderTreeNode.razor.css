@@ -1,0 +1,41 @@
+.tree-row {
+    display: flex;
+    align-items: center;
+    height: 22px;
+    padding-right: 8px;
+    white-space: nowrap;
+    cursor: default;
+    color: #f1f1f1;
+}
+
+    .tree-row:hover {
+        background: #2a2d2e;
+    }
+
+    .tree-row.current {
+        background: #094771;
+    }
+
+    .tree-row.drop {
+        outline: 1px dashed #007acc;
+        outline-offset: -1px;
+    }
+
+.tree-twist {
+    flex: none;
+    width: 14px;
+    text-align: center;
+    color: #ccc;
+    font-size: 10px;
+}
+
+.tree-icon {
+    flex: none;
+    width: 20px;
+    text-align: center;
+}
+
+.tree-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

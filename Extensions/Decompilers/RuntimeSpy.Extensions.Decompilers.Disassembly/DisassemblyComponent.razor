@@ -1,0 +1,30 @@
+﻿<fieldset class="fe-fieldset">
+    <legend>Decompiler Settings</legend>
+    <select class="fe-select" @bind:after="InputArchChanged" @bind="arch">
+        <option value="x86-16">x86 16-bit</option>
+        <option value="x86-32">x86 32-bit</option>
+        <option value="x86-64" selected>x86-64</option>
+        <option value="arm-32">AArch32</option>
+        <option value="arm-64">AArch64</option>
+    </select>
+    <select class="fe-select" @bind:after="InputByteFormatChanged" @bind="byteFormat">
+        <option value="Hex0x">Separated hex string with 0x (0x0B 0x1F 0x45 0xD8 ...)</option>
+        <option value="HexSeparated" selected>Separated hex string (0B 1F 45 D8 ...)</option>
+        <option value="HexStr">Long hex string (0B1F45D8...)</option>
+        <option value="Base64Utf8">UTF-8 Base64</option>
+    </select>
+    <select class="fe-select" @bind:after="AssemblerChanged" @bind="assembler">
+        <option value="intel">Intel</option>
+        <option value="masm">MASM</option>
+        <option value="gas" selected>GNU Assembler</option>
+        <option value="nasm">NASM</option>
+        <option value="llvm">LLVM</option>
+    </select>
+    <textarea class="fe-text-input" placeholder="Machine code bytes in the selected format" rows="4" cols="50" @bind="inputMachineCode"></textarea>
+    <button class="fe-simple-btn" @onclick="Disassemble">Disassemble</button>
+</fieldset>
+
+<fieldset class="fe-fieldset">
+    <legend>Decompiler Output</legend>
+    <textarea class="fe-text-input" readonly placeholder="Disassembly" rows="15" cols="100" style="height: 325px; white-space: pre" @bind="disassembledText"></textarea>
+</fieldset>

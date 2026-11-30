@@ -1,0 +1,143 @@
+﻿@using Microsoft.AspNetCore.Components.Forms
+@using Zio
+
+<div class="explorer" data-fe-local-keys @ref="root" @onkeydown="OnRootKeyDownAsync">
+    @* ---- Menu bar ---- *@
+    <div class="explorer-menu">
+        <button class="explorer-menu-btn" @ref="fileMenuButton" @onclick="() => ShowMenuAsync(fileMenuButton, BuildFileMenu())">File</button>
+        <button class="explorer-menu-btn" @ref="editMenuButton" @onclick="() => ShowMenuAsync(editMenuButton, BuildEditMenu())">Edit</button>
+        <button class="explorer-menu-btn" @ref="viewMenuButton" @onclick="() => ShowMenuAsync(viewMenuButton, BuildViewMenu())">View</button>
+    </div>
+
+    @* ---- Navigation bar ---- *@
+    <div class="explorer-nav">
+        <button class="explorer-nav-btn" title="Back (Alt+Left)" disabled="@(!CanGoBack)" @onclick="GoBackAsync">←</button>
+        <button class="explorer-nav-btn" title="Forward (Alt+Right)" disabled="@(!CanGoForward)" @onclick="GoForwardAsync">→</button>
+        <button class="explorer-nav-btn" title="Up to parent folder (Alt+Up)" disabled="@(!CanGoUp)" @onclick="GoUpAsync">↑</button>
+        <span class="explorer-address-icon">@(current == ExplorerPaths.DriveRoot ? "💽" : "📁")</span>
+        <input class="explorer-address"
+               spellcheck="false"
+               title="Type a path such as C:\System and press Enter"
+               @bind="addressText" @bind:event="oninput"
+               @onkeydown="OnAddressKeyDownAsync"
+               @onblur="ResetAddress" />
+        <button class="explorer-nav-btn" title="Refresh (F5)" @onclick="RefreshAsync">⟳</button>
+        <input class="explorer-search"
+               spellcheck="false"
+               placeholder="🔍 Search @ExplorerPaths.GetDisplayName(current)"
+               @bind="searchText" @bind:event="oninput" @bind:after="UpdateVisible"
+               @onkeydown="OnSearchKeyDown" />
+    </div>
+
+    @* ---- Ribbon ---- *@
+    @if (showRibbon) {
+        <div class="explorer-ribbon">
+            <button class="fe-simple-btn" title="New folder" @onclick="NewFolderAsync">📁 New folder</button>
+            <button class="fe-simple-btn" title="New text document" @onclick="NewTextFileAsync">📄 New file</button>
+            <label class="fe-simple-btn explorer-upload" title="Upload files from your computer into this folder">
+                ⬆️ Upload
+                <InputFile @ref="uploadInput" OnChange="UploadAsync" multiple style="display: none" />
+            </label>
+            <button class="fe-simple-btn" title="Download to your computer (folders and multiple items as .zip)" disabled="@(!HasSelection)" @onclick="DownloadAsync">⬇️ Download</button>
+            <span class="explorer-ribbon-sep"></span>
+            <button class="fe-simple-btn" title="Cut (Ctrl+X)" disabled="@(!HasSelection)" @onclick="() => CutOrCopy(cut: true)">✂️ Cut</button>
+            <button class="fe-simple-btn" title="Copy (Ctrl+C)" disabled="@(!HasSelection)" @onclick="() => CutOrCopy(cut: false)">📋 Copy</button>
+            <button class="fe-simple-btn" title="Paste (Ctrl+V)" disabled="@(!ExplorerClipboard.HasItems)" @onclick="() => PasteAsync(current)">📥 Paste</button>
+            <span class="explorer-ribbon-sep"></span>
+            <button class="fe-simple-btn" title="Rename (F2)" disabled="@(selected.Count != 1)" @onclick="BeginRenameSelected">🏷️ Rename</button>
+            <button class="fe-simple-btn" title="Delete (Del)" disabled="@(!HasSelection)" @onclick="DeleteSelectedAsync">❌ Delete</button>
+            <button class="fe-simple-btn" title="Properties (Alt+Enter)" @onclick="ShowPropertiesAsync">ℹ️ Properties</button>
+        </div>
+    }
+
+    @* ---- Navigation pane and item list ---- *@
+    <div class="explorer-main">
+        @if (showNavigationPane) {
+            <div class="explorer-tree">
+                <FolderTreeNode FileSystem="Operations.FileSystem"
+                                Path="ExplorerPaths.DriveRoot"
+                                Label="@ExplorerPaths.DriveLabel"
+                                Icon="💽"
+                                InitiallyExpanded="true"
+                                Current="current"
+                                Version="version"
+                                OnNavigate="NavigateAsync"
+                                OnDropInto="DropIntoAsync" />
+            </div>
+        }
+        <div class="explorer-content">
+            @if (viewMode == ExplorerViewMode.Details) {
+                <div class="explorer-header explorer-row-grid">
+                    <span @onclick="() => SortBy(ExplorerSortColumn.Name)">Name @SortArrow(ExplorerSortColumn.Name)</span>
+                    <span @onclick="() => SortBy(ExplorerSortColumn.Modified)">Date modified @SortArrow(ExplorerSortColumn.Modified)</span>
+                    <span @onclick="() => SortBy(ExplorerSortColumn.Type)">Type @SortArrow(ExplorerSortColumn.Type)</span>
+                    <span class="explorer-col-size" @onclick="() => SortBy(ExplorerSortColumn.Size)">Size @SortArrow(ExplorerSortColumn.Size)</span>
+                </div>
+            }
+            <div class="explorer-list @(viewMode == ExplorerViewMode.LargeIcons ? "icons" : "details")"
+                 tabindex="0"
+                 @ref="list"
+                 @onkeydown="OnListKeyDownAsync"
+                 @onmousedown="OnBackgroundMouseDown"
+                 @oncontextmenu="OnBackgroundContextMenuAsync" @oncontextmenu:preventDefault
+                 @ondragover:preventDefault @ondrop:preventDefault @ondragend="OnDragEnd">
+                @if (visible.Count == 0) {
+                    <div class="explorer-empty">@(string.IsNullOrEmpty(searchText) ? "This folder is empty." : "No items match your search.")</div>
+                }
+                @for (int i = 0; i < visible.Count; i++) {
+                    int index = i;
+                    ExplorerItem item = visible[i];
+                    <div @key="item.Path.FullName"
+                         class="explorer-item @(viewMode == ExplorerViewMode.Details ? "explorer-row-grid" : "") @(selected.Contains(item.Path) ? "selected" : "") @(index == focusIndex ? "focused" : "") @(ExplorerClipboard.IsCutItem(item.Path) ? "cut" : "") @(dropTarget == item.Path ? "drop" : "")"
+                         data-index="@index"
+                         title="@Tooltip(item)"
+                         draggable="@(renaming == null ? "true" : "false")"
+                         @onmousedown="e => OnItemMouseDown(e, index)" @onmousedown:stopPropagation
+                         @onclick="e => OnItemClick(e, index)"
+                         @ondblclick="() => OpenAsync(item)"
+                         @oncontextmenu="e => OnItemContextMenuAsync(e, index)" @oncontextmenu:stopPropagation @oncontextmenu:preventDefault
+                         @ondragstart="() => OnDragStart(index)"
+                         @ondragenter="() => OnDragEnterItem(item)"
+                         @ondrop="() => DropOnItemAsync(item)">
+                        <span class="explorer-name-cell">
+                            <span class="explorer-icon">@item.Icon</span>
+                            @if (renaming == item.Path) {
+                                <input class="explorer-rename"
+                                       spellcheck="false"
+                                       @ref="renameInput"
+                                       @bind="renameText" @bind:event="oninput"
+                                       @onkeydown="OnRenameKeyDownAsync"
+                                       @onblur="CommitRenameAsync"
+                                       @onmousedown:stopPropagation
+                                       @ondblclick:stopPropagation />
+                            } else {
+                                <span class="explorer-name">@item.Name</span>
+                            }
+                        </span>
+                        @if (viewMode == ExplorerViewMode.Details) {
+                            <span class="explorer-dim">@item.Modified.ToString("g")</span>
+                            <span class="explorer-dim">@item.TypeName</span>
+                            <span class="explorer-dim explorer-col-size">@(item.IsDirectory ? "" : ExplorerPaths.FormatSizeColumn(item.Size))</span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @* ---- Status bar ---- *@
+    <div class="explorer-status">
+        <span>@visible.Count @(visible.Count == 1 ? "item" : "items")</span>
+        @if (HasSelection) {
+            <span class="explorer-status-sep">@SelectionStatusText()</span>
+        }
+        @if (ExplorerClipboard.HasItems) {
+            <span class="explorer-status-sep">@ExplorerClipboard.Paths.Count @(ExplorerClipboard.IsCut ? "cut" : "copied")</span>
+        }
+        <span class="explorer-status-fill"></span>
+        <span class="explorer-disk" title="@ExplorerPaths.FormatSizeWithBytes(Operations.UsedBytes) used">
+            <span class="explorer-disk-bar"><span class="explorer-disk-used @(DiskPercent >= 90 ? "full" : "")" style="width: @(DiskPercent)%"></span></span>
+            @ExplorerPaths.FormatSize(Operations.FreeBytes) free of @ExplorerPaths.FormatSize(Operations.QuotaBytes)
+        </span>
+    </div>
+</div>

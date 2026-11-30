@@ -1,0 +1,987 @@
+﻿html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #1e1e1e;
+    font: 12px "Segoe UI", Tahoma, sans-serif;
+    color: #f1f1f1;
+}
+
+    body.fe-drag {
+        user-select: none;
+    }
+
+        body.fe-drag iframe {
+            pointer-events: none;
+        }
+
+.fe-shell {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #2d2d30;
+    overflow: hidden;
+}
+
+.fe-titlebar {
+    display: flex;
+    align-items: center;
+    height: 30px;
+    background: #2d2d30;
+    flex: none;
+}
+
+.fe-icon {
+    width: 20px;
+    height: 18px;
+    margin: 0 8px;
+    background: #68217a;
+    color: #fff;
+    font-weight: bold;
+    text-align: center;
+    line-height: 18px;
+    font-size: 11px;
+}
+
+.fe-title {
+    flex: 1;
+    color: #ccc;
+}
+
+.fe-wbtns {
+    display: flex;
+    height: 100%;
+}
+
+.fe-wbtn {
+    width: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ccc;
+    cursor: default;
+    font-size: 11px;
+}
+
+    .fe-wbtn:hover {
+        background: #3e3e40;
+    }
+
+    .fe-wbtn.x:hover {
+        background: #e81123;
+        color: #fff;
+    }
+
+.fe-menuhost {
+    flex: none;
+}
+
+.fe-menubar {
+    position: relative;
+    display: flex;
+    height: 24px;
+    background: #2d2d30;
+    user-select: none;
+}
+
+.fe-mbtn {
+    padding: 0 9px;
+    line-height: 24px;
+    color: #f1f1f1;
+    cursor: default;
+}
+
+    .fe-mbtn:hover, .fe-mbtn.on {
+        background: #3e3e40;
+    }
+
+    .fe-mbtn.on {
+        background: #1b1b1c;
+    }
+
+.fe-toolbar {
+    display: flex;
+    align-items: center;
+    height: 28px;
+    background: #2d2d30;
+    border-top: 1px solid #3f3f46;
+    border-bottom: 1px solid #3f3f46;
+    padding: 0 4px;
+}
+
+.fe-tbtn {
+    padding: 2px 6px;
+    margin: 0 1px;
+    cursor: default;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+    .fe-tbtn:hover {
+        background: #3e3e40;
+        border-color: #555;
+    }
+
+.fe-tsep {
+    width: 1px;
+    height: 18px;
+    background: #555;
+    margin: 0 4px;
+}
+
+.fe-main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    position: relative;
+    background: #2d2d30;
+    padding: 2px;
+}
+
+.fe-status {
+    display: flex;
+    height: 22px;
+    line-height: 22px;
+    background: #007acc;
+    color: #fff;
+    padding: 0 8px;
+    flex: none;
+}
+
+.fe-st-l {
+    flex: 1;
+}
+
+.fe-st-p {
+    margin-left: 24px;
+}
+
+.fe-menu {
+    z-index: 100000;
+    user-select: none;
+    background: #1b1b1c;
+    border: 1px solid #333337;
+    padding: 2px 0;
+    min-width: 220px;
+    box-shadow: 2px 2px 6px rgba(0, 0, 0, .5);
+    color: #f1f1f1;
+}
+
+.fe-popup {
+    position: absolute;
+}
+
+.fe-ctx {
+    position: fixed;
+}
+
+.fe-mi {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 22px;
+    user-select: none;
+}
+
+    .fe-mi:hover {
+        background: #333337;
+    }
+
+    .fe-mi.dis {
+        color: #656565;
+    }
+
+.fe-mi-chk {
+    width: 26px;
+    text-align: center;
+}
+
+.fe-mi-l {
+    flex: 1;
+}
+
+.fe-mi-k {
+    padding: 0 18px;
+    color: #999;
+}
+
+.fe-mi-a {
+    width: 16px;
+    font-size: 8px;
+}
+
+.fe-sub {
+    display: none;
+    position: absolute;
+    left: 100%;
+    top: -3px;
+}
+
+.fe-mi:hover > .fe-sub {
+    display: block;
+}
+
+.fe-sep {
+    height: 1px;
+    background: #333337;
+    margin: 3px 0 3px 26px;
+}
+
+.fe-dock {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    user-select: none;
+}
+
+.fe-dock-row {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    user-select: none;
+}
+
+.fe-center {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+}
+
+    .fe-center > * {
+        flex: 1;
+        min-width: 0;
+    }
+
+.fe-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: #252526;
+    flex: none;
+    margin: 0 2px;
+}
+
+    .fe-panel.left, .fe-panel.right {
+        width: 230px;
+    }
+
+    .fe-panel.bottom {
+        height: 170px;
+        margin: 2px 0 0;
+    }
+
+.fe-panel-h {
+    display: flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 4px 0 6px;
+    background: #3f3f46;
+    color: #ddd;
+    flex: none;
+}
+
+.fe-panel.act > .fe-panel-h {
+    background: #007acc;
+    color: #fff;
+}
+
+.fe-panel-t {
+    flex: 1;
+}
+
+.fe-btn-s {
+    padding: 0 4px;
+    font-size: 9px;
+    cursor: default;
+}
+
+    .fe-btn-s:hover {
+        background: rgba(255, 255, 255, .2);
+    }
+
+.fe-split {
+    position: absolute;
+    z-index: 5;
+}
+
+.left > .fe-split {
+    top: 0;
+    bottom: 0;
+    right: -4px;
+    width: 6px;
+    cursor: ew-resize;
+}
+
+.right > .fe-split {
+    top: 0;
+    bottom: 0;
+    left: -4px;
+    width: 6px;
+    cursor: ew-resize;
+}
+
+.bottom > .fe-split {
+    left: 0;
+    right: 0;
+    top: -4px;
+    height: 6px;
+    cursor: ns-resize;
+}
+
+.fe-tabs {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+}
+
+.fe-tabstrip {
+    display: flex;
+    background: #2d2d30;
+    flex: none;
+    overflow: hidden;
+}
+
+.fe-tab {
+    display: flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 8px;
+    color: #ccc;
+    white-space: nowrap;
+    cursor: default;
+}
+
+    .fe-tab:hover:not(.on) {
+        background: #3e3e40;
+    }
+
+    .fe-tab.on {
+        background: #007acc;
+        color: #fff;
+    }
+
+.fe-tabs.bottom .fe-tab.on {
+    background: #252526;
+    color: #fff;
+    box-shadow: inset 0 2px #007acc;
+}
+
+.fe-tab-x {
+    margin-left: 8px;
+    font-size: 9px;
+    visibility: hidden;
+}
+
+.fe-tab:hover .fe-tab-x, .fe-tab.on .fe-tab-x {
+    visibility: visible;
+}
+
+.fe-tab-x:hover {
+    background: rgba(255, 255, 255, .25);
+}
+
+.fe-tabbody {
+    flex: 1;
+    position: relative;
+    min-height: 0;
+}
+
+.fe-tabpage {
+    display: none;
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+}
+
+    .fe-tabpage.on {
+        display: block;
+    }
+
+.fe-editor {
+    background: #1e1e1e;
+}
+
+.CodeMirror {
+    height: 100%;
+    font: 13px Consolas, "Courier New", monospace;
+}
+
+.cm-s-vs.CodeMirror {
+    background: #1e1e1e;
+    color: #dcdcdc;
+}
+
+.cm-s-vs .CodeMirror-gutters {
+    background: #1e1e1e;
+    border: 0;
+}
+
+.cm-s-vs .CodeMirror-linenumber {
+    color: #2b91af;
+}
+
+.cm-s-vs .CodeMirror-cursor {
+    border-left: 1px solid #fff;
+}
+
+.cm-s-vs .CodeMirror-selected {
+    background: #264f78;
+}
+
+.cm-s-vs .CodeMirror-activeline-background {
+    background: #282828;
+}
+
+.cm-s-vs .cm-keyword, .cm-s-vs .cm-atom, .cm-s-vs .cm-tag {
+    color: #569cd6;
+}
+
+.cm-s-vs .cm-string, .cm-s-vs .cm-string-2 {
+    color: #d69d85;
+}
+
+.cm-s-vs .cm-comment {
+    color: #57a64a;
+}
+
+.cm-s-vs .cm-number {
+    color: #b5cea8;
+}
+
+.cm-s-vs .cm-def, .cm-s-vs .cm-variable-2, .cm-s-vs .cm-attribute {
+    color: #9cdcfe;
+}
+
+.cm-s-vs .cm-builtin, .cm-s-vs .cm-qualifier {
+    color: #4ec9b0;
+}
+
+.cm-s-vs .cm-property {
+    color: #dcdcdc;
+}
+
+.cm-s-vs .CodeMirror-matchingbracket {
+    background: #3a3d41;
+    color: #fff !important;
+}
+
+.fe-tree {
+    padding: 2px 0;
+    color: #ddd;
+}
+
+.fe-trow {
+    display: flex;
+    align-items: center;
+    height: 20px;
+    white-space: nowrap;
+    cursor: default;
+}
+
+    .fe-trow:hover {
+        background: #3e3e40;
+    }
+
+    .fe-trow.sel {
+        background: #3f3f46;
+    }
+
+.fe-twist {
+    width: 12px;
+    font-size: 9px;
+}
+
+.fe-ticon {
+    width: 18px;
+}
+
+.fe-out {
+    margin: 0;
+    padding: 4px 8px;
+    font: 12px Consolas, monospace;
+    color: #dcdcdc;
+    white-space: pre-wrap;
+}
+
+.fe-win {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    background: #2d2d30;
+    border: 1px solid #007acc;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .6);
+    resize: both;
+    overflow: hidden;
+    min-width: 160px;
+    min-height: 30px;
+}
+
+    .fe-win.min {
+        height: auto !important;
+        min-height: 0;
+        resize: none;
+    }
+
+        .fe-win.min .fe-win-b {
+            display: none;
+        }
+
+    .fe-win.max {
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        resize: none;
+    }
+
+.fe-win-h {
+    display: flex;
+    align-items: center;
+    height: 28px;
+    background: #2d2d30;
+    padding-left: 8px;
+    flex: none;
+}
+
+.fe-win-t {
+    flex: 1;
+}
+
+.fe-win-b {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    background: #252526;
+}
+
+.fe-modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, .4);
+}
+
+.fe-about {
+    padding: 16px;
+}
+
+    .fe-about h1 {
+        margin: 0 0 4px;
+        font-weight: 300;
+        font-size: 26px;
+    }
+
+    .fe-about p {
+        margin: 6px 0;
+        color: #ccc;
+    }
+
+.fe-ok {
+    position: absolute;
+    right: 16px;
+    bottom: 14px;
+    padding: 4px 22px;
+    background: #3f3f46;
+    border: 1px solid #555;
+    color: #fff;
+    cursor: default;
+}
+
+    .fe-ok:hover {
+        background: #007acc;
+    }
+
+.fe-simple-btn {
+    padding: 4px 22px;
+    background: #3f3f46;
+    border: 1px solid #555;
+    color: #fff;
+    cursor: default;
+}
+
+    .fe-simple-btn:hover {
+        background: #007acc;
+    }
+
+.fe-chip {
+    display: none;
+    position: fixed;
+    left: 8px;
+    bottom: 8px;
+    padding: 6px 14px;
+    background: #007acc;
+    color: #fff;
+    cursor: default;
+    z-index: 200000;
+}
+
+.fe-gone {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #1e1e1e;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    z-index: 200000;
+}
+
+.fe-dock, .fe-dock-row, .fe-win-b {
+    position: relative;
+}
+
+.fe-win {
+    resize: none;
+}
+
+.fe-win-h .fe-wbtn {
+    height: 100%;
+}
+
+.fe-panel.top {
+    height: 170px;
+    margin: 0 0 2px;
+}
+
+.top > .fe-split {
+    left: 0;
+    right: 0;
+    bottom: -4px;
+    height: 6px;
+    cursor: ns-resize;
+}
+
+.fe-panel.fe-fly {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 260px;
+    margin: 0;
+    z-index: 30;
+    box-shadow: 0 0 10px rgba(0, 0, 0, .7);
+}
+
+    .fe-panel.fe-fly.left {
+        left: 22px;
+    }
+
+    .fe-panel.fe-fly.right {
+        right: 22px;
+    }
+
+.fe-autostrip {
+    display: none;
+    flex-direction: column;
+    flex: none;
+    width: 22px;
+    background: #2d2d30;
+    padding-top: 4px;
+}
+
+.fe-autotab {
+    writing-mode: vertical-rl;
+    padding: 8px 4px;
+    color: #ccc;
+    cursor: default;
+    white-space: nowrap;
+    border-left: 2px solid transparent;
+}
+
+    .fe-autotab:hover {
+        color: #fff;
+        background: #3e3e40;
+        border-left-color: #007acc;
+    }
+
+.fe-pin {
+    display: inline-block;
+    font-size: 10px;
+}
+
+    .fe-pin.off {
+        transform: rotate(-90deg);
+    }
+
+.fe-dropzone {
+    display: none;
+    position: absolute;
+    z-index: 50000;
+    background: rgba(0, 122, 204, .45);
+    border: 1px solid #007acc;
+    pointer-events: none;
+}
+
+.fe-win.tool {
+    border-color: #3f3f46;
+}
+
+    .fe-win.tool > .fe-win-h {
+        background: #3f3f46;
+    }
+
+    .fe-win.tool.act {
+        border-color: #007acc;
+    }
+
+        .fe-win.tool.act > .fe-win-h {
+            background: #007acc;
+        }
+
+.fe-win-b > .fe-editor {
+    position: absolute;
+    inset: 0;
+}
+
+.fe-rz {
+    position: absolute;
+    z-index: 10;
+}
+
+    .fe-rz.n {
+        top: 0;
+        left: 8px;
+        right: 8px;
+        height: 4px;
+        cursor: n-resize;
+    }
+
+    .fe-rz.s {
+        bottom: 0;
+        left: 8px;
+        right: 8px;
+        height: 4px;
+        cursor: s-resize;
+    }
+
+    .fe-rz.e {
+        right: 0;
+        top: 8px;
+        bottom: 8px;
+        width: 4px;
+        cursor: e-resize;
+    }
+
+    .fe-rz.w {
+        left: 0;
+        top: 8px;
+        bottom: 8px;
+        width: 4px;
+        cursor: w-resize;
+    }
+
+    .fe-rz.ne, .fe-rz.nw, .fe-rz.se, .fe-rz.sw {
+        width: 8px;
+        height: 8px;
+    }
+
+    .fe-rz.ne {
+        top: 0;
+        right: 0;
+        cursor: ne-resize;
+    }
+
+    .fe-rz.nw {
+        top: 0;
+        left: 0;
+        cursor: nw-resize;
+    }
+
+    .fe-rz.se {
+        bottom: 0;
+        right: 0;
+        cursor: se-resize;
+    }
+
+    .fe-rz.sw {
+        bottom: 0;
+        left: 0;
+        cursor: sw-resize;
+    }
+
+.fe-win.min > .fe-rz, .fe-win.max > .fe-rz {
+    display: none;
+}
+
+/* Message boxes (RuntimeSpy.UI.Razor.Iron.IronMessageBox) */
+.fe-msgbox {
+    display: flex;
+    flex-direction: column;
+    min-width: 280px;
+}
+
+.fe-msgbox-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px 20px 16px;
+}
+
+.fe-msgbox-icon {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+    .fe-msgbox-icon.error {
+        background: #e51400;
+    }
+
+    .fe-msgbox-icon.question, .fe-msgbox-icon.information {
+        background: #1ba1e2;
+    }
+
+    .fe-msgbox-icon.warning {
+        border-radius: 0;
+        color: #ffcc00;
+        font-size: 30px;
+        font-weight: normal;
+    }
+
+.fe-msgbox-text {
+    max-width: 520px;
+    padding-top: 7px;
+    color: #f1f1f1;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.fe-msgbox-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 10px 14px;
+    background: #2d2d30;
+}
+
+.fe-msgbox-btn {
+    min-width: 75px;
+    padding: 4px 14px;
+    background: #3f3f46;
+    border: 1px solid #555;
+    color: #fff;
+    font: inherit;
+    cursor: default;
+}
+
+    .fe-msgbox-btn:hover {
+        background: #007acc;
+    }
+
+    .fe-msgbox-btn:focus {
+        outline: none;
+        border-color: #007acc;
+        box-shadow: inset 0 0 0 1px #007acc;
+    }
+
+    .fe-msgbox-btn:disabled, .fe-msgbox-btn:disabled:hover {
+        background: #3f3f46;
+        border-color: #555;
+        color: #888;
+    }
+
+/* Wait dialogs (RuntimeSpy.UI.Razor.Iron.IronWaitDialog) */
+.fe-wait {
+    width: 420px;
+    box-sizing: border-box;
+    padding: 18px 20px 14px;
+}
+
+.fe-wait-msg {
+    margin-bottom: 12px;
+    color: #f1f1f1;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.fe-wait-bar {
+    position: relative;
+    height: 14px;
+    background: #3f3f46;
+    border: 1px solid #555;
+    overflow: hidden;
+}
+
+.fe-wait-fill {
+    height: 100%;
+    background: #007acc;
+    transition: width .2s;
+}
+
+.fe-wait-bar.marquee .fe-wait-fill {
+    position: absolute;
+    top: 0;
+    width: 30%;
+    transition: none;
+    animation: fe-wait-marquee 1.6s linear infinite;
+}
+
+@keyframes fe-wait-marquee {
+    from {
+        left: -30%;
+    }
+
+    to {
+        left: 100%;
+    }
+}
+
+.fe-wait-progress {
+    margin-top: 8px;
+    color: #ccc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fe-wait-buttons {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 14px;
+}
+
+.fe-text-input {
+    height: 22px;
+    padding: 0 6px;
+    background: #333337;
+    border: 1px solid #434346;
+    color: #f1f1f1;
+    font: inherit;
+    outline: none;
+    resize: none;
+}
+
+    .fe-text-input:focus {
+        border-color: #007acc;
+    }
+
+.fe-select {
+    background: #333337;
+    border: 1px solid #434346;
+    color: #f1f1f1;
+    border-color: #007acc;
+    outline: none;
+}
+
+    .fe-select option {
+        background: #333337;
+        border: 1px solid #434346;
+        color: #f1f1f1;
+    }
+
+        .fe-select option:hover {
+            border-color: #007acc;
+        }

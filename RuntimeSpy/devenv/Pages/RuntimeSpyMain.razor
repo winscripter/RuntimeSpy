@@ -1,0 +1,114 @@
+﻿@page "/"
+@using RuntimeSpy.Contracts.Application.Extensibility
+@using RuntimeSpy.Contracts.Application.Menus
+@using RuntimeSpy.Contracts.Application.ToolBars
+@using RuntimeSpy.Extensions.Decompilers.Disassembly
+@using RuntimeSpy.Extensions.RubberDuck
+@using RuntimeSpy.UI.Razor
+@using RuntimeSpy.UI.Razor.Iron
+@using RuntimeSpy.VirtualMachine
+@using Zio
+@inject IJSRuntime JSR
+@inject HttpClient Http
+@inject IToolBarService ToolBarService
+@inject IronRuntime Iron
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender) {
+        if (firstRender) {
+            RsRazorApplication app = new(JSR, ToolBarService, Iron);
+            await app.InitAsync();
+            await app.Shell.SetTitleAsync("RuntimeSpy");
+            if (!app.TrySetAsGlobalInstance()) {
+                throw new Exception("The application could not be set as global");
+            }
+            await app.StartupAsync();
+
+            ExtensionServices services = new(app.ToolBarService, app.MenuService);
+            RubberDuckExtension rdx = new();
+            rdx.Execute(services);
+            DisassemblerExtension dx = new();
+            dx.Execute(services);
+
+            ToolBarItem explorer = new("🗂️", "File Explorer", false);
+            explorer.OnClick += async (sender, e) => await Iron.Documents.OpenAsync<devenv.Explorer.FileExplorerView>("vm-explorer", "File Explorer");
+            app.ToolBarService.GetOrAddGroup(3).Add(explorer);
+
+            // View > File Explorer, in a group of its own after the tool windows.
+            if (app.MenuService.TryGet(KnownMenuIds.View, out IMenu? view)) {
+                IMenuItem explorerItem = view.GetOrAddGroup(5).CreateNewClickableMenu(0, "File Explorer");
+                explorerItem.Icon = "🗂️";
+                explorerItem.Shortcut = MenuShortcut.Parse("Ctrl+Alt+E");
+                explorerItem.Clicked += _ => Iron.Documents.OpenAsync<devenv.Explorer.FileExplorerView>("vm-explorer", "File Explorer");
+            }
+
+            await app.ToolBarService.UpdateAsync();
+
+            bool vmIsStable;
+
+            // One dialog for the whole sequence: each step updates it with Report, and
+            // "await using" closes it even if a step throws (otherwise the modal dialog
+            // would stay up forever and lock the page).
+            await using (IronWaitDialog wait = app.Iron.StartWaitDialog(
+                "RuntimeSpy",
+                new IronWaitDialogProgress(
+                    "Initializing virtual machine",
+                    ProgressText: "Creating virtual machine",
+                    StatusBarText: "Getting ready"))) {
+                await app.Iron.Shell.SetCursorAsync("wait");
+
+                Console.WriteLine($"VM has {VM.Instance.RAM} bytes of RAM");
+
+                wait.Report(wait.Progress with { ProgressText = "Warming up", StatusBarText = "Warming up" });
+
+                byte[] vminit32 = await Http.GetByteArrayAsync("vmfiles/vminit32.exe");
+                byte[] vminit64 = await Http.GetByteArrayAsync("vmfiles/vminit64.exe");
+                VM.Instance.Disk.FileSystem.CreateDirectory("/C");
+                VM.Instance.Disk.FileSystem.CreateDirectory("/C/System");
+
+                using (Stream vminit32Stream = VM.Instance.Disk.FileSystem.CreateFile("/C/System/vminit32.exe")) {
+                    vminit32Stream.Write(vminit32);
+                }
+                using (Stream vminit64Stream = VM.Instance.Disk.FileSystem.CreateFile("/C/System/vminit64.exe")) {
+                    vminit64Stream.Write(vminit64);
+                }
+
+                VMProcess procvminit32 = VM.Instance.StartProcess("C:\\System\\vminit32.exe");
+                VMProcess procvminit64 = VM.Instance.StartProcess("C:\\System\\vminit64.exe");
+
+                for (int i = 0; i < 100; i++) {
+                    if (VM.Instance.Halted)
+                        break;
+                    VM.Instance.Step();
+                }
+
+                vmIsStable = procvminit32.ExitCode == 123456789 && procvminit64.ExitCode == 123456789;
+            }
+
+            await app.Iron.Shell.ResetCursorAsync();
+
+            // Shown after the wait dialog is closed, so the error doesn't sit under a "busy" dialog.
+            if (!vmIsStable) {
+                await IronMessageBox.ShowAsync(
+                    """
+                    The virtual machine is unstable.
+
+                    Warm-up programs did not exit with the correct exit code; this suggests that
+                    this release may have a broken VM implementation.
+                    """,
+                    "RuntimeSpy",
+                    IronMessageBoxButtons.OK,
+                    IronMessageBoxIcon.Error
+                );
+            }
+
+            app.MenuService.TryGet(KnownMenuIds.View, out IMenu? viewMenu);
+            IMenuItem lockMenu = viewMenu!.GetOrAddGroup(1).CreateNewClickableMenu(3, "Lock");
+            lockMenu.Clicked += (e) => {
+                MainLayout.Instance.ShowLockScreen = true;
+                MainLayout.Instance.Update();
+                return Task.CompletedTask;
+            };
+        }
+    }
+}

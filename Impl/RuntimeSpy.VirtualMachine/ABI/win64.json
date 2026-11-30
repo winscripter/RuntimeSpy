@@ -1,0 +1,4584 @@
+[
+  {
+    "name": "DebugBreak",
+    "return": "void",
+    "parameters": []
+  },
+  {
+    "name": "ExitProcess",
+    "return": "void",
+    "parameters": [
+      { "type": "uint", "name": "uExitCode" }
+    ]
+  },
+  {
+    "name": "GetStdHandle",
+    "return": "ptr",
+    "parameters": [
+      { "type": "uint", "name": "nStdHandle" }
+    ]
+  },
+  {
+    "name": "WriteFile",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hFile" },
+      { "type": "ptr", "name": "lpBuffer" },
+      { "type": "uint", "name": "nNumberOfBytesToWrite" },
+      { "type": "ptr", "name": "lpNumberOfBytesWritten" },
+      { "type": "ptr", "name": "lpOverlapped" }
+    ]
+  },
+  {
+    "name": "ReadFile",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hFile" },
+      { "type": "ptr", "name": "lpBuffer" },
+      { "type": "uint", "name": "nNumberOfBytesToRead" },
+      { "type": "ptr", "name": "lpNumberOfBytesRead" },
+      { "type": "ptr", "name": "lpOverlapped" }
+    ]
+  },
+  {
+    "name": "CreateFileW",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpFileName" },
+      { "type": "uint", "name": "dwDesiredAccess" },
+      { "type": "uint", "name": "dwShareMode" },
+      { "type": "ptr", "name": "lpSecurityAttributes" },
+      { "type": "uint", "name": "dwCreationDisposition" },
+      { "type": "uint", "name": "dwFlagsAndAttributes" },
+      { "type": "ptr", "name": "hTemplateFile" }
+    ]
+  },
+  {
+    "name": "CreateFileA",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpFileName" },
+      { "type": "uint", "name": "dwDesiredAccess" },
+      { "type": "uint", "name": "dwShareMode" },
+      { "type": "ptr", "name": "lpSecurityAttributes" },
+      { "type": "uint", "name": "dwCreationDisposition" },
+      { "type": "uint", "name": "dwFlagsAndAttributes" },
+      { "type": "ptr", "name": "hTemplateFile" }
+    ]
+  },
+  {
+    "name": "CloseHandle",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hObject" }
+    ]
+  },
+  {
+    "name": "GetFileSize",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "hFile" },
+      { "type": "ptr", "name": "lpFileSizeHigh" }
+    ]
+  },
+  {
+    "name": "SetFilePointer",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "hFile" },
+      { "type": "int", "name": "lDistanceToMove" },
+      { "type": "ptr", "name": "lpDistanceToMoveHigh" },
+      { "type": "uint", "name": "dwMoveMethod" }
+    ]
+  },
+  {
+    "name": "FlushFileBuffers",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hFile" }
+    ]
+  },
+  {
+    "name": "DeleteFileW",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpFileName" }
+    ]
+  },
+  {
+    "name": "DeleteFileA",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpFileName" }
+    ]
+  },
+  {
+    "name": "GetFullPathNameW",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "lpFileName" },
+      { "type": "uint", "name": "nBufferLength" },
+      { "type": "ptr", "name": "lpBuffer" },
+      { "type": "ptr", "name": "lpFilePart" }
+    ]
+  },
+  {
+    "name": "DuplicateHandle",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hSourceProcessHandle" },
+      { "type": "ptr", "name": "hSourceHandle" },
+      { "type": "ptr", "name": "hTargetProcessHandle" },
+      { "type": "ptr", "name": "lpTargetHandle" },
+      { "type": "uint", "name": "dwDesiredAccess" },
+      { "type": "bool", "name": "bInheritHandle" },
+      { "type": "uint", "name": "dwOptions" }
+    ]
+  },
+  {
+    "name": "GetCurrentProcess",
+    "return": "ptr",
+    "parameters": []
+  },
+  {
+    "name": "VirtualAlloc",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpAddress" },
+      { "type": "ptr", "name": "dwSize" },
+      { "type": "uint", "name": "flAllocationType" },
+      { "type": "uint", "name": "flProtect" }
+    ]
+  },
+  {
+    "name": "VirtualFree",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpAddress" },
+      { "type": "ptr", "name": "dwSize" },
+      { "type": "uint", "name": "dwFreeType" }
+    ]
+  },
+  {
+    "name": "VirtualProtect",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpAddress" },
+      { "type": "ptr", "name": "dwSize" },
+      { "type": "uint", "name": "flNewProtect" },
+      { "type": "ptr", "name": "lpflOldProtect" }
+    ]
+  },
+  {
+    "name": "VirtualQuery",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpAddress" },
+      { "type": "ptr", "name": "lpBuffer" },
+      { "type": "ptr", "name": "dwLength" }
+    ]
+  },
+  {
+    "name": "GetSystemInfo",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "lpSystemInfo" }
+    ]
+  },
+  {
+    "name": "AddVectoredExceptionHandler",
+    "return": "ptr",
+    "parameters": [
+      { "type": "uint", "name": "First" },
+      { "type": "ptr", "name": "Handler" }
+    ]
+  },
+  {
+    "name": "RemoveVectoredExceptionHandler",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "Handle" }
+    ]
+  },
+  {
+    "name": "RaiseException",
+    "return": "void",
+    "parameters": [
+      { "type": "uint", "name": "dwExceptionCode" },
+      { "type": "uint", "name": "dwExceptionFlags" },
+      { "type": "uint", "name": "nNumberOfArguments" },
+      { "type": "ptr", "name": "lpArguments" }
+    ]
+  },
+  {
+    "name": "SetUnhandledExceptionFilter",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpTopLevelExceptionFilter" }
+    ]
+  },
+  {
+    "name": "RtlCaptureContext",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "ContextRecord" }
+    ]
+  },
+  {
+    "name": "RtlPcToFileHeader",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "PcValue" },
+      { "type": "ptr", "name": "BaseOfImage" }
+    ]
+  },
+  {
+    "name": "RtlLookupFunctionEntry",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ulong", "name": "ControlPc" },
+      { "type": "ptr", "name": "ImageBase" },
+      { "type": "ptr", "name": "HistoryTable" }
+    ]
+  },
+  {
+    "name": "RtlVirtualUnwind",
+    "return": "ptr",
+    "parameters": [
+      { "type": "uint", "name": "HandlerType" },
+      { "type": "ulong", "name": "ImageBase" },
+      { "type": "ulong", "name": "ControlPc" },
+      { "type": "ptr", "name": "FunctionEntry" },
+      { "type": "ptr", "name": "ContextRecord" },
+      { "type": "ptr", "name": "HandlerData" },
+      { "type": "ptr", "name": "EstablisherFrame" },
+      { "type": "ptr", "name": "ContextPointers" }
+    ]
+  },
+  {
+    "name": "RtlUnwind",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "TargetFrame" },
+      { "type": "ptr", "name": "TargetIp" },
+      { "type": "ptr", "name": "ExceptionRecord" },
+      { "type": "ptr", "name": "ReturnValue" }
+    ]
+  },
+  {
+    "name": "RtlUnwindEx",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "TargetFrame" },
+      { "type": "ptr", "name": "TargetIp" },
+      { "type": "ptr", "name": "ExceptionRecord" },
+      { "type": "ptr", "name": "ReturnValue" },
+      { "type": "ptr", "name": "OriginalContext" },
+      { "type": "ptr", "name": "HistoryTable" }
+    ]
+  },
+  {
+    "name": "GetProcessHeap",
+    "return": "ptr",
+    "parameters": []
+  },
+  {
+    "name": "HeapCreate",
+    "return": "ptr",
+    "parameters": [
+      { "type": "uint", "name": "flOptions" },
+      { "type": "ptr", "name": "dwInitialSize" },
+      { "type": "ptr", "name": "dwMaximumSize" }
+    ]
+  },
+  {
+    "name": "HeapDestroy",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hHeap" }
+    ]
+  },
+  {
+    "name": "HeapAlloc",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "hHeap" },
+      { "type": "uint", "name": "dwFlags" },
+      { "type": "ptr", "name": "dwBytes" }
+    ]
+  },
+  {
+    "name": "HeapFree",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hHeap" },
+      { "type": "uint", "name": "dwFlags" },
+      { "type": "ptr", "name": "lpMem" }
+    ]
+  },
+  {
+    "name": "HeapReAlloc",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "hHeap" },
+      { "type": "uint", "name": "dwFlags" },
+      { "type": "ptr", "name": "lpMem" },
+      { "type": "ptr", "name": "dwBytes" }
+    ]
+  },
+  {
+    "name": "HeapSize",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "hHeap" },
+      { "type": "uint", "name": "dwFlags" },
+      { "type": "ptr", "name": "lpMem" }
+    ]
+  },
+  {
+    "name": "GetLastError",
+    "return": "uint",
+    "parameters": []
+  },
+  {
+    "name": "SetLastError",
+    "return": "void",
+    "parameters": [
+      { "type": "uint", "name": "dwErrCode" }
+    ]
+  },
+  {
+    "name": "LoadLibraryW",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpLibFileName" }
+    ]
+  },
+  {
+    "name": "LoadLibraryA",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpLibFileName" }
+    ]
+  },
+  {
+    "name": "LoadLibraryExW",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpLibFileName" },
+      { "type": "ptr", "name": "hFile" },
+      { "type": "uint", "name": "dwFlags" }
+    ]
+  },
+  {
+    "name": "LoadLibraryExA",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpLibFileName" },
+      { "type": "ptr", "name": "hFile" },
+      { "type": "uint", "name": "dwFlags" }
+    ]
+  },
+  {
+    "name": "FreeLibrary",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hLibModule" }
+    ]
+  },
+  {
+    "name": "GetProcAddress",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "hModule" },
+      { "type": "ptr", "name": "lpProcName" }
+    ]
+  },
+  {
+    "name": "GetModuleHandleW",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpModuleName" }
+    ]
+  },
+  {
+    "name": "GetModuleHandleExW",
+    "return": "bool",
+    "parameters": [
+      { "type": "uint", "name": "dwFlags" },
+      { "type": "ptr", "name": "lpModuleName" },
+      { "type": "ptr", "name": "phModule" }
+    ]
+  },
+  {
+    "name": "GetModuleFileNameW",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "hModule" },
+      { "type": "ptr", "name": "lpFilename" },
+      { "type": "uint", "name": "nSize" }
+    ]
+  },
+  {
+    "name": "DisableThreadLibraryCalls",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hLibModule" }
+    ]
+  },
+  {
+    "name": "GetEnvironmentVariableW",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "lpName" },
+      { "type": "ptr", "name": "lpBuffer" },
+      { "type": "uint", "name": "nSize" }
+    ]
+  },
+  {
+    "name": "SetEnvironmentVariableW",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpName" },
+      { "type": "ptr", "name": "lpValue" }
+    ]
+  },
+  {
+    "name": "GetEnvironmentStringsW",
+    "return": "ptr",
+    "parameters": []
+  },
+  {
+    "name": "FreeEnvironmentStringsW",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "penv" }
+    ]
+  },
+  {
+    "name": "GetCommandLineW",
+    "return": "ptr",
+    "parameters": []
+  },
+  {
+    "name": "TlsAlloc",
+    "return": "uint",
+    "parameters": []
+  },
+  {
+    "name": "TlsFree",
+    "return": "bool",
+    "parameters": [
+      { "type": "uint", "name": "dwTlsIndex" }
+    ]
+  },
+  {
+    "name": "TlsGetValue",
+    "return": "ptr",
+    "parameters": [
+      { "type": "uint", "name": "dwTlsIndex" }
+    ]
+  },
+  {
+    "name": "TlsSetValue",
+    "return": "bool",
+    "parameters": [
+      { "type": "uint", "name": "dwTlsIndex" },
+      { "type": "ptr", "name": "lpTlsValue" }
+    ]
+  },
+  {
+    "name": "FlsAlloc",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "lpCallback" }
+    ]
+  },
+  {
+    "name": "FlsFree",
+    "return": "bool",
+    "parameters": [
+      { "type": "uint", "name": "dwFlsIndex" }
+    ]
+  },
+  {
+    "name": "FlsGetValue",
+    "return": "ptr",
+    "parameters": [
+      { "type": "uint", "name": "dwFlsIndex" }
+    ]
+  },
+  {
+    "name": "FlsSetValue",
+    "return": "bool",
+    "parameters": [
+      { "type": "uint", "name": "dwFlsIndex" },
+      { "type": "ptr", "name": "lpFlsData" }
+    ]
+  },
+  {
+    "name": "GetCurrentThreadId",
+    "return": "uint",
+    "parameters": []
+  },
+  {
+    "name": "GetCurrentThread",
+    "return": "ptr",
+    "parameters": []
+  },
+  {
+    "name": "GetCurrentProcessId",
+    "return": "uint",
+    "parameters": []
+  },
+  {
+    "name": "InitializeCriticalSection",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "lpCriticalSection" }
+    ]
+  },
+  {
+    "name": "InitializeCriticalSectionAndSpinCount",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpCriticalSection" },
+      { "type": "uint", "name": "dwSpinCount" }
+    ]
+  },
+  {
+    "name": "InitializeCriticalSectionEx",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpCriticalSection" },
+      { "type": "uint", "name": "dwSpinCount" },
+      { "type": "uint", "name": "Flags" }
+    ]
+  },
+  {
+    "name": "DeleteCriticalSection",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "lpCriticalSection" }
+    ]
+  },
+  {
+    "name": "EnterCriticalSection",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "lpCriticalSection" }
+    ]
+  },
+  {
+    "name": "TryEnterCriticalSection",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpCriticalSection" }
+    ]
+  },
+  {
+    "name": "LeaveCriticalSection",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "lpCriticalSection" }
+    ]
+  },
+  {
+    "name": "SetCriticalSectionSpinCount",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "lpCriticalSection" },
+      { "type": "uint", "name": "dwSpinCount" }
+    ]
+  },
+  {
+    "name": "InitializeSRWLock",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "SRWLock" }
+    ]
+  },
+  {
+    "name": "AcquireSRWLockExclusive",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "SRWLock" }
+    ]
+  },
+  {
+    "name": "TryAcquireSRWLockExclusive",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "SRWLock" }
+    ]
+  },
+  {
+    "name": "AcquireSRWLockShared",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "SRWLock" }
+    ]
+  },
+  {
+    "name": "TryAcquireSRWLockShared",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "SRWLock" }
+    ]
+  },
+  {
+    "name": "ReleaseSRWLockExclusive",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "SRWLock" }
+    ]
+  },
+  {
+    "name": "ReleaseSRWLockShared",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "SRWLock" }
+    ]
+  },
+  {
+    "name": "InitializeConditionVariable",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "ConditionVariable" }
+    ]
+  },
+  {
+    "name": "WakeConditionVariable",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "ConditionVariable" }
+    ]
+  },
+  {
+    "name": "WakeAllConditionVariable",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "ConditionVariable" }
+    ]
+  },
+  {
+    "name": "SleepConditionVariableSRW",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "ConditionVariable" },
+      { "type": "ptr", "name": "SRWLock" },
+      { "type": "uint", "name": "dwMilliseconds" },
+      { "type": "uint", "name": "Flags" }
+    ]
+  },
+  {
+    "name": "SleepConditionVariableCS",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "ConditionVariable" },
+      { "type": "ptr", "name": "CriticalSection" },
+      { "type": "uint", "name": "dwMilliseconds" }
+    ]
+  },
+  {
+    "name": "CreateEventW",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpEventAttributes" },
+      { "type": "bool", "name": "bManualReset" },
+      { "type": "bool", "name": "bInitialState" },
+      { "type": "ptr", "name": "lpName" }
+    ]
+  },
+  {
+    "name": "OpenEventW",
+    "return": "ptr",
+    "parameters": [
+      { "type": "uint", "name": "dwDesiredAccess" },
+      { "type": "bool", "name": "bInheritHandle" },
+      { "type": "ptr", "name": "lpName" }
+    ]
+  },
+  {
+    "name": "SetEvent",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hEvent" }
+    ]
+  },
+  {
+    "name": "ResetEvent",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hEvent" }
+    ]
+  },
+  {
+    "name": "CreateSemaphoreW",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpSemaphoreAttributes" },
+      { "type": "int", "name": "lInitialCount" },
+      { "type": "int", "name": "lMaximumCount" },
+      { "type": "ptr", "name": "lpName" }
+    ]
+  },
+  {
+    "name": "CreateSemaphoreExW",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpSemaphoreAttributes" },
+      { "type": "int", "name": "lInitialCount" },
+      { "type": "int", "name": "lMaximumCount" },
+      { "type": "ptr", "name": "lpName" },
+      { "type": "uint", "name": "dwFlags" },
+      { "type": "uint", "name": "dwDesiredAccess" }
+    ]
+  },
+  {
+    "name": "OpenSemaphoreW",
+    "return": "ptr",
+    "parameters": [
+      { "type": "uint", "name": "dwDesiredAccess" },
+      { "type": "bool", "name": "bInheritHandle" },
+      { "type": "ptr", "name": "lpName" }
+    ]
+  },
+  {
+    "name": "ReleaseSemaphore",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hSemaphore" },
+      { "type": "int", "name": "lReleaseCount" },
+      { "type": "ptr", "name": "lpPreviousCount" }
+    ]
+  },
+  {
+    "name": "WaitForSingleObject",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "hHandle" },
+      { "type": "uint", "name": "dwMilliseconds" }
+    ]
+  },
+  {
+    "name": "WaitForSingleObjectEx",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "hHandle" },
+      { "type": "uint", "name": "dwMilliseconds" },
+      { "type": "bool", "name": "bAlertable" }
+    ]
+  },
+  {
+    "name": "WaitForMultipleObjects",
+    "return": "uint",
+    "parameters": [
+      { "type": "uint", "name": "nCount" },
+      { "type": "ptr", "name": "lpHandles" },
+      { "type": "bool", "name": "bWaitAll" },
+      { "type": "uint", "name": "dwMilliseconds" }
+    ]
+  },
+  {
+    "name": "WaitForMultipleObjectsEx",
+    "return": "uint",
+    "parameters": [
+      { "type": "uint", "name": "nCount" },
+      { "type": "ptr", "name": "lpHandles" },
+      { "type": "bool", "name": "bWaitAll" },
+      { "type": "uint", "name": "dwMilliseconds" },
+      { "type": "bool", "name": "bAlertable" }
+    ]
+  },
+  {
+    "name": "SignalObjectAndWait",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "hObjectToSignal" },
+      { "type": "ptr", "name": "hObjectToWaitOn" },
+      { "type": "uint", "name": "dwMilliseconds" },
+      { "type": "bool", "name": "bAlertable" }
+    ]
+  },
+  {
+    "name": "Sleep",
+    "return": "void",
+    "parameters": [
+      { "type": "uint", "name": "dwMilliseconds" }
+    ]
+  },
+  {
+    "name": "SleepEx",
+    "return": "uint",
+    "parameters": [
+      { "type": "uint", "name": "dwMilliseconds" },
+      { "type": "bool", "name": "bAlertable" }
+    ]
+  },
+  {
+    "name": "SwitchToThread",
+    "return": "bool",
+    "parameters": []
+  },
+  {
+    "name": "GetSystemTimeAsFileTime",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "lpSystemTimeAsFileTime" }
+    ]
+  },
+  {
+    "name": "GetSystemTimePreciseAsFileTime",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "lpSystemTimeAsFileTime" }
+    ]
+  },
+  {
+    "name": "GetSystemTime",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "lpSystemTime" }
+    ]
+  },
+  {
+    "name": "GetLocalTime",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "lpSystemTime" }
+    ]
+  },
+  {
+    "name": "GetTickCount",
+    "return": "uint",
+    "parameters": []
+  },
+  {
+    "name": "GetTickCount64",
+    "return": "ulong",
+    "parameters": []
+  },
+  {
+    "name": "QueryPerformanceCounter",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpPerformanceCount" }
+    ]
+  },
+  {
+    "name": "QueryPerformanceFrequency",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpFrequency" }
+    ]
+  },
+  {
+    "name": "QueryThreadCycleTime",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "ThreadHandle" },
+      { "type": "ptr", "name": "CycleTime" }
+    ]
+  },
+  {
+    "name": "IsProcessorFeaturePresent",
+    "return": "bool",
+    "parameters": [
+      { "type": "uint", "name": "ProcessorFeature" }
+    ]
+  },
+  {
+    "name": "GetCurrentProcessorNumber",
+    "return": "uint",
+    "parameters": []
+  },
+  {
+    "name": "GetCurrentProcessorNumberEx",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "ProcNumber" }
+    ]
+  },
+  {
+    "name": "GetActiveProcessorGroupCount",
+    "return": "ushort",
+    "parameters": []
+  },
+  {
+    "name": "GetNumaProcessorNodeEx",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "Processor" },
+      { "type": "ptr", "name": "NodeNumber" }
+    ]
+  },
+  {
+    "name": "GetThreadIdealProcessorEx",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hThread" },
+      { "type": "ptr", "name": "lpIdealProcessor" }
+    ]
+  },
+  {
+    "name": "SetThreadIdealProcessorEx",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hThread" },
+      { "type": "ptr", "name": "lpIdealProcessor" },
+      { "type": "ptr", "name": "lpPreviousIdealProcessor" }
+    ]
+  },
+  {
+    "name": "IsDebuggerPresent",
+    "return": "bool",
+    "parameters": []
+  },
+  {
+    "name": "GetLogicalProcessorInformation",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "Buffer" },
+      { "type": "ptr", "name": "ReturnedLength" }
+    ]
+  },
+  {
+    "name": "GetLogicalProcessorInformationEx",
+    "return": "bool",
+    "parameters": [
+      { "type": "uint", "name": "RelationshipType" },
+      { "type": "ptr", "name": "Buffer" },
+      { "type": "ptr", "name": "ReturnedLength" }
+    ]
+  },
+  {
+    "name": "GetProcessAffinityMask",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hProcess" },
+      { "type": "ptr", "name": "lpProcessAffinityMask" },
+      { "type": "ptr", "name": "lpSystemAffinityMask" }
+    ]
+  },
+  {
+    "name": "SetThreadAffinityMask",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "hThread" },
+      { "type": "ptr", "name": "dwThreadAffinityMask" }
+    ]
+  },
+  {
+    "name": "GetProcessGroupAffinity",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hProcess" },
+      { "type": "ptr", "name": "GroupCount" },
+      { "type": "ptr", "name": "GroupArray" }
+    ]
+  },
+  {
+    "name": "GetThreadGroupAffinity",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hThread" },
+      { "type": "ptr", "name": "GroupAffinity" }
+    ]
+  },
+  {
+    "name": "SetThreadGroupAffinity",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hThread" },
+      { "type": "ptr", "name": "GroupAffinity" },
+      { "type": "ptr", "name": "PreviousGroupAffinity" }
+    ]
+  },
+  {
+    "name": "GlobalMemoryStatusEx",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpBuffer" }
+    ]
+  },
+  {
+    "name": "GetLargePageMinimum",
+    "return": "ptr",
+    "parameters": []
+  },
+  {
+    "name": "VerSetConditionMask",
+    "return": "ulong",
+    "parameters": [
+      { "type": "ulong", "name": "ConditionMask" },
+      { "type": "uint", "name": "TypeMask" },
+      { "type": "byte", "name": "Condition" }
+    ]
+  },
+  {
+    "name": "VerifyVersionInfoW",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpVersionInformation" },
+      { "type": "uint", "name": "dwTypeMask" },
+      { "type": "ulong", "name": "dwlConditionMask" }
+    ]
+  },
+  {
+    "name": "GetUserDefaultLocaleName",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "lpLocaleName" },
+      { "type": "int", "name": "cchLocaleName" }
+    ]
+  },
+  {
+    "name": "GetLocaleInfoEx",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "lpLocaleName" },
+      { "type": "uint", "name": "LCType" },
+      { "type": "ptr", "name": "lpLCData" },
+      { "type": "int", "name": "cchData" }
+    ]
+  },
+  {
+    "name": "GetACP",
+    "return": "uint",
+    "parameters": []
+  },
+  {
+    "name": "GetOEMCP",
+    "return": "uint",
+    "parameters": []
+  },
+  {
+    "name": "GetConsoleCP",
+    "return": "uint",
+    "parameters": []
+  },
+  {
+    "name": "GetConsoleOutputCP",
+    "return": "uint",
+    "parameters": []
+  },
+  {
+    "name": "IsValidCodePage",
+    "return": "bool",
+    "parameters": [
+      { "type": "uint", "name": "CodePage" }
+    ]
+  },
+  {
+    "name": "GetCPInfo",
+    "return": "bool",
+    "parameters": [
+      { "type": "uint", "name": "CodePage" },
+      { "type": "ptr", "name": "lpCPInfo" }
+    ]
+  },
+  {
+    "name": "GetUserDefaultLCID",
+    "return": "uint",
+    "parameters": []
+  },
+  {
+    "name": "GetSystemDefaultLCID",
+    "return": "uint",
+    "parameters": []
+  },
+  {
+    "name": "MultiByteToWideChar",
+    "return": "int",
+    "parameters": [
+      { "type": "uint", "name": "CodePage" },
+      { "type": "uint", "name": "dwFlags" },
+      { "type": "ptr", "name": "lpMultiByteStr" },
+      { "type": "int", "name": "cbMultiByte" },
+      { "type": "ptr", "name": "lpWideCharStr" },
+      { "type": "int", "name": "cchWideChar" }
+    ]
+  },
+  {
+    "name": "WideCharToMultiByte",
+    "return": "int",
+    "parameters": [
+      { "type": "uint", "name": "CodePage" },
+      { "type": "uint", "name": "dwFlags" },
+      { "type": "ptr", "name": "lpWideCharStr" },
+      { "type": "int", "name": "cchWideChar" },
+      { "type": "ptr", "name": "lpMultiByteStr" },
+      { "type": "int", "name": "cbMultiByte" },
+      { "type": "ptr", "name": "lpDefaultChar" },
+      { "type": "ptr", "name": "lpUsedDefaultChar" }
+    ]
+  },
+  {
+    "name": "LCMapStringEx",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "lpLocaleName" },
+      { "type": "uint", "name": "dwMapFlags" },
+      { "type": "ptr", "name": "lpSrcStr" },
+      { "type": "int", "name": "cchSrc" },
+      { "type": "ptr", "name": "lpDestStr" },
+      { "type": "int", "name": "cchDest" },
+      { "type": "ptr", "name": "lpVersionInformation" },
+      { "type": "ptr", "name": "lpReserved" },
+      { "type": "ptr", "name": "sortHandle" }
+    ]
+  },
+  {
+    "name": "FormatMessageW",
+    "return": "uint",
+    "parameters": [
+      { "type": "uint", "name": "dwFlags" },
+      { "type": "ptr", "name": "lpSource" },
+      { "type": "uint", "name": "dwMessageId" },
+      { "type": "uint", "name": "dwLanguageId" },
+      { "type": "ptr", "name": "lpBuffer" },
+      { "type": "uint", "name": "nSize" },
+      { "type": "ptr", "name": "Arguments" }
+    ]
+  },
+  {
+    "name": "LocalAlloc",
+    "return": "ptr",
+    "parameters": [
+      { "type": "uint", "name": "uFlags" },
+      { "type": "ptr", "name": "uBytes" }
+    ]
+  },
+  {
+    "name": "LocalFree",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "hMem" }
+    ]
+  },
+  {
+    "name": "TerminateProcess",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hProcess" },
+      { "type": "uint", "name": "uExitCode" }
+    ]
+  },
+  {
+    "name": "GetExitCodeProcess",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hProcess" },
+      { "type": "ptr", "name": "lpExitCode" }
+    ]
+  },
+  {
+    "name": "IsProcessInJob",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "ProcessHandle" },
+      { "type": "ptr", "name": "JobHandle" },
+      { "type": "ptr", "name": "Result" }
+    ]
+  },
+  {
+    "name": "SetErrorMode",
+    "return": "uint",
+    "parameters": [
+      { "type": "uint", "name": "uMode" }
+    ]
+  },
+  {
+    "name": "GetErrorMode",
+    "return": "uint",
+    "parameters": []
+  },
+  {
+    "name": "FlushInstructionCache",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hProcess" },
+      { "type": "ptr", "name": "lpBaseAddress" },
+      { "type": "ptr", "name": "dwSize" }
+    ]
+  },
+  {
+    "name": "FlushProcessWriteBuffers",
+    "return": "void",
+    "parameters": []
+  },
+  {
+    "name": "EncodePointer",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "Ptr" }
+    ]
+  },
+  {
+    "name": "DecodePointer",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "Ptr" }
+    ]
+  },
+  {
+    "name": "WerRegisterRuntimeExceptionModule",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "pwszOutOfProcessCallbackDll" },
+      { "type": "ptr", "name": "pContext" }
+    ]
+  },
+  {
+    "name": "WerUnregisterRuntimeExceptionModule",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "pwszOutOfProcessCallbackDll" },
+      { "type": "ptr", "name": "pContext" }
+    ]
+  },
+  {
+    "name": "SetConsoleCtrlHandler",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "HandlerRoutine" },
+      { "type": "bool", "name": "Add" }
+    ]
+  },
+  {
+    "name": "RaiseFailFastException",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "pExceptionRecord" },
+      { "type": "ptr", "name": "pContextRecord" },
+      { "type": "uint", "name": "dwFlags" }
+    ]
+  },
+  {
+    "name": "SetThreadErrorMode",
+    "return": "bool",
+    "parameters": [
+      { "type": "uint", "name": "dwNewMode" },
+      { "type": "ptr", "name": "lpOldMode" }
+    ]
+  },
+  {
+    "name": "GetThreadErrorMode",
+    "return": "uint",
+    "parameters": []
+  },
+  {
+    "name": "OutputDebugStringW",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "lpOutputString" }
+    ]
+  },
+  {
+    "name": "OutputDebugStringA",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "lpOutputString" }
+    ]
+  },
+  {
+    "name": "InitializeSListHead",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "ListHead" }
+    ]
+  },
+  {
+    "name": "InterlockedPushEntrySList",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "ListHead" },
+      { "type": "ptr", "name": "ListEntry" }
+    ]
+  },
+  {
+    "name": "InterlockedPopEntrySList",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "ListHead" }
+    ]
+  },
+  {
+    "name": "InterlockedFlushSList",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "ListHead" }
+    ]
+  },
+  {
+    "name": "QueryDepthSList",
+    "return": "ushort",
+    "parameters": [
+      { "type": "ptr", "name": "ListHead" }
+    ]
+  },
+  {
+    "name": "VirtualLock",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpAddress" },
+      { "type": "ptr", "name": "dwSize" }
+    ]
+  },
+  {
+    "name": "VirtualUnlock",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpAddress" },
+      { "type": "ptr", "name": "dwSize" }
+    ]
+  },
+  {
+    "name": "VirtualAllocExNuma",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "hProcess" },
+      { "type": "ptr", "name": "lpAddress" },
+      { "type": "ptr", "name": "dwSize" },
+      { "type": "uint", "name": "flAllocationType" },
+      { "type": "uint", "name": "flProtect" },
+      { "type": "uint", "name": "nndPreferred" }
+    ]
+  },
+  {
+    "name": "GetNumaHighestNodeNumber",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "HighestNodeNumber" }
+    ]
+  },
+  {
+    "name": "K32GetProcessMemoryInfo",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "Process" },
+      { "type": "ptr", "name": "ppsmemCounters" },
+      { "type": "uint", "name": "cb" }
+    ]
+  },
+  {
+    "name": "GetThreadPriority",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "hThread" }
+    ]
+  },
+  {
+    "name": "SetThreadPriority",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hThread" },
+      { "type": "int", "name": "nPriority" }
+    ]
+  },
+  {
+    "name": "SetThreadStackGuarantee",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "StackSizeInBytes" }
+    ]
+  },
+  {
+    "name": "GetEnabledXStateFeatures",
+    "return": "ulong",
+    "parameters": []
+  },
+  {
+    "name": "UnhandledExceptionFilter",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "ExceptionInfo" }
+    ]
+  },
+  {
+    "name": "QueryInformationJobObject",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hJob" },
+      { "type": "uint", "name": "JobObjectInformationClass" },
+      { "type": "ptr", "name": "lpJobObjectInformation" },
+      { "type": "uint", "name": "cbJobObjectInformationLength" },
+      { "type": "ptr", "name": "lpReturnLength" }
+    ]
+  },
+  {
+    "name": "CreateFileMappingW",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "hFile" },
+      { "type": "ptr", "name": "lpFileMappingAttributes" },
+      { "type": "uint", "name": "flProtect" },
+      { "type": "uint", "name": "dwMaximumSizeHigh" },
+      { "type": "uint", "name": "dwMaximumSizeLow" },
+      { "type": "ptr", "name": "lpName" }
+    ]
+  },
+  {
+    "name": "CreateFileMappingA",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "hFile" },
+      { "type": "ptr", "name": "lpFileMappingAttributes" },
+      { "type": "uint", "name": "flProtect" },
+      { "type": "uint", "name": "dwMaximumSizeHigh" },
+      { "type": "uint", "name": "dwMaximumSizeLow" },
+      { "type": "ptr", "name": "lpName" }
+    ]
+  },
+  {
+    "name": "OpenFileMappingW",
+    "return": "ptr",
+    "parameters": [
+      { "type": "uint", "name": "dwDesiredAccess" },
+      { "type": "bool", "name": "bInheritHandle" },
+      { "type": "ptr", "name": "lpName" }
+    ]
+  },
+  {
+    "name": "MapViewOfFile",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "hFileMappingObject" },
+      { "type": "uint", "name": "dwDesiredAccess" },
+      { "type": "uint", "name": "dwFileOffsetHigh" },
+      { "type": "uint", "name": "dwFileOffsetLow" },
+      { "type": "ptr", "name": "dwNumberOfBytesToMap" }
+    ]
+  },
+  {
+    "name": "MapViewOfFileEx",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "hFileMappingObject" },
+      { "type": "uint", "name": "dwDesiredAccess" },
+      { "type": "uint", "name": "dwFileOffsetHigh" },
+      { "type": "uint", "name": "dwFileOffsetLow" },
+      { "type": "ptr", "name": "dwNumberOfBytesToMap" },
+      { "type": "ptr", "name": "lpBaseAddress" }
+    ]
+  },
+  {
+    "name": "UnmapViewOfFile",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpBaseAddress" }
+    ]
+  },
+  {
+    "name": "FlushViewOfFile",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpBaseAddress" },
+      { "type": "ptr", "name": "dwNumberOfBytesToFlush" }
+    ]
+  },
+  {
+    "name": "CreateMemoryResourceNotification",
+    "return": "ptr",
+    "parameters": [
+      { "type": "uint", "name": "NotificationType" }
+    ]
+  },
+  {
+    "name": "QueryMemoryResourceNotification",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "ResourceNotificationHandle" },
+      { "type": "ptr", "name": "ResourceState" }
+    ]
+  },
+  {
+    "name": "GetThreadContext",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hThread" },
+      { "type": "ptr", "name": "lpContext" }
+    ]
+  },
+  {
+    "name": "SetThreadContext",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hThread" },
+      { "type": "ptr", "name": "lpContext" }
+    ]
+  },
+  {
+    "name": "InitializeContext",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "Buffer" },
+      { "type": "uint", "name": "ContextFlags" },
+      { "type": "ptr", "name": "Context" },
+      { "type": "ptr", "name": "ContextLength" }
+    ]
+  },
+  {
+    "name": "CopyContext",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "Destination" },
+      { "type": "uint", "name": "ContextFlags" },
+      { "type": "ptr", "name": "Source" }
+    ]
+  },
+  {
+    "name": "LocateXStateFeature",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "Context" },
+      { "type": "uint", "name": "FeatureId" },
+      { "type": "ptr", "name": "Length" }
+    ]
+  },
+  {
+    "name": "GetXStateFeaturesMask",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "Context" },
+      { "type": "ptr", "name": "FeatureMask" }
+    ]
+  },
+  {
+    "name": "SetXStateFeaturesMask",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "Context" },
+      { "type": "ulong", "name": "FeatureMask" }
+    ]
+  },
+  {
+    "name": "RtlRestoreContext",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "ContextRecord" },
+      { "type": "ptr", "name": "ExceptionRecord" }
+    ]
+  },
+  {
+    "name": "RtlAddFunctionTable",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "FunctionTable" },
+      { "type": "uint", "name": "EntryCount" },
+      { "type": "ulong", "name": "BaseAddress" }
+    ]
+  },
+  {
+    "name": "RtlInstallFunctionTableCallback",
+    "return": "bool",
+    "parameters": [
+      { "type": "ulong", "name": "TableIdentifier" },
+      { "type": "ulong", "name": "BaseAddress" },
+      { "type": "uint", "name": "Length" },
+      { "type": "ptr", "name": "Callback" },
+      { "type": "ptr", "name": "Context" },
+      { "type": "ptr", "name": "OutOfProcessCallbackDll" }
+    ]
+  },
+  {
+    "name": "RtlDeleteFunctionTable",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "FunctionTable" }
+    ]
+  },
+  {
+    "name": "CreateThread",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpThreadAttributes" },
+      { "type": "ptr", "name": "dwStackSize" },
+      { "type": "ptr", "name": "lpStartAddress" },
+      { "type": "ptr", "name": "lpParameter" },
+      { "type": "uint", "name": "dwCreationFlags" },
+      { "type": "ptr", "name": "lpThreadId" }
+    ]
+  },
+  {
+    "name": "ExitThread",
+    "return": "void",
+    "parameters": [
+      { "type": "uint", "name": "dwExitCode" }
+    ]
+  },
+  {
+    "name": "GetExitCodeThread",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hThread" },
+      { "type": "ptr", "name": "lpExitCode" }
+    ]
+  },
+  {
+    "name": "GetThreadId",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "Thread" }
+    ]
+  },
+  {
+    "name": "OpenThread",
+    "return": "ptr",
+    "parameters": [
+      { "type": "uint", "name": "dwDesiredAccess" },
+      { "type": "bool", "name": "bInheritHandle" },
+      { "type": "uint", "name": "dwThreadId" }
+    ]
+  },
+  {
+    "name": "SuspendThread",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "hThread" }
+    ]
+  },
+  {
+    "name": "ResumeThread",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "hThread" }
+    ]
+  },
+  {
+    "name": "CreateMutexW",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpMutexAttributes" },
+      { "type": "bool", "name": "bInitialOwner" },
+      { "type": "ptr", "name": "lpName" }
+    ]
+  },
+  {
+    "name": "CreateMutexA",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpMutexAttributes" },
+      { "type": "bool", "name": "bInitialOwner" },
+      { "type": "ptr", "name": "lpName" }
+    ]
+  },
+  {
+    "name": "CreateMutexExW",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpMutexAttributes" },
+      { "type": "ptr", "name": "lpName" },
+      { "type": "uint", "name": "dwFlags" },
+      { "type": "uint", "name": "dwDesiredAccess" }
+    ]
+  },
+  {
+    "name": "OpenMutexW",
+    "return": "ptr",
+    "parameters": [
+      { "type": "uint", "name": "dwDesiredAccess" },
+      { "type": "bool", "name": "bInheritHandle" },
+      { "type": "ptr", "name": "lpName" }
+    ]
+  },
+  {
+    "name": "ReleaseMutex",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hMutex" }
+    ]
+  },
+  {
+    "name": "QueueUserAPC",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "pfnAPC" },
+      { "type": "ptr", "name": "hThread" },
+      { "type": "ptr", "name": "dwData" }
+    ]
+  },
+  {
+    "name": "CreateThreadpoolTimer",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "pfnti" },
+      { "type": "ptr", "name": "pv" },
+      { "type": "ptr", "name": "pcbe" }
+    ]
+  },
+  {
+    "name": "SetThreadpoolTimer",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "pti" },
+      { "type": "ptr", "name": "pftDueTime" },
+      { "type": "uint", "name": "msPeriod" },
+      { "type": "uint", "name": "msWindowLength" }
+    ]
+  },
+  {
+    "name": "IsThreadpoolTimerSet",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "pti" }
+    ]
+  },
+  {
+    "name": "WaitForThreadpoolTimerCallbacks",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "pti" },
+      { "type": "bool", "name": "fCancelPendingCallbacks" }
+    ]
+  },
+  {
+    "name": "CloseThreadpoolTimer",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "pti" }
+    ]
+  },
+  {
+    "name": "CreateNamedPipeW",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpName" },
+      { "type": "uint", "name": "dwOpenMode" },
+      { "type": "uint", "name": "dwPipeMode" },
+      { "type": "uint", "name": "nMaxInstances" },
+      { "type": "uint", "name": "nOutBufferSize" },
+      { "type": "uint", "name": "nInBufferSize" },
+      { "type": "uint", "name": "nDefaultTimeOut" },
+      { "type": "ptr", "name": "lpSecurityAttributes" }
+    ]
+  },
+  {
+    "name": "CreateNamedPipeA",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpName" },
+      { "type": "uint", "name": "dwOpenMode" },
+      { "type": "uint", "name": "dwPipeMode" },
+      { "type": "uint", "name": "nMaxInstances" },
+      { "type": "uint", "name": "nOutBufferSize" },
+      { "type": "uint", "name": "nInBufferSize" },
+      { "type": "uint", "name": "nDefaultTimeOut" },
+      { "type": "ptr", "name": "lpSecurityAttributes" }
+    ]
+  },
+  {
+    "name": "ConnectNamedPipe",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hNamedPipe" },
+      { "type": "ptr", "name": "lpOverlapped" }
+    ]
+  },
+  {
+    "name": "DisconnectNamedPipe",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hNamedPipe" }
+    ]
+  },
+  {
+    "name": "WaitNamedPipeW",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpNamedPipeName" },
+      { "type": "uint", "name": "nTimeOut" }
+    ]
+  },
+  {
+    "name": "SetNamedPipeHandleState",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hNamedPipe" },
+      { "type": "ptr", "name": "lpMode" },
+      { "type": "ptr", "name": "lpMaxCollectionCount" },
+      { "type": "ptr", "name": "lpCollectDataTimeout" }
+    ]
+  },
+  {
+    "name": "PeekNamedPipe",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hNamedPipe" },
+      { "type": "ptr", "name": "lpBuffer" },
+      { "type": "uint", "name": "nBufferSize" },
+      { "type": "ptr", "name": "lpBytesRead" },
+      { "type": "ptr", "name": "lpTotalBytesAvail" },
+      { "type": "ptr", "name": "lpBytesLeftThisMessage" }
+    ]
+  },
+  {
+    "name": "CreatePipe",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hReadPipe" },
+      { "type": "ptr", "name": "hWritePipe" },
+      { "type": "ptr", "name": "lpPipeAttributes" },
+      { "type": "uint", "name": "nSize" }
+    ]
+  },
+  {
+    "name": "GetOverlappedResult",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hFile" },
+      { "type": "ptr", "name": "lpOverlapped" },
+      { "type": "ptr", "name": "lpNumberOfBytesTransferred" },
+      { "type": "bool", "name": "bWait" }
+    ]
+  },
+  {
+    "name": "CancelIoEx",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hFile" },
+      { "type": "ptr", "name": "lpOverlapped" }
+    ]
+  },
+  {
+    "name": "CancelIo",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hFile" }
+    ]
+  },
+  {
+    "name": "ReadFileEx",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hFile" },
+      { "type": "ptr", "name": "lpBuffer" },
+      { "type": "uint", "name": "nNumberOfBytesToRead" },
+      { "type": "ptr", "name": "lpOverlapped" },
+      { "type": "ptr", "name": "lpCompletionRoutine" }
+    ]
+  },
+  {
+    "name": "WriteFileEx",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hFile" },
+      { "type": "ptr", "name": "lpBuffer" },
+      { "type": "uint", "name": "nNumberOfBytesToWrite" },
+      { "type": "ptr", "name": "lpOverlapped" },
+      { "type": "ptr", "name": "lpCompletionRoutine" }
+    ]
+  },
+  {
+    "name": "CreateProcessW",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpApplicationName" },
+      { "type": "ptr", "name": "lpCommandLine" },
+      { "type": "ptr", "name": "lpProcessAttributes" },
+      { "type": "ptr", "name": "lpThreadAttributes" },
+      { "type": "bool", "name": "bInheritHandles" },
+      { "type": "uint", "name": "dwCreationFlags" },
+      { "type": "ptr", "name": "lpEnvironment" },
+      { "type": "ptr", "name": "lpCurrentDirectory" },
+      { "type": "ptr", "name": "lpStartupInfo" },
+      { "type": "ptr", "name": "lpProcessInformation" }
+    ]
+  },
+  {
+    "name": "CreateProcessA",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpApplicationName" },
+      { "type": "ptr", "name": "lpCommandLine" },
+      { "type": "ptr", "name": "lpProcessAttributes" },
+      { "type": "ptr", "name": "lpThreadAttributes" },
+      { "type": "bool", "name": "bInheritHandles" },
+      { "type": "uint", "name": "dwCreationFlags" },
+      { "type": "ptr", "name": "lpEnvironment" },
+      { "type": "ptr", "name": "lpCurrentDirectory" },
+      { "type": "ptr", "name": "lpStartupInfo" },
+      { "type": "ptr", "name": "lpProcessInformation" }
+    ]
+  },
+  {
+    "name": "GetProcessId",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "Process" }
+    ]
+  },
+  {
+    "name": "OpenProcess",
+    "return": "ptr",
+    "parameters": [
+      { "type": "uint", "name": "dwDesiredAccess" },
+      { "type": "bool", "name": "bInheritHandle" },
+      { "type": "uint", "name": "dwProcessId" }
+    ]
+  },
+  {
+    "name": "GetCurrentDirectoryW",
+    "return": "uint",
+    "parameters": [
+      { "type": "uint", "name": "nBufferLength" },
+      { "type": "ptr", "name": "lpBuffer" }
+    ]
+  },
+  {
+    "name": "SetCurrentDirectoryW",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpPathName" }
+    ]
+  },
+  {
+    "name": "lstrlenA",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "lpString" }
+    ]
+  },
+  {
+    "name": "lstrlenW",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "lpString" }
+    ]
+  },
+  {
+    "name": "WriteConsoleA",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hConsoleOutput" },
+      { "type": "ptr", "name": "lpBuffer" },
+      { "type": "uint", "name": "nNumberOfCharsToWrite" },
+      { "type": "ptr", "name": "lpNumberOfCharsWritten" },
+      { "type": "ptr", "name": "lpReserved" }
+    ]
+  },
+  {
+    "name": "WriteConsoleW",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hConsoleOutput" },
+      { "type": "ptr", "name": "lpBuffer" },
+      { "type": "uint", "name": "nNumberOfCharsToWrite" },
+      { "type": "ptr", "name": "lpNumberOfCharsWritten" },
+      { "type": "ptr", "name": "lpReserved" }
+    ]
+  },
+  {
+    "name": "cosh",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "cos",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "cosf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "ceilf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "ceil",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "atanf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "log2",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "atan2f",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "y" },
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "atan2",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "y" },
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "atan",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "log2f",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "logf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "pow",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" },
+      { "type": "double", "name": "y" }
+    ]
+  },
+  {
+    "name": "log10f",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "asinf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "asin",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "acosf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "acos",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "fma",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" },
+      { "type": "double", "name": "y" },
+      { "type": "double", "name": "z" }
+    ]
+  },
+  {
+    "name": "fmaf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" },
+      { "type": "float", "name": "y" },
+      { "type": "float", "name": "z" }
+    ]
+  },
+  {
+    "name": "powf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" },
+      { "type": "float", "name": "y" }
+    ]
+  },
+  {
+    "name": "fmodf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" },
+      { "type": "float", "name": "y" }
+    ]
+  },
+  {
+    "name": "fmod",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" },
+      { "type": "double", "name": "y" }
+    ]
+  },
+  {
+    "name": "roundf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "sin",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "exp",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "log",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "sinf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "sinhf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "sinh",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "sqrt",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "log10",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "round",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "expf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "tan",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "modf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" },
+      { "type": "ptr", "name": "y" }
+    ]
+  },
+  {
+    "name": "atanh",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "acosh",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "cbrt",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "asinh",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "asinhf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "modff",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" },
+      { "type": "ptr", "name": "y" }
+    ]
+  },
+  {
+    "name": "atanhf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "cbrtf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "acoshf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "tanf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "tanh",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "tanhf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "coshf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "_initterm_e",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "first" },
+      { "type": "ptr", "name": "last" }
+    ]
+  },
+  {
+    "name": "_initterm",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "first" },
+      { "type": "ptr", "name": "last" }
+    ]
+  },
+  {
+    "name": "_set_app_type",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": [
+      { "type": "int", "name": "type" }
+    ]
+  },
+  {
+    "name": "_configure_wide_argv",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "int", "name": "mode" }
+    ]
+  },
+  {
+    "name": "_initialize_wide_environment",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": []
+  },
+  {
+    "name": "_get_initial_wide_environment",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": []
+  },
+  {
+    "name": "__p___argc",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": []
+  },
+  {
+    "name": "__p___wargv",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": []
+  },
+  {
+    "name": "_initialize_onexit_table",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "table" }
+    ]
+  },
+  {
+    "name": "_register_onexit_function",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "table" },
+      { "type": "ptr", "name": "function" }
+    ]
+  },
+  {
+    "name": "_crt_atexit",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "function" }
+    ]
+  },
+  {
+    "name": "_register_thread_local_exe_atexit_callback",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "callback" }
+    ]
+  },
+  {
+    "name": "_seh_filter_exe",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "uint", "name": "exceptionNum" },
+      { "type": "ptr", "name": "exceptionPointers" }
+    ]
+  },
+  {
+    "name": "_errno",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": []
+  },
+  {
+    "name": "exit",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": [
+      { "type": "int", "name": "status" }
+    ]
+  },
+  {
+    "name": "_exit",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": [
+      { "type": "int", "name": "status" }
+    ]
+  },
+  {
+    "name": "_cexit",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": []
+  },
+  {
+    "name": "_c_exit",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": []
+  },
+  {
+    "name": "abort",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": []
+  },
+  {
+    "name": "terminate",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": []
+  },
+  {
+    "name": "_invalid_parameter_noinfo_noreturn",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": []
+  },
+  {
+    "name": "_set_new_mode",
+    "library": "ucrt-heap",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "int", "name": "newMode" }
+    ]
+  },
+  {
+    "name": "_configthreadlocale",
+    "library": "ucrt-locale",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "int", "name": "perThreadLocaleType" }
+    ]
+  },
+  {
+    "name": "_set_fmode",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "int", "name": "mode" }
+    ]
+  },
+  {
+    "name": "__p__commode",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": []
+  },
+  {
+    "name": "__setusermatherr",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "handler" }
+    ]
+  },
+  {
+    "name": "malloc",
+    "library": "ucrt-heap",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "size" }
+    ]
+  },
+  {
+    "name": "calloc",
+    "library": "ucrt-heap",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "count" },
+      { "type": "ptr", "name": "size" }
+    ]
+  },
+  {
+    "name": "realloc",
+    "library": "ucrt-heap",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "block" },
+      { "type": "ptr", "name": "size" }
+    ]
+  },
+  {
+    "name": "free",
+    "library": "ucrt-heap",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "block" }
+    ]
+  },
+  {
+    "name": "_callnewh",
+    "library": "ucrt-heap",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "size" }
+    ]
+  },
+  {
+    "name": "wcsnlen",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "str" },
+      { "type": "ptr", "name": "numberOfElements" }
+    ]
+  },
+  {
+    "name": "strcpy_s",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "dest" },
+      { "type": "ptr", "name": "destSize" },
+      { "type": "ptr", "name": "src" }
+    ]
+  },
+  {
+    "name": "_wcsdup",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "strSource" }
+    ]
+  },
+  {
+    "name": "strcspn",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "str" },
+      { "type": "ptr", "name": "strCharSet" }
+    ]
+  },
+  {
+    "name": "wcsncmp",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "string1" },
+      { "type": "ptr", "name": "string2" },
+      { "type": "ptr", "name": "count" }
+    ]
+  },
+  {
+    "name": "toupper",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "int", "name": "c" }
+    ]
+  },
+  {
+    "name": "_wtoi",
+    "library": "ucrt-convert",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "str" }
+    ]
+  },
+  {
+    "name": "wcstoul",
+    "library": "ucrt-convert",
+    "convention": "cdecl",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "strSource" },
+      { "type": "ptr", "name": "endptr" },
+      { "type": "int", "name": "radix" }
+    ]
+  },
+  {
+    "name": "GetFileAttributesW",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "lpFileName" }
+    ]
+  },
+  {
+    "name": "GetFileAttributesExW",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpFileName" },
+      { "type": "int", "name": "fInfoLevelId" },
+      { "type": "ptr", "name": "lpFileInformation" }
+    ]
+  },
+  {
+    "name": "FindFirstFileW",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpFileName" },
+      { "type": "ptr", "name": "lpFindFileData" }
+    ]
+  },
+  {
+    "name": "FindFirstFileExW",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpFileName" },
+      { "type": "int", "name": "fInfoLevelId" },
+      { "type": "ptr", "name": "lpFindFileData" },
+      { "type": "int", "name": "fSearchOp" },
+      { "type": "ptr", "name": "lpSearchFilter" },
+      { "type": "uint", "name": "dwAdditionalFlags" }
+    ]
+  },
+  {
+    "name": "FindNextFileW",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hFindFile" },
+      { "type": "ptr", "name": "lpFindFileData" }
+    ]
+  },
+  {
+    "name": "FindClose",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hFindFile" }
+    ]
+  },
+  {
+    "name": "IsWow64Process",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hProcess" },
+      { "type": "ptr", "name": "Wow64Process" }
+    ]
+  },
+  {
+    "name": "GetStringTypeW",
+    "return": "bool",
+    "parameters": [
+      { "type": "uint", "name": "dwInfoType" },
+      { "type": "ptr", "name": "lpSrcStr" },
+      { "type": "int", "name": "cchSrc" },
+      { "type": "ptr", "name": "lpCharType" }
+    ]
+  },
+  {
+    "name": "__acrt_iob_func",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "uint", "name": "index" }
+    ]
+  },
+  {
+    "name": "_wfopen",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "filename" },
+      { "type": "ptr", "name": "mode" }
+    ]
+  },
+  {
+    "name": "fclose",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "stream" }
+    ]
+  },
+  {
+    "name": "fflush",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "stream" }
+    ]
+  },
+  {
+    "name": "setvbuf",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "stream" },
+      { "type": "ptr", "name": "buffer" },
+      { "type": "int", "name": "mode" },
+      { "type": "ptr", "name": "size" }
+    ]
+  },
+  {
+    "name": "fputwc",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "ushort",
+    "parameters": [
+      { "type": "uint", "name": "c" },
+      { "type": "ptr", "name": "stream" }
+    ]
+  },
+  {
+    "name": "fputws",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "str" },
+      { "type": "ptr", "name": "stream" }
+    ]
+  },
+  {
+    "name": "fputc",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "int", "name": "c" },
+      { "type": "ptr", "name": "stream" }
+    ]
+  },
+  {
+    "name": "fputs",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "str" },
+      { "type": "ptr", "name": "stream" }
+    ]
+  },
+  {
+    "name": "__stdio_common_vfwprintf",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ulong", "name": "options" },
+      { "type": "ptr", "name": "stream" },
+      { "type": "ptr", "name": "format" },
+      { "type": "ptr", "name": "locale" },
+      { "type": "ptr", "name": "argList" }
+    ]
+  },
+  {
+    "name": "__stdio_common_vfprintf",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ulong", "name": "options" },
+      { "type": "ptr", "name": "stream" },
+      { "type": "ptr", "name": "format" },
+      { "type": "ptr", "name": "locale" },
+      { "type": "ptr", "name": "argList" }
+    ]
+  },
+  {
+    "name": "__stdio_common_vswprintf",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ulong", "name": "options" },
+      { "type": "ptr", "name": "buffer" },
+      { "type": "ptr", "name": "bufferCount" },
+      { "type": "ptr", "name": "format" },
+      { "type": "ptr", "name": "locale" },
+      { "type": "ptr", "name": "argList" }
+    ]
+  },
+  {
+    "name": "__stdio_common_vsprintf",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ulong", "name": "options" },
+      { "type": "ptr", "name": "buffer" },
+      { "type": "ptr", "name": "bufferCount" },
+      { "type": "ptr", "name": "format" },
+      { "type": "ptr", "name": "locale" },
+      { "type": "ptr", "name": "argList" }
+    ]
+  },
+  {
+    "name": "__stdio_common_vswprintf_s",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ulong", "name": "options" },
+      { "type": "ptr", "name": "buffer" },
+      { "type": "ptr", "name": "bufferCount" },
+      { "type": "ptr", "name": "format" },
+      { "type": "ptr", "name": "locale" },
+      { "type": "ptr", "name": "argList" }
+    ]
+  },
+  {
+    "name": "__stdio_common_vsprintf_s",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ulong", "name": "options" },
+      { "type": "ptr", "name": "buffer" },
+      { "type": "ptr", "name": "bufferCount" },
+      { "type": "ptr", "name": "format" },
+      { "type": "ptr", "name": "locale" },
+      { "type": "ptr", "name": "argList" }
+    ]
+  },
+  {
+    "name": "RegisterEventSourceW",
+    "library": "advapi32",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "lpUNCServerName" },
+      { "type": "ptr", "name": "lpSourceName" }
+    ]
+  },
+  {
+    "name": "ReportEventW",
+    "library": "advapi32",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hEventLog" },
+      { "type": "uint", "name": "wType" },
+      { "type": "uint", "name": "wCategory" },
+      { "type": "uint", "name": "dwEventID" },
+      { "type": "ptr", "name": "lpUserSid" },
+      { "type": "uint", "name": "wNumStrings" },
+      { "type": "uint", "name": "dwDataSize" },
+      { "type": "ptr", "name": "lpStrings" },
+      { "type": "ptr", "name": "lpRawData" }
+    ]
+  },
+  {
+    "name": "DeregisterEventSource",
+    "library": "advapi32",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hEventLog" }
+    ]
+  },
+  {
+    "name": "InitOnceExecuteOnce",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "InitOnce" },
+      { "type": "ptr", "name": "InitFn" },
+      { "type": "ptr", "name": "Parameter" },
+      { "type": "ptr", "name": "Context" }
+    ]
+  },
+  {
+    "name": "GetConsoleMode",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hConsoleHandle" },
+      { "type": "ptr", "name": "lpMode" }
+    ]
+  },
+  {
+    "name": "wcslen",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "str" }
+    ]
+  },
+  {
+    "name": "_wcsicmp",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "string1" },
+      { "type": "ptr", "name": "string2" }
+    ]
+  },
+  {
+    "name": "_wcsnicmp",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "string1" },
+      { "type": "ptr", "name": "string2" },
+      { "type": "ptr", "name": "count" }
+    ]
+  },
+  {
+    "name": "__stdio_common_vsnwprintf_s",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ulong", "name": "options" },
+      { "type": "ptr", "name": "buffer" },
+      { "type": "ptr", "name": "bufferCount" },
+      { "type": "ptr", "name": "maxCount" },
+      { "type": "ptr", "name": "format" },
+      { "type": "ptr", "name": "locale" },
+      { "type": "ptr", "name": "argList" }
+    ]
+  },
+  {
+    "name": "__stdio_common_vsnprintf_s",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ulong", "name": "options" },
+      { "type": "ptr", "name": "buffer" },
+      { "type": "ptr", "name": "bufferCount" },
+      { "type": "ptr", "name": "maxCount" },
+      { "type": "ptr", "name": "format" },
+      { "type": "ptr", "name": "locale" },
+      { "type": "ptr", "name": "argList" }
+    ]
+  },
+  {
+    "name": "_wfsopen",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "filename" },
+      { "type": "ptr", "name": "mode" },
+      { "type": "int", "name": "shflag" }
+    ]
+  },
+  {
+    "name": "_time64",
+    "library": "ucrt-time",
+    "convention": "cdecl",
+    "return": "ulong",
+    "parameters": [
+      { "type": "ptr", "name": "destTime" }
+    ]
+  },
+  {
+    "name": "_gmtime64_s",
+    "library": "ucrt-time",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "tmDest" },
+      { "type": "ptr", "name": "sourceTime" }
+    ]
+  },
+  {
+    "name": "wcsftime",
+    "library": "ucrt-time",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "strDest" },
+      { "type": "ptr", "name": "maxsize" },
+      { "type": "ptr", "name": "format" },
+      { "type": "ptr", "name": "timeptr" }
+    ]
+  },
+  {
+    "name": "_create_locale",
+    "library": "ucrt-locale",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "int", "name": "category" },
+      { "type": "ptr", "name": "locale" }
+    ]
+  },
+  {
+    "name": "_free_locale",
+    "library": "ucrt-locale",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "plocinfo" }
+    ]
+  },
+  {
+    "name": "frexp",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" },
+      { "type": "ptr", "name": "expptr" }
+    ]
+  },
+  {
+    "name": "ilogb",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "ilogbf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "floor",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "floorf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "sqrtf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "_copysign",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "double",
+    "parameters": [
+      { "type": "double", "name": "x" },
+      { "type": "double", "name": "y" }
+    ]
+  },
+  {
+    "name": "_copysignf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "float",
+    "parameters": [
+      { "type": "float", "name": "x" },
+      { "type": "float", "name": "y" }
+    ]
+  },
+  {
+    "name": "_finite",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "_isnan",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "double", "name": "x" }
+    ]
+  },
+  {
+    "name": "_isnanf",
+    "library": "ucrt-math",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "float", "name": "x" }
+    ]
+  },
+  {
+    "name": "setlocale",
+    "library": "ucrt-locale",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "int", "name": "category" },
+      { "type": "ptr", "name": "locale" }
+    ]
+  },
+  {
+    "name": "localeconv",
+    "library": "ucrt-locale",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": []
+  },
+  {
+    "name": "__pctype_func",
+    "library": "ucrt-locale",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": []
+  },
+  {
+    "name": "___lc_codepage_func",
+    "library": "ucrt-locale",
+    "convention": "cdecl",
+    "return": "uint",
+    "parameters": []
+  },
+  {
+    "name": "___mb_cur_max_func",
+    "library": "ucrt-locale",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": []
+  },
+  {
+    "name": "___lc_locale_name_func",
+    "library": "ucrt-locale",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": []
+  },
+  {
+    "name": "_lock_locales",
+    "library": "ucrt-locale",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": []
+  },
+  {
+    "name": "_unlock_locales",
+    "library": "ucrt-locale",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": []
+  },
+  {
+    "name": "islower",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "int", "name": "c" }
+    ]
+  },
+  {
+    "name": "isupper",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "int", "name": "c" }
+    ]
+  },
+  {
+    "name": "tolower",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "int", "name": "c" }
+    ]
+  },
+  {
+    "name": "__strncnt",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "str" },
+      { "type": "ptr", "name": "count" }
+    ]
+  },
+  {
+    "name": "_configure_narrow_argv",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "int", "name": "mode" }
+    ]
+  },
+  {
+    "name": "_initialize_narrow_environment",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": []
+  },
+  {
+    "name": "_execute_onexit_table",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "table" }
+    ]
+  },
+  {
+    "name": "_seh_filter_dll",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "uint", "name": "exceptionNum" },
+      { "type": "ptr", "name": "exceptionPointers" }
+    ]
+  },
+  {
+    "name": "_beginthreadex",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "security" },
+      { "type": "uint", "name": "stackSize" },
+      { "type": "ptr", "name": "startAddress" },
+      { "type": "ptr", "name": "argList" },
+      { "type": "uint", "name": "initFlag" },
+      { "type": "ptr", "name": "thrdAddr" }
+    ]
+  },
+  {
+    "name": "_wcserror",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "int", "name": "errnum" }
+    ]
+  },
+  {
+    "name": "fgetc",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "stream" }
+    ]
+  },
+  {
+    "name": "ungetc",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "int", "name": "c" },
+      { "type": "ptr", "name": "stream" }
+    ]
+  },
+  {
+    "name": "fread",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "buffer" },
+      { "type": "ptr", "name": "size" },
+      { "type": "ptr", "name": "count" },
+      { "type": "ptr", "name": "stream" }
+    ]
+  },
+  {
+    "name": "fwrite",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "buffer" },
+      { "type": "ptr", "name": "size" },
+      { "type": "ptr", "name": "count" },
+      { "type": "ptr", "name": "stream" }
+    ]
+  },
+  {
+    "name": "fseek",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "stream" },
+      { "type": "int", "name": "offset" },
+      { "type": "int", "name": "origin" }
+    ]
+  },
+  {
+    "name": "_fseeki64",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "stream" },
+      { "type": "long", "name": "offset" },
+      { "type": "int", "name": "origin" }
+    ]
+  },
+  {
+    "name": "ftell",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "stream" }
+    ]
+  },
+  {
+    "name": "_ftelli64",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "long",
+    "parameters": [
+      { "type": "ptr", "name": "stream" }
+    ]
+  },
+  {
+    "name": "fgetpos",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "stream" },
+      { "type": "ptr", "name": "pos" }
+    ]
+  },
+  {
+    "name": "fsetpos",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "stream" },
+      { "type": "ptr", "name": "pos" }
+    ]
+  },
+  {
+    "name": "_get_stream_buffer_pointers",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "stream" },
+      { "type": "ptr", "name": "bufferBase" },
+      { "type": "ptr", "name": "bufferPtr" },
+      { "type": "ptr", "name": "bufferCount" }
+    ]
+  },
+  {
+    "name": "_lock_file",
+    "library": "ucrt-filesystem",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "stream" }
+    ]
+  },
+  {
+    "name": "_unlock_file",
+    "library": "ucrt-filesystem",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "stream" }
+    ]
+  },
+  {
+    "name": "_wremove",
+    "library": "ucrt-filesystem",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "path" }
+    ]
+  },
+  {
+    "name": "_wrename",
+    "library": "ucrt-filesystem",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "oldname" },
+      { "type": "ptr", "name": "newname" }
+    ]
+  },
+  {
+    "name": "GetFileSizeEx",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hFile" },
+      { "type": "ptr", "name": "lpFileSize" }
+    ]
+  },
+  {
+    "name": "CreateDirectoryW",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpPathName" },
+      { "type": "ptr", "name": "lpSecurityAttributes" }
+    ]
+  },
+  {
+    "name": "RemoveDirectoryW",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpPathName" }
+    ]
+  },
+  {
+    "name": "GetTempPathW",
+    "return": "uint",
+    "parameters": [
+      { "type": "uint", "name": "nBufferLength" },
+      { "type": "ptr", "name": "lpBuffer" }
+    ]
+  },
+  {
+    "name": "RegOpenKeyExW",
+    "library": "advapi32",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "hKey" },
+      { "type": "ptr", "name": "lpSubKey" },
+      { "type": "uint", "name": "ulOptions" },
+      { "type": "uint", "name": "samDesired" },
+      { "type": "ptr", "name": "phkResult" }
+    ]
+  },
+  {
+    "name": "RegGetValueW",
+    "library": "advapi32",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "hkey" },
+      { "type": "ptr", "name": "lpSubKey" },
+      { "type": "ptr", "name": "lpValue" },
+      { "type": "uint", "name": "dwFlags" },
+      { "type": "ptr", "name": "pdwType" },
+      { "type": "ptr", "name": "pvData" },
+      { "type": "ptr", "name": "pcbData" }
+    ]
+  },
+  {
+    "name": "RegQueryValueExW",
+    "library": "advapi32",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "hKey" },
+      { "type": "ptr", "name": "lpValueName" },
+      { "type": "ptr", "name": "lpReserved" },
+      { "type": "ptr", "name": "lpType" },
+      { "type": "ptr", "name": "lpData" },
+      { "type": "ptr", "name": "lpcbData" }
+    ]
+  },
+  {
+    "name": "RegCloseKey",
+    "library": "advapi32",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "hKey" }
+    ]
+  },
+  {
+    "name": "fopen",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "filename" },
+      { "type": "ptr", "name": "mode" }
+    ]
+  },
+  {
+    "name": "_fileno",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "stream" }
+    ]
+  },
+  {
+    "name": "_dup",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "int", "name": "fd" }
+    ]
+  },
+  {
+    "name": "_setmode",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "int", "name": "fd" },
+      { "type": "int", "name": "mode" }
+    ]
+  },
+  {
+    "name": "_fdopen",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "int", "name": "fd" },
+      { "type": "ptr", "name": "mode" }
+    ]
+  },
+  {
+    "name": "_flushall",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": []
+  },
+  {
+    "name": "_putws",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "str" }
+    ]
+  },
+  {
+    "name": "fgets",
+    "library": "ucrt-stdio",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "str" },
+      { "type": "int", "name": "numChars" },
+      { "type": "ptr", "name": "stream" }
+    ]
+  },
+  {
+    "name": "strlen",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "str" }
+    ]
+  },
+  {
+    "name": "strnlen",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "str" },
+      { "type": "ptr", "name": "numberOfElements" }
+    ]
+  },
+  {
+    "name": "strcmp",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "string1" },
+      { "type": "ptr", "name": "string2" }
+    ]
+  },
+  {
+    "name": "strncmp",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "string1" },
+      { "type": "ptr", "name": "string2" },
+      { "type": "ptr", "name": "count" }
+    ]
+  },
+  {
+    "name": "wcscmp",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "string1" },
+      { "type": "ptr", "name": "string2" }
+    ]
+  },
+  {
+    "name": "_stricmp",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "string1" },
+      { "type": "ptr", "name": "string2" }
+    ]
+  },
+  {
+    "name": "_strnicmp",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "string1" },
+      { "type": "ptr", "name": "string2" },
+      { "type": "ptr", "name": "count" }
+    ]
+  },
+  {
+    "name": "_strdup",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "strSource" }
+    ]
+  },
+  {
+    "name": "strtok_s",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "strToken" },
+      { "type": "ptr", "name": "strDelimit" },
+      { "type": "ptr", "name": "context" }
+    ]
+  },
+  {
+    "name": "wcstok_s",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "strToken" },
+      { "type": "ptr", "name": "strDelimit" },
+      { "type": "ptr", "name": "context" }
+    ]
+  },
+  {
+    "name": "strcat_s",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "strDestination" },
+      { "type": "ptr", "name": "numberOfElements" },
+      { "type": "ptr", "name": "strSource" }
+    ]
+  },
+  {
+    "name": "wcscat_s",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "strDestination" },
+      { "type": "ptr", "name": "numberOfElements" },
+      { "type": "ptr", "name": "strSource" }
+    ]
+  },
+  {
+    "name": "wcscpy_s",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "strDestination" },
+      { "type": "ptr", "name": "numberOfElements" },
+      { "type": "ptr", "name": "strSource" }
+    ]
+  },
+  {
+    "name": "strncat_s",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "strDest" },
+      { "type": "ptr", "name": "numberOfElements" },
+      { "type": "ptr", "name": "strSource" },
+      { "type": "ptr", "name": "count" }
+    ]
+  },
+  {
+    "name": "wcsncat_s",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "strDest" },
+      { "type": "ptr", "name": "numberOfElements" },
+      { "type": "ptr", "name": "strSource" },
+      { "type": "ptr", "name": "count" }
+    ]
+  },
+  {
+    "name": "strncpy_s",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "strDest" },
+      { "type": "ptr", "name": "numberOfElements" },
+      { "type": "ptr", "name": "strSource" },
+      { "type": "ptr", "name": "count" }
+    ]
+  },
+  {
+    "name": "wcsncpy_s",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "strDest" },
+      { "type": "ptr", "name": "numberOfElements" },
+      { "type": "ptr", "name": "strSource" },
+      { "type": "ptr", "name": "count" }
+    ]
+  },
+  {
+    "name": "isalpha",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "int", "name": "c" }
+    ]
+  },
+  {
+    "name": "isdigit",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "int", "name": "c" }
+    ]
+  },
+  {
+    "name": "isspace",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "int", "name": "c" }
+    ]
+  },
+  {
+    "name": "iswascii",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "uint", "name": "c" }
+    ]
+  },
+  {
+    "name": "iswspace",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "uint", "name": "c" }
+    ]
+  },
+  {
+    "name": "iswupper",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "uint", "name": "c" }
+    ]
+  },
+  {
+    "name": "towlower",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "ushort",
+    "parameters": [
+      { "type": "uint", "name": "c" }
+    ]
+  },
+  {
+    "name": "towupper",
+    "library": "ucrt-string",
+    "convention": "cdecl",
+    "return": "ushort",
+    "parameters": [
+      { "type": "uint", "name": "c" }
+    ]
+  },
+  {
+    "name": "atol",
+    "library": "ucrt-convert",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "str" }
+    ]
+  },
+  {
+    "name": "_atoi64",
+    "library": "ucrt-convert",
+    "convention": "cdecl",
+    "return": "long",
+    "parameters": [
+      { "type": "ptr", "name": "str" }
+    ]
+  },
+  {
+    "name": "strtoul",
+    "library": "ucrt-convert",
+    "convention": "cdecl",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "strSource" },
+      { "type": "ptr", "name": "endptr" },
+      { "type": "int", "name": "radix" }
+    ]
+  },
+  {
+    "name": "strtoull",
+    "library": "ucrt-convert",
+    "convention": "cdecl",
+    "return": "ulong",
+    "parameters": [
+      { "type": "ptr", "name": "strSource" },
+      { "type": "ptr", "name": "endptr" },
+      { "type": "int", "name": "radix" }
+    ]
+  },
+  {
+    "name": "_wcstoui64",
+    "library": "ucrt-convert",
+    "convention": "cdecl",
+    "return": "ulong",
+    "parameters": [
+      { "type": "ptr", "name": "strSource" },
+      { "type": "ptr", "name": "endptr" },
+      { "type": "int", "name": "radix" }
+    ]
+  },
+  {
+    "name": "_itow_s",
+    "library": "ucrt-convert",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "int", "name": "value" },
+      { "type": "ptr", "name": "buffer" },
+      { "type": "ptr", "name": "sizeInCharacters" },
+      { "type": "int", "name": "radix" }
+    ]
+  },
+  {
+    "name": "_ltow_s",
+    "library": "ucrt-convert",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "int", "name": "value" },
+      { "type": "ptr", "name": "buffer" },
+      { "type": "ptr", "name": "sizeInCharacters" },
+      { "type": "int", "name": "radix" }
+    ]
+  },
+  {
+    "name": "qsort",
+    "library": "ucrt-utility",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "arrayBase" },
+      { "type": "ptr", "name": "number" },
+      { "type": "ptr", "name": "width" },
+      { "type": "ptr", "name": "compare" }
+    ]
+  },
+  {
+    "name": "_controlfp_s",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "currentControl" },
+      { "type": "uint", "name": "newControl" },
+      { "type": "uint", "name": "mask" }
+    ]
+  },
+  {
+    "name": "_invalid_parameter_noinfo",
+    "library": "ucrt-runtime",
+    "convention": "cdecl",
+    "return": "void",
+    "parameters": []
+  },
+  {
+    "name": "GetStringTypeExW",
+    "return": "bool",
+    "parameters": [
+      { "type": "uint", "name": "Locale" },
+      { "type": "uint", "name": "dwInfoType" },
+      { "type": "ptr", "name": "lpSrcStr" },
+      { "type": "int", "name": "cchSrc" },
+      { "type": "ptr", "name": "lpCharType" }
+    ]
+  },
+  {
+    "name": "CoCreateGuid",
+    "library": "ole32",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "pguid" }
+    ]
+  },
+  {
+    "name": "CoTaskMemAlloc",
+    "library": "ole32",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "cb" }
+    ]
+  },
+  {
+    "name": "CoTaskMemFree",
+    "library": "ole32",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "pv" }
+    ]
+  },
+  {
+    "name": "CoInitializeEx",
+    "library": "ole32",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "pvReserved" },
+      { "type": "uint", "name": "dwCoInit" }
+    ]
+  },
+  {
+    "name": "CoUninitialize",
+    "library": "ole32",
+    "return": "void",
+    "parameters": []
+  },
+  {
+    "name": "CoGetContextToken",
+    "library": "ole32",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "pToken" }
+    ]
+  },
+  {
+    "name": "CoRegisterInitializeSpy",
+    "library": "ole32",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "pSpy" },
+      { "type": "ptr", "name": "puliCookie" }
+    ]
+  },
+  {
+    "name": "CoRevokeInitializeSpy",
+    "library": "ole32",
+    "return": "uint",
+    "parameters": [
+      { "type": "ulong", "name": "uliCookie" }
+    ]
+  },
+  {
+    "name": "EventRegister",
+    "library": "advapi32",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "ProviderId" },
+      { "type": "ptr", "name": "EnableCallback" },
+      { "type": "ptr", "name": "CallbackContext" },
+      { "type": "ptr", "name": "RegHandle" }
+    ]
+  },
+  {
+    "name": "EventUnregister",
+    "library": "advapi32",
+    "return": "uint",
+    "parameters": [
+      { "type": "ulong", "name": "RegHandle" }
+    ]
+  },
+  {
+    "name": "EventWrite",
+    "library": "advapi32",
+    "return": "uint",
+    "parameters": [
+      { "type": "ulong", "name": "RegHandle" },
+      { "type": "ptr", "name": "EventDescriptor" },
+      { "type": "uint", "name": "UserDataCount" },
+      { "type": "ptr", "name": "UserData" }
+    ]
+  },
+  {
+    "name": "EventWriteTransfer",
+    "library": "advapi32",
+    "return": "uint",
+    "parameters": [
+      { "type": "ulong", "name": "RegHandle" },
+      { "type": "ptr", "name": "EventDescriptor" },
+      { "type": "ptr", "name": "ActivityId" },
+      { "type": "ptr", "name": "RelatedActivityId" },
+      { "type": "uint", "name": "UserDataCount" },
+      { "type": "ptr", "name": "UserData" }
+    ]
+  },
+  {
+    "name": "OpenProcessToken",
+    "library": "advapi32",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "ProcessHandle" },
+      { "type": "uint", "name": "DesiredAccess" },
+      { "type": "ptr", "name": "TokenHandle" }
+    ]
+  },
+  {
+    "name": "OpenThreadToken",
+    "library": "advapi32",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "ThreadHandle" },
+      { "type": "uint", "name": "DesiredAccess" },
+      { "type": "bool", "name": "OpenAsSelf" },
+      { "type": "ptr", "name": "TokenHandle" }
+    ]
+  },
+  {
+    "name": "SetThreadToken",
+    "library": "advapi32",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "Thread" },
+      { "type": "ptr", "name": "Token" }
+    ]
+  },
+  {
+    "name": "RevertToSelf",
+    "library": "advapi32",
+    "return": "bool",
+    "parameters": []
+  },
+  {
+    "name": "GetTokenInformation",
+    "library": "advapi32",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "TokenHandle" },
+      { "type": "int", "name": "TokenInformationClass" },
+      { "type": "ptr", "name": "TokenInformation" },
+      { "type": "uint", "name": "TokenInformationLength" },
+      { "type": "ptr", "name": "ReturnLength" }
+    ]
+  },
+  {
+    "name": "AdjustTokenPrivileges",
+    "library": "advapi32",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "TokenHandle" },
+      { "type": "bool", "name": "DisableAllPrivileges" },
+      { "type": "ptr", "name": "NewState" },
+      { "type": "uint", "name": "BufferLength" },
+      { "type": "ptr", "name": "PreviousState" },
+      { "type": "ptr", "name": "ReturnLength" }
+    ]
+  },
+  {
+    "name": "LookupPrivilegeValueW",
+    "library": "advapi32",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpSystemName" },
+      { "type": "ptr", "name": "lpName" },
+      { "type": "ptr", "name": "lpLuid" }
+    ]
+  },
+  {
+    "name": "GetSidSubAuthorityCount",
+    "library": "advapi32",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "pSid" }
+    ]
+  },
+  {
+    "name": "GetSidSubAuthority",
+    "library": "advapi32",
+    "return": "ptr",
+    "parameters": [
+      { "type": "ptr", "name": "pSid" },
+      { "type": "uint", "name": "nSubAuthority" }
+    ]
+  },
+  {
+    "name": "SetKernelObjectSecurity",
+    "library": "advapi32",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "Handle" },
+      { "type": "uint", "name": "SecurityInformation" },
+      { "type": "ptr", "name": "SecurityDescriptor" }
+    ]
+  },
+  {
+    "name": "RoInitialize",
+    "library": "combase",
+    "return": "uint",
+    "parameters": [
+      { "type": "uint", "name": "initType" }
+    ]
+  },
+  {
+    "name": "RoUninitialize",
+    "library": "combase",
+    "return": "void",
+    "parameters": []
+  },
+  {
+    "name": "SetErrorInfo",
+    "library": "oleaut32",
+    "return": "uint",
+    "parameters": [
+      { "type": "uint", "name": "dwReserved" },
+      { "type": "ptr", "name": "perrinfo" }
+    ]
+  },
+  {
+    "name": "GetErrorInfo",
+    "library": "oleaut32",
+    "return": "uint",
+    "parameters": [
+      { "type": "uint", "name": "dwReserved" },
+      { "type": "ptr", "name": "pperrinfo" }
+    ]
+  },
+  {
+    "name": "GetStartupInfoW",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "lpStartupInfo" }
+    ]
+  },
+  {
+    "name": "GetStartupInfoA",
+    "return": "void",
+    "parameters": [
+      { "type": "ptr", "name": "lpStartupInfo" }
+    ]
+  },
+  {
+    "name": "GetFileType",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "hFile" }
+    ]
+  },
+  {
+    "name": "GetCommandLineA",
+    "return": "ptr",
+    "parameters": []
+  },
+  {
+    "name": "SetFilePointerEx",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hFile" },
+      { "type": "long", "name": "liDistanceToMove" },
+      { "type": "ptr", "name": "lpNewFilePointer" },
+      { "type": "uint", "name": "dwMoveMethod" }
+    ]
+  },
+  {
+    "name": "LoadStringW",
+    "library": "user32",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "hInstance" },
+      { "type": "uint", "name": "uID" },
+      { "type": "ptr", "name": "lpBuffer" },
+      { "type": "int", "name": "cchBufferMax" }
+    ]
+  },
+  {
+    "name": "GetFileVersionInfoSizeExW",
+    "library": "version",
+    "return": "uint",
+    "parameters": [
+      { "type": "uint", "name": "dwFlags" },
+      { "type": "ptr", "name": "lptstrFilename" },
+      { "type": "ptr", "name": "lpdwHandle" }
+    ]
+  },
+  {
+    "name": "GetFileVersionInfoSizeW",
+    "library": "version",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "lptstrFilename" },
+      { "type": "ptr", "name": "lpdwHandle" }
+    ]
+  },
+  {
+    "name": "GetFileVersionInfoExW",
+    "library": "version",
+    "return": "bool",
+    "parameters": [
+      { "type": "uint", "name": "dwFlags" },
+      { "type": "ptr", "name": "lptstrFilename" },
+      { "type": "uint", "name": "dwHandle" },
+      { "type": "uint", "name": "dwLen" },
+      { "type": "ptr", "name": "lpData" }
+    ]
+  },
+  {
+    "name": "GetFileVersionInfoW",
+    "library": "version",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lptstrFilename" },
+      { "type": "uint", "name": "dwHandle" },
+      { "type": "uint", "name": "dwLen" },
+      { "type": "ptr", "name": "lpData" }
+    ]
+  },
+  {
+    "name": "VerQueryValueW",
+    "library": "version",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "pBlock" },
+      { "type": "ptr", "name": "lpSubBlock" },
+      { "type": "ptr", "name": "lplpBuffer" },
+      { "type": "ptr", "name": "puLen" }
+    ]
+  },
+  {
+    "name": "RtlDllShutdownInProgress",
+    "library": "ntdll",
+    "return": "uint",
+    "parameters": []
+  },
+  {
+    "name": "RuntimeSpyContext_QueryInterface",
+    "library": "ole32",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "This" },
+      { "type": "ptr", "name": "riid" },
+      { "type": "ptr", "name": "ppvObject" }
+    ]
+  },
+  {
+    "name": "RuntimeSpyContext_AddRef",
+    "library": "ole32",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "This" }
+    ]
+  },
+  {
+    "name": "RuntimeSpyContext_Release",
+    "library": "ole32",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "This" }
+    ]
+  },
+  {
+    "name": "GetSystemDefaultLocaleName",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "lpLocaleName" },
+      { "type": "int", "name": "cchLocaleName" }
+    ]
+  },
+  {
+    "name": "GetUserPreferredUILanguages",
+    "return": "bool",
+    "parameters": [
+      { "type": "uint", "name": "dwFlags" },
+      { "type": "ptr", "name": "pulNumLanguages" },
+      { "type": "ptr", "name": "pwszLanguagesBuffer" },
+      { "type": "ptr", "name": "pcchLanguagesBuffer" }
+    ]
+  },
+  {
+    "name": "ResolveLocaleName",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "lpNameToResolve" },
+      { "type": "ptr", "name": "lpLocaleName" },
+      { "type": "int", "name": "cchLocaleName" }
+    ]
+  },
+  {
+    "name": "IsValidLocaleName",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "lpLocaleName" }
+    ]
+  },
+  {
+    "name": "LocaleNameToLCID",
+    "return": "uint",
+    "parameters": [
+      { "type": "ptr", "name": "lpName" },
+      { "type": "uint", "name": "dwFlags" }
+    ]
+  },
+  {
+    "name": "LCIDToLocaleName",
+    "return": "int",
+    "parameters": [
+      { "type": "uint", "name": "Locale" },
+      { "type": "ptr", "name": "lpName" },
+      { "type": "int", "name": "cchName" },
+      { "type": "uint", "name": "dwFlags" }
+    ]
+  },
+  {
+    "name": "GetNLSVersionEx",
+    "return": "bool",
+    "parameters": [
+      { "type": "uint", "name": "function" },
+      { "type": "ptr", "name": "lpLocaleName" },
+      { "type": "ptr", "name": "lpVersionInformation" }
+    ]
+  },
+  {
+    "name": "CompareStringEx",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "lpLocaleName" },
+      { "type": "uint", "name": "dwCmpFlags" },
+      { "type": "ptr", "name": "lpString1" },
+      { "type": "int", "name": "cchCount1" },
+      { "type": "ptr", "name": "lpString2" },
+      { "type": "int", "name": "cchCount2" },
+      { "type": "ptr", "name": "lpVersionInformation" },
+      { "type": "ptr", "name": "lpReserved" },
+      { "type": "ptr", "name": "lParam" }
+    ]
+  },
+  {
+    "name": "FindNLSStringEx",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "lpLocaleName" },
+      { "type": "uint", "name": "dwFindNLSStringFlags" },
+      { "type": "ptr", "name": "lpStringSource" },
+      { "type": "int", "name": "cchSource" },
+      { "type": "ptr", "name": "lpStringValue" },
+      { "type": "int", "name": "cchValue" },
+      { "type": "ptr", "name": "pcchFound" },
+      { "type": "ptr", "name": "lpVersionInformation" },
+      { "type": "ptr", "name": "lpReserved" },
+      { "type": "ptr", "name": "sortHandle" }
+    ]
+  },
+  {
+    "name": "CompareStringOrdinal",
+    "return": "int",
+    "parameters": [
+      { "type": "ptr", "name": "lpString1" },
+      { "type": "int", "name": "cchCount1" },
+      { "type": "ptr", "name": "lpString2" },
+      { "type": "int", "name": "cchCount2" },
+      { "type": "bool", "name": "bIgnoreCase" }
+    ]
+  }
+]

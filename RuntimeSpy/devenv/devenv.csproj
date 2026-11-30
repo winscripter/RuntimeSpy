@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.15" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Extensions\Decompilers\RuntimeSpy.Extensions.Decompilers.Disassembly\Disassembly.csproj" />
+    <ProjectReference Include="..\..\Extensions\RubberDuck\RuntimeSpy.Extensions.RubberDuck\RuntimeSpy.Extensions.RubberDuck.csproj" />
+    <ProjectReference Include="..\..\Impl\RuntimeSpy.VirtualMachine\RuntimeSpy.VirtualMachine.csproj" />
+    <ProjectReference Include="..\UI\RuntimeSpy.UI.Razor\RuntimeSpy.UI.Razor.csproj" />
+  </ItemGroup>
+
+</Project>

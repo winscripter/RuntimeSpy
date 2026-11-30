@@ -1,0 +1,65 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <RootNamespace>RuntimeSpy</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.VisualBasic" Version="5.12.0" />
+    <PackageReference Include="Microsoft.VisualStudio.Composition" Version="18.9.89" />
+    <PackageReference Include="Microsoft.VisualStudio.Validation" Version="18.7.19" />
+    <PackageReference Include="OpenMcdf" Version="3.4.0" />
+    <PackageReference Include="stdole" Version="18.12.1603" />
+    <PackageReference Include="VSLangProj" Version="18.12.1603" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RuntimeSpy.Contracts.Application\RuntimeSpy.Contracts.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="OLE\Enumeration\KnownEnumerators.gen.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>KnownEnumerators.tt</DependentUpon>
+    </Compile>
+    <Compile Update="Resources\Strings.Designer.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Strings.resx</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\Strings.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Strings.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Text\" />
+    <Folder Include="StdOLE\" />
+    <Folder Include="VisualStudio\CommandBars\" />
+    <Folder Include="VisualStudio\Designer\" />
+    <Folder Include="VisualStudio\Shell.Deprecated\" />
+    <Folder Include="VisualStudio\UserNotifications\" />
+    <Folder Include="VisualStudio\TextManager\" />
+    <Folder Include="VisualStudio\VSHelp\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="OLE\Enumeration\KnownEnumerators.tt">
+      <Generator>TextTemplatingFileGenerator</Generator>
+      <LastGenOutput>KnownEnumerators.gen.cs</LastGenOutput>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Service Include="{508349b6-6b84-4df5-91f0-309beebad82d}" />
+  </ItemGroup>
+
+</Project>

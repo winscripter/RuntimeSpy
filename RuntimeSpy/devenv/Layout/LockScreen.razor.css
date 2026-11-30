@@ -1,0 +1,19 @@
+/* CSS for LockScreen component */
+.lock-screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 99999; /* We absolutely want this to appear on top of literally anything */
+    background: linear-gradient(to bottom right, #242424, #242424, dodgerblue);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.lock-screen h1 {
+    font-weight: 100;
+    color: white;
+    display: block;
+}

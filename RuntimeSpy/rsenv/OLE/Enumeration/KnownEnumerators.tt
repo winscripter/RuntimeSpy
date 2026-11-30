@@ -1,0 +1,88 @@
+﻿<#@ template debug="false" hostspecific="false" language="C#" #>
+<#@ assembly name="System.Core" #>
+<#@ import namespace="System.Linq" #>
+<#@ import namespace="System.Text" #>
+<#@ import namespace="System.Collections.Generic" #>
+<#@ output extension=".gen.cs" #>
+// Copyright (C) 2023-2026, RuntimeSpy
+//
+//  This file is part of RuntimeSpy.
+//
+//  RuntimeSpy is free software: you can redistribute it and/or modify
+//  it under the terms of the GNU General Public License as published by
+//  the Free Software Foundation, either version 3 of the License, or
+//  (at your option) any later version.
+//
+//  RuntimeSpy is distributed in the hope that it will be useful,
+//  but WITHOUT ANY WARRANTY, without even the implied warranty of
+//  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+//  GNU General Public License for more details.
+//
+//  You should have received a copy of the GNU General Public License
+//  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
+//
+
+#nullable enable
+
+using Microsoft.VisualStudio.OLE.Interop;
+
+namespace RuntimeSpy.OLE.Enumeration {
+<#
+	KnownEnumerator[] enumerators = new[]
+	{
+		new KnownEnumerator(Base, "IMoniker", "IEnumMoniker"),
+		new KnownEnumerator(Base, "string", "IEnumString"),
+	};
+
+	foreach (KnownEnumerator enumerator in enumerators) {
+		string className = enumerator.BaseInterface.Substring(1);
+#>
+	public class <#= className #> : <#= enumerator.BaseInterface #> {
+		readonly <#= enumerator.CoreClass #><<#= enumerator.Type #>> enumerator;
+
+		internal <#= className #>(<#= enumerator.CoreClass #><<#= enumerator.Type #>> enumerator) {
+			this.enumerator = enumerator;
+		}
+
+		public int Next(uint celt, <#= enumerator.Type #>[] rgelt, out uint pceltFetched) {
+			return enumerator.Next(celt, rgelt, out pceltFetched);
+		}
+
+        public int Skip(uint celt) {
+			return enumerator.Skip(celt);
+		}
+
+        public int Reset() {
+			return enumerator.Reset();
+		}
+
+        public void Clone(out <#= enumerator.BaseInterface #> ppEnum) {
+			enumerator.Clone(out <#= enumerator.CoreClass #><<#= enumerator.Type #>>? newInternalEnumerator);
+			if (newInternalEnumerator is null) {
+				ppEnum = null!;
+				return;
+			}
+			<#= className #> newCOMEnumerator = new(newInternalEnumerator);
+			ppEnum = newCOMEnumerator;
+		}
+	}
+<# } #>
+}
+
+<#+
+const string Base = "EnumBase";
+const string Array = "EnumArrayBase";
+const string List = "EnumListBase";
+
+class KnownEnumerator {
+	public string CoreClass { get; }
+	public string Type { get; }
+	public string BaseInterface { get; }
+
+	public KnownEnumerator(string coreClass, string type, string baseInterface) {
+		CoreClass = coreClass;
+		Type = type;
+		BaseInterface = baseInterface;
+	}
+}
+#>

@@ -1,0 +1,101 @@
+@* A folder in the explorer's navigation pane, with its subfolders below it. *@
+@using Zio
+
+<div class="tree-row @(Path == Current ? "current" : "") @(dropHover ? "drop" : "")"
+     style="padding-left: @(4 + Depth * 14)px"
+     title="@ExplorerPaths.ToDisplay(Path)"
+     @onclick="() => OnNavigate.InvokeAsync(Path)"
+     @ondragover="() => dropHover = true" @ondragover:preventDefault
+     @ondragleave="() => dropHover = false"
+     @ondrop="OnDropAsync" @ondrop:preventDefault>
+    <span class="tree-twist" @onclick="Toggle" @onclick:stopPropagation>@(children.Count > 0 ? (expanded ? "▾" : "▸") : "")</span>
+    <span class="tree-icon">@Icon</span>
+    <span class="tree-label">@Label</span>
+</div>
+@if (expanded) {
+    foreach (UPath child in children) {
+        <FolderTreeNode @key="child.FullName"
+                        FileSystem="FileSystem"
+                        Path="child"
+                        Label="@child.GetName()"
+                        Depth="Depth + 1"
+                        Current="Current"
+                        Version="Version"
+                        OnNavigate="OnNavigate"
+                        OnDropInto="OnDropInto" />
+    }
+}
+
+@code {
+    private List<UPath> children = new();
+    private bool expanded;
+    private bool initialized;
+    private bool dropHover;
+    private UPath lastCurrent;
+
+    [Parameter, EditorRequired]
+    public IFileSystem FileSystem { get; set; } = default!;
+
+    [Parameter]
+    public UPath Path { get; set; }
+
+    [Parameter]
+    public string Label { get; set; } = "";
+
+    [Parameter]
+    public string Icon { get; set; } = "📁";
+
+    [Parameter]
+    public int Depth { get; set; }
+
+    [Parameter]
+    public bool InitiallyExpanded { get; set; }
+
+    /// <summary>
+    /// The folder the explorer shows. It is highlighted, and its ancestors expand to reveal it.
+    /// </summary>
+    [Parameter]
+    public UPath Current { get; set; }
+
+    /// <summary>
+    /// Changes whenever the disk may have changed, so the subfolders are listed again.
+    /// </summary>
+    [Parameter]
+    public int Version { get; set; }
+
+    [Parameter]
+    public EventCallback<UPath> OnNavigate { get; set; }
+
+    /// <summary>
+    /// Raised when items being dragged in the explorer are dropped on this folder.
+    /// </summary>
+    [Parameter]
+    public EventCallback<UPath> OnDropInto { get; set; }
+
+    protected override void OnParametersSet() {
+        if (!initialized) {
+            initialized = true;
+            expanded = InitiallyExpanded;
+        }
+        if (Current != lastCurrent) {
+            lastCurrent = Current;
+            if (Current != Path && ExplorerPaths.IsSameOrInside(Current, Path)) {
+                expanded = true;
+            }
+        }
+        children = FileSystem.DirectoryExists(Path)
+            ? FileSystem.EnumeratePaths(Path, "*", SearchOption.TopDirectoryOnly, SearchTarget.Directory)
+                .OrderBy(p => p.GetName(), StringComparer.OrdinalIgnoreCase)
+                .ToList()
+            : new List<UPath>();
+    }
+
+    private void Toggle() {
+        expanded = !expanded;
+    }
+
+    private async Task OnDropAsync() {
+        dropHover = false;
+        await OnDropInto.InvokeAsync(Path);
+    }
+}

@@ -1,0 +1,74 @@
+@* Copyright (C) 2023-2026, RuntimeSpy. Part of RuntimeSpy, licensed under the GNU GPL v3 or later. *@
+@* The content of an IronWaitDialog window. Shown by IronWaitDialog, not meant to be used directly. *@
+@using System.ComponentModel
+@using System.Globalization
+@using Microsoft.AspNetCore.Components.Web
+@attribute [EditorBrowsable(EditorBrowsableState.Never)]
+@implements IDisposable
+
+@if (Dialog != null) {
+    IronWaitDialogProgress p = Dialog.Progress;
+    bool cancelling = Dialog.IsCancellationRequested;
+    <div class="fe-wait">
+        <div class="fe-wait-msg">@p.Message</div>
+        @if (p.TotalSteps > 0) {
+            <div class="fe-wait-bar">
+                <div class="fe-wait-fill" style="width: @Percent(p).ToString(CultureInfo.InvariantCulture)%"></div>
+            </div>
+        } else {
+            <div class="fe-wait-bar marquee">
+                <div class="fe-wait-fill"></div>
+            </div>
+        }
+        @if (p.ProgressText != null) {
+            <div class="fe-wait-progress">@p.ProgressText</div>
+        }
+        @if (p.IsCancelable) {
+            <div class="fe-wait-buttons">
+                <button type="button" class="fe-msgbox-btn" disabled="@cancelling" @onclick="Cancel">
+                    @(cancelling ? "Cancelling..." : "Cancel")
+                </button>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private IronWaitDialog? subscribed;
+
+    [Parameter]
+    public IronWaitDialog? Dialog { get; set; }
+
+    protected override void OnParametersSet() {
+        if (!ReferenceEquals(subscribed, Dialog)) {
+            Unsubscribe();
+            if (Dialog != null) {
+                Dialog.Changed += OnChanged;
+                subscribed = Dialog;
+            }
+        }
+    }
+
+    public void Dispose() {
+        Unsubscribe();
+    }
+
+    private void Unsubscribe() {
+        if (subscribed != null) {
+            subscribed.Changed -= OnChanged;
+            subscribed = null;
+        }
+    }
+
+    private void Cancel() {
+        Dialog?.RequestCancel();
+    }
+
+    private void OnChanged() {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private static int Percent(IronWaitDialogProgress p) {
+        return Math.Clamp((int)((long)p.CurrentStep * 100 / p.TotalSteps), 0, 100);
+    }
+}

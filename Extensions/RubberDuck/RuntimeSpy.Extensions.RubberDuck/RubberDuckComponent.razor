@@ -1,0 +1,25 @@
+<div class="duck">
+    <div class="duck-left">
+        <em>poultry type: </em>
+        <select @onchange="DuckTypeUpdate" class="fe-select">
+            <option value="🦆" selected>Duck</option>
+            <option value="🐥">Duckling</option>
+            <option value="🐤">Pullet</option>
+            <option value="🐤">Cockerel</option>
+            <option value="🐥">Chick</option>
+            <option value="🐣">Hatchling</option>
+            <option value="🦃">Turkey</option>
+            <option value="🦢">Swan</option>
+        </select>
+        <h1 class="duck-emoji">@duckEmoji</h1>
+    </div>
+    <div class="duck-right">
+        <div class="duck-message-panel">
+            @foreach (string message in sentMessages) {
+                <p>@message</p>
+            }
+        </div>
+        <textarea @bind="activeMessage" placeholder="Send it a message!" class="fe-text-input"></textarea>
+        <button @onclick="SendDuckMessage" class="fe-simple-btn">Send</button>
+    </div>
+</div>

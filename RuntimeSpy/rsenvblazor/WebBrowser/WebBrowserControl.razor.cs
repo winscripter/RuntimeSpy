@@ -19,6 +19,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
+using RuntimeSpy.Resources;
 using RuntimeSpy.UI.Razor.Iron;
 using System.Threading.Tasks;
 
@@ -39,12 +40,7 @@ namespace RuntimeSpy.WebBrowser {
                 if (!await module.InvokeAsync<bool>("isntHTTPS")) {
                     // Many websites don't want to load in an iframe that's in a non-https website.
                     _ = IronMessageBox.ShowAsync(
-                        """
-                        RuntimeSpy is currently running in a non-https website. While this is generally fine,
-                        most websites will refuse to connect in the Integrated web browser and will likely
-                        result in "refused to connect" errors.
-                        If possible, you can fix this by running RuntimeSpy in https.
-                        """,
+                        Strings.WebBrowser_HttpsEnvironmentWarning,
                         "RuntimeSpy",
                         IronMessageBoxButtons.OK,
                         IronMessageBoxIcon.Warning);

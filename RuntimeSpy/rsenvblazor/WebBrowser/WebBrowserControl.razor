@@ -1,0 +1,17 @@
+﻿@using Microsoft.JSInterop
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div class="webBrowser">
+    <div class="webBrowser-bar">
+        <button class="fe-simple-btn" @onclick="Refresh" title="Refresh">🔃</button>
+        <button class="fe-simple-btn" @onclick="Abort" title="Abort">❌</button>
+        <input class="fe-text-input webBrowser-addressBar"
+               placeholder="Enter the URL"
+               @onkeydown="KeyDown"
+               @bind="url" />
+    </div>
+    <div class="webBrowser-below">
+        <iframe @key="refreshKey" class="webBrowser-iframe" src="@iframeURL" @ref="iframeElement"></iframe>
+    </div>
+</div>

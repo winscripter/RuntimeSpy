@@ -18,13 +18,15 @@
 
 using RuntimeSpy.Contracts.VirtualMachine;
 using RuntimeSpy.VirtualMachine;
+using System;
+using TheVM = RuntimeSpy.VirtualMachine.VirtualMachine;
 
-namespace devenv {
+namespace RuntimeSpy {
     public static class VM {
-        private const int DefaultRAM = 128 * 1024 * 1024;
-        private const int DefaultStorage = 256 * 1024 * 1024;
+        const int DefaultRAM = 128 * 1024 * 1024;
+        const int DefaultStorage = 256 * 1024 * 1024;
 
-        public static readonly VirtualMachine Instance = new(
+        public static readonly TheVM Instance = new(
             ram: DefaultRAM,
             disk: new VMDisk(DefaultStorage),
             console: new DefaultVMConsole(),

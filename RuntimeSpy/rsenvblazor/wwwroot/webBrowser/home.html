@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="utf-8" />
+    <title>Home</title>
+    <style>
+        html, body {
+            background-color: #1e1e1e;
+            margin: 0;
+            min-height: 100%;
+        }
+
+        .wb-gradient {
+            height: 32px;
+            background: linear-gradient(to bottom, dodgerblue, transparent);
+        }
+
+        h1, h3, p, span, button {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-weight: 100;
+            color: white;
+        }
+
+        .btn {
+            outline: none;
+            border: 1px solid dodgerblue;
+            background-color: #1e1e1e;
+            color: white;
+        }
+
+        .btn:hover {
+            background-color: #2a2a2a;
+        }
+
+        .btn:active {
+            background-color: dodgerblue;
+        }
+
+        * {
+            user-select: none;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <header>
+            <div class="wb-gradient">
+
+            </div>
+            <center>
+                <h1>
+                    Welcome to RuntimeSpy Integrated Web Browser
+                </h1>
+                <p>
+                    <b>
+                        💡 Did you know?
+                    </b>
+                    <span id="wb-didYouKnow">
+
+                    </span>
+                </p>
+                <button class="btn" onclick="didYouKnowNext()">Next hint</button>
+            </center>
+            <center>
+                <h3>Start typing at the address bar above, and press Enter to navigate to it.</h3>
+            </center>
+        </header>
+    </main>
+    <script>
+        const didYouKnow = [
+            "Visual Studio used to have a built-in web browser, based on Internet Explorer. It was removed in 2022.",
+            "This page is a static resource defined in rsenvblazor.dll, and is completely independent of the development environment.",
+            "You can open RuntimeSpy inside RuntimeSpy with this feature! However, your browser will probably refuse to open any inner website if you go too many levels deep - it is a security feature to prevent DoS attacks.",
+            "This page is just one HTML file, with CSS and JS built into it."
+        ];
+
+        let didYouKnowIndex = 0;
+
+        function didYouKnowNext() {
+            const currentIndex = (didYouKnowIndex % didYouKnow.length);
+            const hint = didYouKnow[currentIndex];
+            didYouKnowIndex++;
+            document.getElementById('wb-didYouKnow').innerHTML = hint;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            didYouKnowNext();
+        });
+    </script>
+</body>
+</html>

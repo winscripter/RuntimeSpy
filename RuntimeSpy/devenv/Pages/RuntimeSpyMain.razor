@@ -1,4 +1,5 @@
 ﻿@page "/"
+@using RuntimeSpy
 @using RuntimeSpy.Contracts.Application.Extensibility
 @using RuntimeSpy.Contracts.Application.Menus
 @using RuntimeSpy.Contracts.Application.ToolBars
@@ -29,6 +30,8 @@
             rdx.Execute(services);
             DisassemblerExtension dx = new();
             dx.Execute(services);
+
+            BlazorInitializer.Initialize(services);
 
             ToolBarItem explorer = new("🗂️", "File Explorer", false);
             explorer.OnClick += async (sender, e) => await Iron.Documents.OpenAsync<devenv.Explorer.FileExplorerView>("vm-explorer", "File Explorer");

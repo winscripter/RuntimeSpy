@@ -18,10 +18,22 @@
 
 using EnvDTE;
 using System;
+using System.Globalization;
 
 namespace RuntimeSpy.Automation {
     public abstract class DTEBase : DTE {
         public DTE DTE => this;
+
+        public virtual int LocaleID {
+            get {
+                return CultureInfo.CurrentUICulture.LCID;
+            }
+        }
+
+        /// <summary>
+        /// Applies only to the registry in the virtual machine.
+        /// </summary>
+        public string RegistryRoot => "HKEY_LOCAL_MACHINE\\Software\\RuntimeSpy";
 
         public abstract void Quit();
 
@@ -57,8 +69,6 @@ namespace RuntimeSpy.Automation {
 
         public string CommandLineArguments => throw new System.NotImplementedException();
 
-        public int LocaleID => throw new System.NotImplementedException();
-
         public WindowConfigurations WindowConfigurations => throw new System.NotImplementedException();
 
         public Documents Documents => throw new System.NotImplementedException();
@@ -84,8 +94,6 @@ namespace RuntimeSpy.Automation {
         public UndoContext UndoContext => throw new System.NotImplementedException();
 
         public object ActiveSolutionProjects => throw new System.NotImplementedException();
-
-        public string RegistryRoot => throw new System.NotImplementedException();
 
         public DTE Application => throw new System.NotImplementedException();
 

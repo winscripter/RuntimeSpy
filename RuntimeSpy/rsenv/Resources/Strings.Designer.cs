@@ -106,6 +106,24 @@ namespace RuntimeSpy.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Ready.
+        /// </summary>
+        internal static string StatusBar_Ready {
+            get {
+                return ResourceManager.GetString("StatusBar_Ready", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to X={0}, Y={1}, Width={2}, Height={3}.
+        /// </summary>
+        internal static string StatusBar_XYWH {
+            get {
+                return ResourceManager.GetString("StatusBar_XYWH", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The IVsHierarchy interface was not provided..
         /// </summary>
         internal static string Throw_Missing_VSHierarchy {

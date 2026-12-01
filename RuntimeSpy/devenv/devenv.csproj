@@ -17,6 +17,7 @@
     <ProjectReference Include="..\..\Extensions\Decompilers\RuntimeSpy.Extensions.Decompilers.Disassembly\Disassembly.csproj" />
     <ProjectReference Include="..\..\Extensions\RubberDuck\RuntimeSpy.Extensions.RubberDuck\RuntimeSpy.Extensions.RubberDuck.csproj" />
     <ProjectReference Include="..\..\Impl\RuntimeSpy.VirtualMachine\RuntimeSpy.VirtualMachine.csproj" />
+    <ProjectReference Include="..\..\Impl\VS\RuntimeSpy.Automation.Razor\RuntimeSpy.Automation.Razor.csproj" />
     <ProjectReference Include="..\rsenvblazor\rsenvblazor.csproj" />
     <ProjectReference Include="..\rsenv\rsenv.csproj" />
     <ProjectReference Include="..\UI\RuntimeSpy.UI.Razor\RuntimeSpy.UI.Razor.csproj" />

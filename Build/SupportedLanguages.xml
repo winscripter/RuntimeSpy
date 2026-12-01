@@ -1,0 +1,7 @@
+<!-- List of supported languages.
+Only include languages that are **fully** supported, not just languages
+that some components partially support.
+-->
+<supportedLanguages>
+  <lang fourLetters="en-US">en</lang>  
+</supportedLanguages>

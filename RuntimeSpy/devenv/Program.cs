@@ -20,6 +20,7 @@ using devenv;
 using devenv.ToolBars;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using RuntimeSpy.Automation.Razor;
 using RuntimeSpy.Contracts.Application.ToolBars;
 using RuntimeSpy.UI.Razor.Iron;
 
@@ -31,5 +32,7 @@ builder.Services.AddIron();
 
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 builder.Services.AddSingleton<IToolBarService>(new ToolBarService());
+
+RazorDTERegistrar.AddDTEServices(builder.Services);
 
 await builder.Build().RunAsync();

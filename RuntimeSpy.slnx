@@ -16,6 +16,7 @@
     <Project Path="Impl/VS/RuntimeSpy.Automation.Razor/RuntimeSpy.Automation.Razor.csproj" Id="c28dbf4f-035c-4c41-b45a-1d5cfd37b8ba" />
     <Project Path="Impl/VS/RuntimeSpy.Text.Razor/RuntimeSpy.Text.Razor.csproj" Id="8deeb7c2-0344-413b-9fb3-313c221bee53" />
     <Project Path="Impl/VS/RuntimeSpy.Text/RuntimeSpy.Text.csproj" Id="134d4e86-cc11-4a9e-aa83-48b906809ba8" />
+    <Project Path="Impl/VS/RuntimeSpy.Text.Tests/RuntimeSpy.Text.Tests.csproj" />
   </Folder>
   <Folder Name="/RuntimeSpy/">
     <Project Path="RuntimeSpy/devenv/devenv.csproj" Id="17b5e76e-1218-4570-b17c-2af51893c76f" />

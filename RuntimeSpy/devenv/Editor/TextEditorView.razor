@@ -1,0 +1,50 @@
+@* The content of a text document tab: the Visual Studio editor on CodeMirror. *@
+@using RuntimeSpy.Text.Commanding
+@using RuntimeSpy.Text.Razor
+@using RuntimeSpy.UI.Razor.Iron
+@using Microsoft.VisualStudio.Text.Editor
+@implements IDisposable
+@inject IronRuntime Iron
+
+<div class="text-editor-tab">
+    <CodeMirrorEditor View="Document.View" CloseViewOnDispose="true" AutoFocus="true" />
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public TextEditorDocument Document { get; set; } = default!;
+
+    protected override void OnInitialized() {
+        Document.View.KeyPreview = OnKey;
+        Document.View.Caret.PositionChanged += OnCaretMoved;
+        Document.View.GotAggregateFocus += OnFocus;
+    }
+
+    bool OnKey(EditorKey key) {
+        if (key.Control && !key.Alt && !key.Shift && (key.Key == "s" || key.Key == "S")) {
+            _ = Document.SaveAsync();
+            return true;
+        }
+        return false;
+    }
+
+    void OnCaretMoved(object? sender, CaretPositionChangedEventArgs e) => ShowPosition();
+
+    void OnFocus(object? sender, EventArgs e) => ShowPosition();
+
+    void ShowPosition() {
+        if (Document.View.IsClosed) {
+            return;
+        }
+        var point = Document.View.Caret.Position.BufferPosition;
+        var line = point.GetContainingLine();
+        _ = Iron.StatusBar.SetPanelAsync("ln", "Ln " + (line.LineNumber + 1));
+        _ = Iron.StatusBar.SetPanelAsync("col", "Col " + (point.Position - line.Start.Position + 1));
+    }
+
+    public void Dispose() {
+        Document.View.KeyPreview = null;
+        Document.View.Caret.PositionChanged -= OnCaretMoved;
+        Document.View.GotAggregateFocus -= OnFocus;
+    }
+}

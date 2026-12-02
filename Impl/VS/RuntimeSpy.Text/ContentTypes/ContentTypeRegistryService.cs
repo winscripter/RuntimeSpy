@@ -26,6 +26,7 @@ namespace RuntimeSpy.Text.ContentTypes {
     /// <summary>
     /// Implements a service that represents a collection of content types.
     /// </summary>
+    [System.ComponentModel.Composition.Export(typeof(IContentTypeRegistryService))]
     public class ContentTypeRegistryService : IContentTypeRegistryService {
         readonly List<IContentType> allContentTypes = new();
 

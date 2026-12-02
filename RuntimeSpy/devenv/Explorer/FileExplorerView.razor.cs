@@ -86,6 +86,9 @@ namespace devenv.Explorer {
         IronRuntime Iron { get; set; } = default!;
 
         [Inject]
+        devenv.Editor.TextEditorService TextEditor { get; set; } = default!;
+
+        [Inject]
         IJSRuntime JS { get; set; } = default!;
 
         /// <summary>
@@ -1031,6 +1034,9 @@ namespace devenv.Explorer {
             List<IronMenuItem> menu = new() {
                 Item(item.IsDirectory ? "Open" : "Preview", () => OpenAsync(item))
             };
+            if (!item.IsDirectory && single) {
+                menu.Add(Item("Edit", () => TextEditor.OpenFileAsync(Operations.FileSystem, item.Path)));
+            }
             if (item.IsDirectory && single) {
                 menu.Add(Item("Open in new window", () => OpenInNewWindowAsync(item.Path)));
             }

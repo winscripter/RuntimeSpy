@@ -1,0 +1,93 @@
+@*
+    Copyright (C) 2023-2026, RuntimeSpy
+
+    This file is part of RuntimeSpy.
+
+    RuntimeSpy is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    RuntimeSpy is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY, without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
+*@
+@namespace RuntimeSpy.Text.Razor
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* data-fe-local-keys keeps iron.js's menu shortcuts out of the editor. *@
+<div @ref="element" class="rs-text-view @Class" style="@Style" data-fe-local-keys></div>
+
+@code {
+    const string ModulePath = "./_content/RuntimeSpy.Text.Razor/codemirror.textview.js";
+    ElementReference element;
+    IJSObjectReference? module;
+    CodeMirrorTextView? shown;
+
+    /// <summary>
+    /// Gets or sets the view to show.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public CodeMirrorTextView View { get; set; } = null!;
+
+    /// <summary>
+    /// Gets or sets more CSS classes of the editor's element.
+    /// </summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>
+    /// Gets or sets the inline style of the editor's element. The editor fills it.
+    /// </summary>
+    [Parameter]
+    public string? Style { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to close the view when the editor is removed.
+    /// </summary>
+    [Parameter]
+    public bool CloseViewOnDispose { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether to give the view the focus once it is shown.
+    /// </summary>
+    [Parameter]
+    public bool AutoFocus { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender) {
+        if (ReferenceEquals(shown, View) || View == null) {
+            return;
+        }
+        module ??= await JS.InvokeAsync<IJSObjectReference>("import", ModulePath);
+        if (shown != null) {
+            await shown.DisconnectAsync();
+        }
+        shown = View;
+        await View.ConnectAsync(module, element);
+        if (AutoFocus) {
+            View.Focus();
+        }
+    }
+
+    public async ValueTask DisposeAsync() {
+        CodeMirrorTextView? view = shown;
+        shown = null;
+        if (view != null) {
+            await view.DisconnectAsync();
+            if (CloseViewOnDispose && !view.IsClosed) {
+                view.Close();
+            }
+        }
+        if (module != null) {
+            try {
+                await module.DisposeAsync();
+            } catch (JSDisconnectedException) {
+            }
+        }
+    }
+}

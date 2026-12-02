@@ -14,6 +14,7 @@
 @inject HttpClient Http
 @inject IToolBarService ToolBarService
 @inject IronRuntime Iron
+@inject devenv.Editor.TextEditorService TextEditor
 
 @code {
     protected override async Task OnAfterRenderAsync(bool firstRender) {
@@ -44,6 +45,13 @@
                 explorerItem.Icon = "🗂️";
                 explorerItem.Shortcut = MenuShortcut.Parse("Ctrl+Alt+E");
                 explorerItem.Clicked += _ => Iron.Documents.OpenAsync<devenv.Explorer.FileExplorerView>("vm-explorer", "File Explorer");
+            }
+
+            // File > New Text Document: an untitled document in the Visual Studio editor.
+            if (app.MenuService.TryGet(KnownMenuIds.File, out IMenu? file)) {
+                IMenuItem newText = file.GetOrAddGroup(0).CreateNewClickableMenu(2, "New Text Document");
+                newText.Icon = "📝";
+                newText.Clicked += _ => TextEditor.NewDocumentAsync();
             }
 
             await app.ToolBarService.UpdateAsync();

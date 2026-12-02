@@ -64,8 +64,8 @@
             await using (IronWaitDialog wait = app.Iron.StartWaitDialog(
                 "RuntimeSpy",
                 new IronWaitDialogProgress(
-                    "Initializing virtual machine",
-                    ProgressText: "Creating virtual machine",
+                    "Getting ready",
+                    ProgressText: "This might take a few seconds.",
                     StatusBarText: "Getting ready"))) {
                 await app.Iron.Shell.SetCursorAsync("wait");
 
@@ -95,6 +95,9 @@
                 }
 
                 vmIsStable = procvminit32.ExitCode == 123456789 && procvminit64.ExitCode == 123456789;
+
+                // Text editor MEF
+                _ = await TextEditor.GetHostAsync();
             }
 
             await app.Iron.Shell.ResetCursorAsync();

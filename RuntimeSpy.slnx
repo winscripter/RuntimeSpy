@@ -1,4 +1,9 @@
 <Solution>
+  <Folder Name="/Desktop/">
+    <Project Path="Desktop/RuntimeSpy.Desktop.Interop/RuntimeSpy.Desktop.Interop.csproj" Id="5656b26c-3691-4fb7-bd99-040fb751ec9f" />
+    <Project Path="Desktop/RuntimeSpy.Desktop.Shell/RuntimeSpy.Desktop.Shell.csproj" Id="66e62624-6239-452c-8c76-9fecb21c39d5" />
+    <Project Path="Desktop/RuntimeSpy.OLE/RuntimeSpy.OLE.csproj" Id="c0154c77-f44f-4b4c-b06f-d99c80e969ee" />
+  </Folder>
   <Folder Name="/Extensions/" />
   <Folder Name="/Extensions/Decompilers/">
     <Project Path="Extensions/Decompilers/RuntimeSpy.Extensions.Decompilers.Disassembly/Disassembly.csproj" Id="76f0d150-a5ba-4512-8606-397c174457ef" />

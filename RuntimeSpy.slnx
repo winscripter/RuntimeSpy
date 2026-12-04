@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/Debugger/">
+    <Project Path="Debugger/DebugServer.Protocol/DebugServer.Protocol.csproj" Id="6c42b8cb-008d-47ba-b46c-306c74fe75d8" />
+    <Project Path="Debugger/DebugServer/DebugServer.csproj" Id="b2b95e1b-19d0-4589-8673-f1263b75c1ee" />
+  </Folder>
   <Folder Name="/Extensions/" />
   <Folder Name="/Extensions/Decompilers/">
     <Project Path="Extensions/Decompilers/RuntimeSpy.Extensions.Decompilers.Disassembly/Disassembly.csproj" Id="76f0d150-a5ba-4512-8606-397c174457ef" />

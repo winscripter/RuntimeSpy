@@ -12,9 +12,9 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
   </ItemGroup>
-  
+
   <ItemGroup>
-    <Protobuf Include="COR\Protos\debugger.proto" />
+    <Folder Include="Responses\" />
   </ItemGroup>
 
 </Project>

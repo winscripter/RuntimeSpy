@@ -16,18 +16,9 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
-using System.Runtime.InteropServices;
-
-namespace DebugServer.COM {
-    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
-    public delegate int CallbackThreadSetFnPtr();
-
-    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
-    public delegate int CallbackThreadUnsetFnPtr();
-
-    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
-    public delegate void RuntimeLoadedCallbackFnPtr(
-        [MarshalAs(UnmanagedType.Interface)] ICLRRuntimeInfo pRuntimeInfo,
-        CallbackThreadSetFnPtr pfnCallbackThreadSet,
-        CallbackThreadUnsetFnPtr pfnCallbackThreadUnset);
+namespace DebugServer.Protocol.Requests {
+    public interface IRequest {
+        int CommandBase { get; }
+        int Identifier { get; }
+    }
 }

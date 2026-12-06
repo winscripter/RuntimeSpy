@@ -16,14 +16,8 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
-namespace DebugServer.Protocol.COR {
-    /// <summary>
-    /// A COR listener handles any CorDebug events.
-    /// </summary>
-    public interface ICORListener {
-        void BreakpointHit(CORBreakpointHit data);
-        void COMError(COMError data);
-        void DebugServerManagedFailure(DebugServerManagedFailure data);
-        void GarbageCollectionEvent(CORGarbageCollectionEvent gce);
+namespace DebugServer.Protocol.Requests {
+    public interface IRequestWriter {
+        void Send(IRequest request);
     }
 }

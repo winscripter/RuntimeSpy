@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<requests>
+  <commandBase value="1" prefix="DotNetAppDomain">
+    <req name="GetAddress" responseType="ulong" />
+    <req name="GetApplicationBase" responseType="string?" />
+    <req name="GetConfigurationFile" responseType="string?" />
+    <req name="GetId" responseType="int" />
+    <req name="GetLoaderAllocator" responseType="ulong" />
+    <req name="GetName" responseType="string?" />
+    <req name="GetRuntime" responseType="DotNetRuntimeReference" />
+    <req name="EnumLoaderAllocatorHeaps" responseType="DotNetEnumLoaderAllocatorHeapsReference" />
+    <req name="EnumModules" responseType="DotNetEnumModulesReference" />
+    <req name="ContainsApplicationBase" responseType="bool" />
+    <req name="ContainsConfigurationFile" responseType="bool" />
+  </commandBase>
+</requests>

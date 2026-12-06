@@ -16,16 +16,12 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
-using System.Runtime.InteropServices;
-using WORD = System.Int16;
+using Microsoft.Diagnostics.Runtime;
 
-namespace DebugServer.COM {
-    [StructLayout(LayoutKind.Sequential)]
-    public struct CLR_DEBUGGING_VERSION {
-        public WORD wStructVersion;
-        public WORD wMajor;
-        public WORD wMinor;
-        public WORD wBuild;
-        public WORD wRevision;
+namespace DebugServer.DotNet {
+    class AppDomainDebugger {
+        readonly ClrAppDomain domain;
+
+        public AppDomainDebugger(ClrAppDomain domain) => this.domain = domain;
     }
 }

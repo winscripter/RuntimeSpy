@@ -2,18 +2,12 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.VisualStudio.Interop" Version="18.12.1603" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Basic\" />
-    <Folder Include="VS\" />
-    <Folder Include="Settings\" />
+    <PackageReference Include="Zio" Version="0.25.0" />
   </ItemGroup>
 
 </Project>

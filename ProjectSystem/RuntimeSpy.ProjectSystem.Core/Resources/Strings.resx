@@ -1,0 +1,242 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="CreateProjectFromExistingCode_IncludeSubFolders" xml:space="preserve">
+    <value>Include sub-folders</value>
+  </data>
+  <data name="CreateProjectFromExistingCode_OutputType" xml:space="preserve">
+    <value>Output type</value>
+  </data>
+  <data name="CreateProjectFromExistingCode_ProjectName" xml:space="preserve">
+    <value>Project name</value>
+  </data>
+  <data name="CreateProjectFromExistingCode_ThisWizardGuide" xml:space="preserve">
+    <value>This wizard will create a new project in the specified folder and add all files in that folder to the project.</value>
+  </data>
+  <data name="CreateProjectFromExistingCode_WelcomeToWizard" xml:space="preserve">
+    <value>Welcome to the create project from existing code wizard!</value>
+  </data>
+  <data name="CreateProjectFromExistingCode_WhatLang" xml:space="preserve">
+    <value>What language does the project use?</value>
+  </data>
+  <data name="CreateProjectFromExistingCode_WhereAreFiles" xml:space="preserve">
+    <value>Where are the files?</value>
+  </data>
+  <data name="CreateProjectFromExistingCode_WindowTitle" xml:space="preserve">
+    <value>Create project from existing code</value>
+  </data>
+  <data name="OutputTypes_Console" xml:space="preserve">
+    <value>Console application</value>
+  </data>
+  <data name="OutputTypes_Lib" xml:space="preserve">
+    <value>Class library</value>
+  </data>
+  <data name="OutputTypes_WinExe" xml:space="preserve">
+    <value>Windows application</value>
+  </data>
+  <data name="ProjectProperties_Category_AsmName" xml:space="preserve">
+    <value>Assembly name</value>
+  </data>
+  <data name="ProjectProperties_Category_Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="ProjectProperties_Category_Company" xml:space="preserve">
+    <value>Company</value>
+  </data>
+  <data name="ProjectProperties_Category_Copyright" xml:space="preserve">
+    <value>Copyright</value>
+  </data>
+  <data name="ProjectProperties_Category_Description" xml:space="preserve">
+    <value>Assembly description</value>
+  </data>
+  <data name="ProjectProperties_Category_OutputType" xml:space="preserve">
+    <value>Output type</value>
+  </data>
+  <data name="ProjectProperties_Category_Product" xml:space="preserve">
+    <value>Product</value>
+  </data>
+  <data name="ProjectProperties_Category_RootNamespace" xml:space="preserve">
+    <value>Root namespace</value>
+  </data>
+  <data name="ProjectProperties_Category_SnkFile" xml:space="preserve">
+    <value>Assembly originator key path</value>
+  </data>
+  <data name="ProjectProperties_Category_Title" xml:space="preserve">
+    <value>Assembly title</value>
+  </data>
+  <data name="ProjectProperties_Category_Trademark" xml:space="preserve">
+    <value>Trademark</value>
+  </data>
+  <data name="ProjectProperties_Description_AsmName" xml:space="preserve">
+    <value>Specifies the name of the assembly when building the project. This assembly name provides the name of the *.dll or the *.exe file during project build.</value>
+  </data>
+  <data name="ProjectProperties_Description_Company" xml:space="preserve">
+    <value>Specifies the company, team, organization, or enterprise that developed this assembly.
+
+For example, if this assembly was developed by Contoso (a fictional example company), set the Company field to Contoso. You may also include the company's legal designation, such as:
+  - Contoso Inc.
+  - Contoso LLC
+  - Contoso Corporation</value>
+  </data>
+  <data name="ProjectProperties_Description_Copyright" xml:space="preserve">
+    <value>Specifies the copyright notice associated with the product that this assembly belongs to.
+
+For example, Copyright © 2026 Contoso Inc. All rights reserved.</value>
+  </data>
+  <data name="ProjectProperties_Description_Description" xml:space="preserve">
+    <value>Specifies the description of this assembly. Typically, this would contain information about what logic does the assembly perform. For example, a class library assembly whose purpose is to load image files might have a description of the following example:
+
+  "This library contains logic to parse &amp; load image files."</value>
+  </data>
+  <data name="ProjectProperties_Description_OutputType" xml:space="preserve">
+    <value>Specifies the kind of the assembly when the project is built.
+
+  - Console application - the assembly is executable (*.exe) and shows a console window on launch. Console features, such as Console.WriteLine, are visible in the console window. UI operating system APIs are available and may display a window while the console window is still active and displayed.
+  - Windows application - the assembly is executable (*.exe) and hides the console window. UI operating system APIs are available, and Windows applications generally provide interactivity through the UI APIs (such as a window or a message box). When a Windows application starts but doesn't display any windows, it is generally considered invisible.
+  - Class library - the assembly is a library (*.dll) and cannot be executed directly. Instead, other class libraries and executable applications import code and routines provided in the library.</value>
+  </data>
+  <data name="ProjectProperties_Description_Product" xml:space="preserve">
+    <value>Specifies the product that this assembly is part of. For example, if this assembly is part of a specific software, set the product field to the name of the software.</value>
+  </data>
+  <data name="ProjectProperties_Description_RootNamespace" xml:space="preserve">
+    <value>Specifies the root namespace for this project. This applies to languages that support namespaces. When a code file is created in the top-level folder of this project, its namespace will be assigned to the root namespace. When a file is created in descendant folders, its namespace will be assigned relative to the root namespace.
+
+By default, a root namespace is set equal to the name of the assembly.</value>
+  </data>
+  <data name="ProjectProperties_Description_SnkFile" xml:space="preserve">
+    <value>Specifies the path to the Strong Name Key (*.snk) file, used to identify your assembly.</value>
+  </data>
+  <data name="ProjectProperties_Description_Title" xml:space="preserve">
+    <value>Specifies the title of this assembly. In Microsoft(R) Windows, when the *.exe/*.dll is hovered over, Windows Explorer displays the assembly title in the "File description:" field in the tool-tip. Also in Microsoft(R) Windows, Windows Task Manager displays names of applications based on their File description, which is set to the assembly title.</value>
+  </data>
+  <data name="ProjectProperties_Description_Trademark" xml:space="preserve">
+    <value>Specifies the trademark notice associated with the product that this assembly belongs to.
+
+For example, "Contoso is a registered trademark of Contoso Inc".</value>
+  </data>
+  <data name="SolutionExplorer_FolderViewRootNode" xml:space="preserve">
+    <value>Folder view - {0}</value>
+  </data>
+  <data name="SolutionExplorer_NoQuery" xml:space="preserve">
+    <value>No items matching your query</value>
+  </data>
+  <data name="SolutionExplorer_Properties" xml:space="preserve">
+    <value>Properties</value>
+  </data>
+</root>

@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\RuntimeSpy.Contracts.Application\RuntimeSpy.Contracts.Application.csproj" />
+    <ProjectReference Include="..\..\RuntimeSpy.ImageCatalog\RuntimeSpy.ImageCatalog.csproj" />
   </ItemGroup>
 
 </Project>

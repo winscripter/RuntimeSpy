@@ -22,7 +22,7 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 
-namespace RuntimeSpy.Contracts.ProjectSystem {
+namespace RuntimeSpy.ProjectSystem.Core {
     public interface IHierarchyItemFactoryService {
         HierarchyItem CreateNewHierarchyItem(string? initialName);
         THierarchyItem CreateNewHierarchyItem<THierarchyItem>(Action<THierarchyItem> configure)

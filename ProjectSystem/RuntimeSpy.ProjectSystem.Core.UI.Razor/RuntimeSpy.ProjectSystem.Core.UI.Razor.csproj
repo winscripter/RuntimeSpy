@@ -20,8 +20,4 @@
     <Folder Include="wwwroot\" />
   </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\RuntimeSpy.Contracts.ProjectSystem\RuntimeSpy.Contracts.ProjectSystem.csproj" />
-  </ItemGroup>
-
 </Project>

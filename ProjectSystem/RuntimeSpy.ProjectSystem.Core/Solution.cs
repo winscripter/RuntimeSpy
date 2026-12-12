@@ -21,7 +21,6 @@ using EnvDTE100;
 using EnvDTE80;
 using EnvDTE90;
 using Microsoft.VisualStudio.Shell.Interop;
-using RuntimeSpy.Contracts.ProjectSystem;
 using System;
 using System.Collections;
 using System.ComponentModel.Composition;
@@ -37,9 +36,9 @@ namespace RuntimeSpy.ProjectSystem.Core {
         IVsSolution7,
         IVsSolution8,
         EnvDTE.Solution,
-        Solution2,
-        Solution3,
-        Solution4 {
+        Solution2,  // Visual Studio 2005
+        Solution3,  // Visual Studio 2008
+        Solution4   /* Visual Studio 2010 */ {
         class View : SolutionView {
             readonly SolutionExplorer explorer;
 
@@ -149,7 +148,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
 
         public Globals Globals => throw new NotImplementedException();
 
-        public AddIns AddIns => throw new NotImplementedException();
+        public EnvDTE.AddIns AddIns => throw new NotImplementedException();
 
         public object ExtenderNames => throw new NotImplementedException();
 

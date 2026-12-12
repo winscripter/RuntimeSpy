@@ -13,7 +13,6 @@
     <Project Path="Impl/RuntimeSpy.VirtualMachine/RuntimeSpy.VirtualMachine.csproj" Id="c477777c-9dc0-44f5-aadb-4af08c9a1542" />
   </Folder>
   <Folder Name="/ProjectSystem/">
-    <Project Path="ProjectSystem/RuntimeSpy.Contracts.ProjectSystem/RuntimeSpy.Contracts.ProjectSystem.csproj" Id="1cb52683-3c2d-453d-8c5e-e294ad7b567c" />
     <Project Path="ProjectSystem/RuntimeSpy.ProjectSystem.Core.UI.Razor/RuntimeSpy.ProjectSystem.Core.UI.Razor.csproj" Id="b53266f9-9405-40ca-aede-07fdfd5c4a90" />
     <Project Path="ProjectSystem/RuntimeSpy.ProjectSystem.Core/RuntimeSpy.ProjectSystem.Core.csproj" Id="3f88825c-893a-4ef8-98f9-be19457ace6a" />
     <Project Path="ProjectSystem/RuntimeSpy.ProjectSystem.CSharp/RuntimeSpy.ProjectSystem.CSharp.csproj" Id="84e7fbff-6323-4af4-9f5d-b29293d5aa49" />

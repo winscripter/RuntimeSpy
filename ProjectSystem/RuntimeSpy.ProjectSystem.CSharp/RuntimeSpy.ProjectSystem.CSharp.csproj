@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RuntimeSpy.ProjectSystem.Core\RuntimeSpy.ProjectSystem.Core.csproj" />
+    <ProjectReference Include="..\RuntimeSpy.ProjectSystem.Roslyn\RuntimeSpy.ProjectSystem.Roslyn.csproj" />
   </ItemGroup>
 
 </Project>

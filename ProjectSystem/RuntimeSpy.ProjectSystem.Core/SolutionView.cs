@@ -16,7 +16,6 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
-using RuntimeSpy.Contracts.ProjectSystem;
 using System.ComponentModel;
 
 namespace RuntimeSpy.ProjectSystem.Core {

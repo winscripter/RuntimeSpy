@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.VisualStudio.Composition" Version="18.9.89" />
+    <PackageReference Include="Microsoft.VisualStudio.Shell.Interop" Version="18.13.1091" />
     <PackageReference Include="Microsoft.VisualStudio.Text.Data" Version="18.12.81" />
     <PackageReference Include="Microsoft.VisualStudio.Text.Logic" Version="18.12.81" />
     <PackageReference Include="Microsoft.VisualStudio.Text.UI" Version="18.12.81" />
@@ -21,7 +22,6 @@
     <ProjectReference Include="..\..\Impl\RuntimeSpy.VirtualMachine\RuntimeSpy.VirtualMachine.csproj" />
     <ProjectReference Include="..\..\RuntimeSpy\RSLicenseUI\RSLicenseUI.csproj" />
     <ProjectReference Include="..\..\RuntimeSpy\RuntimeSpy.ImageCatalog\RuntimeSpy.ImageCatalog.csproj" />
-    <ProjectReference Include="..\RuntimeSpy.Contracts.ProjectSystem\RuntimeSpy.Contracts.ProjectSystem.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -16,7 +16,6 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
-using RuntimeSpy.Contracts.ProjectSystem;
 using RuntimeSpy.ImageCatalog;
 using RuntimeSpy.ProjectSystem.Core.Resources;
 using System;

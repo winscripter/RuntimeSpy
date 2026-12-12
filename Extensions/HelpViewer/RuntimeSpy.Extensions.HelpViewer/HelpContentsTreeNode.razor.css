@@ -1,0 +1,32 @@
+.hv-row {
+    display: flex;
+    align-items: center;
+    padding: 1px 4px;
+    white-space: nowrap;
+}
+
+.hv-row:hover {
+    background: #e5f1fb;
+}
+
+.hv-selected {
+    background: #cce4f7;
+}
+
+.hv-twist {
+    display: inline-block;
+    width: 12px;
+    flex: none;
+    cursor: pointer;
+    color: #555;
+}
+
+.hv-label {
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hv-icon {
+    margin-right: 4px;
+}

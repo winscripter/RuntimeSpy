@@ -3,6 +3,11 @@
   <Folder Name="/Extensions/Decompilers/">
     <Project Path="Extensions/Decompilers/RuntimeSpy.Extensions.Decompilers.Disassembly/Disassembly.csproj" Id="76f0d150-a5ba-4512-8606-397c174457ef" />
   </Folder>
+  <Folder Name="/Extensions/HelpViewer/">
+    <Project Path="Extensions/HelpViewer/RuntimeSpy.Extensions.HelpViewer.Core/RuntimeSpy.Extensions.HelpViewer.Core.csproj" Id="4b7d6cff-1c77-4122-951d-9f14bd7654db" />
+    <Project Path="Extensions/HelpViewer/RuntimeSpy.Extensions.HelpViewer.Example/RuntimeSpy.Extensions.HelpViewer.Example.csproj" />
+    <Project Path="Extensions/HelpViewer/RuntimeSpy.Extensions.HelpViewer/RuntimeSpy.Extensions.HelpViewer.csproj" />
+  </Folder>
   <Folder Name="/Extensions/RubberDuck/">
     <Project Path="Extensions/RubberDuck/RuntimeSpy.Extensions.RubberDuck/RuntimeSpy.Extensions.RubberDuck.csproj" Id="872b2987-73c8-478a-9b5c-6e551534e72e" />
   </Folder>

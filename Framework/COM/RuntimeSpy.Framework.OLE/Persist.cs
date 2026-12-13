@@ -20,7 +20,7 @@ using Microsoft.VisualStudio.OLE.Interop;
 using RuntimeSpy.COM;
 using System;
 
-namespace RuntimeSpy.OLE.Persistence {
+namespace RuntimeSpy.OLE {
     /// <summary>
     /// Base implementation of the <see cref="IPersist"/> interface.
     /// </summary>

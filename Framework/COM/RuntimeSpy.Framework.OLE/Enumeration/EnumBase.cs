@@ -60,7 +60,7 @@ namespace RuntimeSpy.OLE.Enumeration {
             }
 
             pceltFetched = (uint)i;
-            return (pceltFetched == celt).AsHRESULT();
+            return (pceltFetched == celt).ToHRESULT();
         }
 
         public int Skip(uint celt) {
@@ -71,7 +71,7 @@ namespace RuntimeSpy.OLE.Enumeration {
                 }
                 position++;
             }
-            return (i == celt).AsHRESULT();
+            return (i == celt).ToHRESULT();
         }
 
         public int Reset() {

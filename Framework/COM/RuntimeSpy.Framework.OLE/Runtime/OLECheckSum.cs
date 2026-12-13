@@ -20,7 +20,7 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 
-namespace RuntimeSpy.OLE {
+namespace RuntimeSpy.OLE.Runtime {
     /// <summary>
     /// Checksum algorithm types supported by OLE.
     /// </summary>

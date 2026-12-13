@@ -67,10 +67,10 @@ namespace RuntimeSpy.OLE {
 
         #region Implementations
 
-        public int IsDirty() => dirty.AsHRESULT();
+        public int IsDirty() => dirty.ToHRESULT();
 
         public void IsSystemMoniker(out uint pdwMksys) {
-            pdwMksys = (uint)isSystem.AsHRESULT();
+            pdwMksys = (uint)isSystem.ToHRESULT();
         }
 
         public int GetClassID(out Guid pClassID) {

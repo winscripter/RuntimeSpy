@@ -119,7 +119,7 @@ namespace RuntimeSpy.OLE {
             return entries.Any(x => {
                 x.Identifier.Hash(out uint targetHash);
                 return targetHash == theHash;
-            }).AsHRESULT();
+            }).ToHRESULT();
         }
 
         public void GetObject(IMoniker pmkObjectName, out object ppunkObject) {

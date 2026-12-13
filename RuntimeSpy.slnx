@@ -6,6 +6,11 @@
   <Folder Name="/Extensions/RubberDuck/">
     <Project Path="Extensions/RubberDuck/RuntimeSpy.Extensions.RubberDuck/RuntimeSpy.Extensions.RubberDuck.csproj" Id="872b2987-73c8-478a-9b5c-6e551534e72e" />
   </Folder>
+  <Folder Name="/Framework/" />
+  <Folder Name="/Framework/COM/">
+    <Project Path="COM/RuntimeSpy.Framework.COM/RuntimeSpy.Framework.COM.csproj" Id="20bbdcbb-7b62-4ce5-a687-caa92f29dd33" />
+    <Project Path="Framework/COM/RuntimeSpy.Framework.OLE/RuntimeSpy.Framework.OLE.csproj" Id="4cd673ac-6873-4d2d-b7a8-b9d02757a4b7" />
+  </Folder>
   <Folder Name="/Impl/">
     <Project Path="Impl/Goobert/Goobert.csproj" />
     <Project Path="Impl/rsvmx/rsvmx.csproj" />

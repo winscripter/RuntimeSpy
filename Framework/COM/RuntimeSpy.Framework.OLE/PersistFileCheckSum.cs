@@ -18,11 +18,12 @@
 
 using Microsoft.VisualStudio.TextManager.Interop;
 using RuntimeSpy.COM;
+using RuntimeSpy.OLE.Runtime;
 using System;
 using System.IO;
 using System.Security.Cryptography;
 
-namespace RuntimeSpy.OLE.Persistence {
+namespace RuntimeSpy.OLE {
     public class PersistFileCheckSum : IPersistFileCheckSum {
         readonly Stream? streamInput;
         readonly byte[]? byteArrayInput;

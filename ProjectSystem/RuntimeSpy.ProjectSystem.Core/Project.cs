@@ -189,8 +189,6 @@ namespace RuntimeSpy.ProjectSystem.Core {
 
         public abstract References References { get; }
 
-        public abstract BuildManager BuildManager { get; }
-
         public abstract ProjectItem WebReferencesFolder { get; }
 
         public abstract bool WorkOffline { get; set; }
@@ -234,5 +232,19 @@ namespace RuntimeSpy.ProjectSystem.Core {
         EnvDTE.Project VSProject3.Project => this;
 
         EnvDTE.Project VSProject4.Project => this;
+
+        #region Build Manager
+
+        public abstract BuildManagerBase BuildManager { get; }
+
+        BuildManager VSProject4.BuildManager => BuildManager;
+
+        BuildManager VSProject3.BuildManager => BuildManager;
+
+        BuildManager VSProject2.BuildManager => BuildManager;
+
+        BuildManager VSProject.BuildManager => BuildManager;
+
+        #endregion
     }
 }

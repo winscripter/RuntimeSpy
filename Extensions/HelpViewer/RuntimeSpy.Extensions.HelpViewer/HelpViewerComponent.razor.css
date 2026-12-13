@@ -1,0 +1,136 @@
+.hv-root {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 360px;
+    font-size: 12px;
+    box-sizing: border-box;
+}
+
+.hv-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-bottom: 1px solid #ccc;
+}
+
+.hv-open {
+    position: relative;
+    cursor: pointer;
+}
+
+.hv-open ::deep input[type=file] {
+    display: none;
+}
+
+.hv-caption {
+    margin-left: 8px;
+    font-weight: bold;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.hv-message {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 8px;
+    background: #fff8d0;
+    border-bottom: 1px solid #e0d090;
+}
+
+.hv-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.hv-side {
+    display: flex;
+    flex-direction: column;
+    width: 260px;
+    min-width: 160px;
+    border-right: 1px solid #ccc;
+    resize: horizontal;
+    overflow: hidden;
+}
+
+.hv-tabs {
+    display: flex;
+}
+
+.hv-tab {
+    flex: 1;
+    padding: 3px;
+    border: 1px solid #ccc;
+    border-top: none;
+    background: #eee;
+    cursor: pointer;
+    font: inherit;
+}
+
+.hv-tab-active {
+    background: #fff;
+    border-bottom-color: #fff;
+    font-weight: bold;
+}
+
+.hv-tree, .hv-index {
+    flex: 1;
+    overflow: auto;
+    padding: 2px 0;
+}
+
+.hv-filter {
+    margin: 4px;
+}
+
+.hv-topics {
+    max-height: 40%;
+    overflow: auto;
+    border-top: 1px solid #ccc;
+}
+
+.hv-topics-title {
+    padding: 3px 4px;
+    font-weight: bold;
+}
+
+.hv-row {
+    padding: 1px 4px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.hv-row:hover {
+    background: #e5f1fb;
+}
+
+.hv-selected {
+    background: #cce4f7;
+}
+
+.hv-hint {
+    padding: 8px;
+    color: #666;
+}
+
+.hv-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+}
+
+.hv-frame {
+    flex: 1;
+    border: none;
+    background: #fff;
+}
+
+.hv-empty {
+    margin: auto;
+    color: #888;
+}

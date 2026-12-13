@@ -1,0 +1,63 @@
+<div class="hv-root">
+    <div class="hv-toolbar">
+        <label class="fe-simple-btn hv-open" title="Open a .chm or .hlp file from your computer">
+            Open...
+            <InputFile OnChange="OpenFileAsync" accept=".chm,.hlp" />
+        </label>
+        <button class="fe-simple-btn" disabled="@(back.Count == 0)" @onclick="GoBack" title="Back">◀ Back</button>
+        <button class="fe-simple-btn" disabled="@(forward.Count == 0)" @onclick="GoForward" title="Forward">Forward ▶</button>
+        <button class="fe-simple-btn" disabled="@(document?.HomePath == null)" @onclick="GoHome" title="Home page">Home</button>
+        <span class="hv-caption">@(document == null ? "No help file open" : document.Title)</span>
+    </div>
+
+    @if (message != null) {
+        <div class="hv-message">
+            <span>@message</span>
+            <button class="fe-simple-btn" @onclick="() => message = null">Dismiss</button>
+        </div>
+    }
+
+    <div class="hv-body">
+        <div class="hv-side">
+            <div class="hv-tabs">
+                <button class="hv-tab @(pane == SidePane.Contents ? "hv-tab-active" : "")" @onclick="() => pane = SidePane.Contents">Contents</button>
+                <button class="hv-tab @(pane == SidePane.Index ? "hv-tab-active" : "")" @onclick="() => pane = SidePane.Index">Index</button>
+            </div>
+            @if (document == null) {
+                <div class="hv-hint">Open a Compiled HTML Help (.chm) or WinHelp (.hlp) file to browse it here. Files are read in the browser and never uploaded.</div>
+            } else if (pane == SidePane.Contents) {
+                <div class="hv-tree">
+                    @if (document.Contents.Count == 0) {
+                        <div class="hv-hint">This file has no table of contents.</div>
+                    }
+                    @foreach (HelpContentsNode node in document.Contents) {
+                        <HelpContentsTreeNode Node="node" SelectedPath="@currentPagePath" OnSelect="NavigateTo" />
+                    }
+                </div>
+            } else {
+                <input class="fe-text-input hv-filter" placeholder="Type the keyword to find" @bind="indexFilter" @bind:event="oninput" />
+                <div class="hv-index">
+                    @foreach ((HelpIndexEntry entry, int depth) in FilteredIndex()) {
+                        <div class="hv-row @(ReferenceEquals(entry, selectedKeyword) ? "hv-selected" : "")" style="padding-left: @(4 + depth * 14)px" @onclick="() => SelectKeyword(entry)">@entry.Keyword</div>
+                    }
+                </div>
+                @if (selectedKeyword != null && selectedKeyword.Targets.Count > 1) {
+                    <div class="hv-topics">
+                        <div class="hv-topics-title">Topics found for "@selectedKeyword.Keyword":</div>
+                        @foreach (KeyValuePair<string, string> target in selectedKeyword.Targets) {
+                            <div class="hv-row" @onclick="() => NavigateTo(target.Value)">@target.Key</div>
+                        }
+                    </div>
+                }
+            }
+        </div>
+
+        <div class="hv-content">
+            @if (shownPage != null) {
+                <iframe @ref="frame" class="hv-frame" sandbox="allow-same-origin" srcdoc="@shownPage.Html" data-fragment="@(fragment ?? string.Empty)" title="@shownPage.Title"></iframe>
+            } else {
+                <div class="hv-empty">@(document == null ? "No help file is open." : "Select a topic.")</div>
+            }
+        </div>
+    </div>
+</div>

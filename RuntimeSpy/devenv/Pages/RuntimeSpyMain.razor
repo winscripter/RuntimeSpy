@@ -4,6 +4,7 @@
 @using RuntimeSpy.Contracts.Application.Menus
 @using RuntimeSpy.Contracts.Application.ToolBars
 @using RuntimeSpy.Extensions.Decompilers.Disassembly
+@using RuntimeSpy.Extensions.HelpViewer
 @using RuntimeSpy.Extensions.RubberDuck
 @using RuntimeSpy.UI.Razor
 @using RuntimeSpy.UI.Razor.Iron
@@ -30,6 +31,8 @@
             rdx.Execute(services);
             DisassemblerExtension dx = new();
             dx.Execute(services);
+            HelpViewerExtension hvx = new();
+            hvx.Execute(services);
 
             BlazorInitializer.Initialize(services);
 

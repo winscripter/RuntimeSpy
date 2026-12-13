@@ -1,0 +1,11 @@
+<div class="hv-row @(IsSelected ? "hv-selected" : "")" style="padding-left: @(4 + Depth * 14)px" title="@Node.Title">
+    <span class="hv-twist" @onclick="Toggle">@(Node.Children.Count == 0 ? "" : expanded ? "▾" : "▸")</span>
+    <span class="hv-label" @onclick="SelectAsync">
+        <span class="hv-icon">@(Node.Children.Count == 0 ? "📄" : expanded ? "📖" : "📕")</span>@Node.Title
+    </span>
+</div>
+@if (expanded) {
+    @foreach (HelpContentsNode child in Node.Children) {
+        <HelpContentsTreeNode Node="child" Depth="Depth + 1" SelectedPath="@SelectedPath" OnSelect="OnSelect" />
+    }
+}

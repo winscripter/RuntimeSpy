@@ -214,11 +214,18 @@ function hookWell() {
     };
 }
 
+// A document dragged out of the well becomes a dock definition marked doc (see
+// FeCreateDock in iron.js): it may float, sit in a side panel or be back in the well.
+function undockedDocument(id) {
+    const d = app().dock.defs[id];
+    return d && d.doc ? d : null;
+}
+
 export async function openDocument(id, title, hostId, handle) {
     hookWell();
     const tabs = app().well.tabs;
     if (documentMounts.has(id)) {
-        tabs.FeSelectTab(id);
+        selectDocument(id);
         return;
     }
     if (tabs.tabs[id]) {
@@ -231,7 +238,14 @@ export async function openDocument(id, title, hostId, handle) {
     await m.ready;
 }
 
-export function selectDocument(id) { app().well.tabs.FeSelectTab(id); }
+export function selectDocument(id) {
+    if (undockedDocument(id)) {
+        // Focuses the floating window, or selects the tab in whichever panel holds it.
+        app().dock.FeShowToolWindow(id);
+    } else {
+        app().well.tabs.FeSelectTab(id);
+    }
+}
 
 export function closeDocument(id) {
     const tabs = app().well.tabs;
@@ -239,7 +253,12 @@ export function closeDocument(id) {
         tabs.FeCloseTab(id);
         return;
     }
-    // Not in the strip: either unknown, or dragged out into a floating window.
+    if (undockedDocument(id)) {
+        // Floating or docked at a side; this ends in the well's onClose, which unmounts it.
+        app().dock.FeHideToolWindow(id);
+        return;
+    }
+    // Not anywhere: forget it.
     const d = documentMounts.get(id);
     if (d) {
         documentMounts.delete(id);
@@ -251,7 +270,16 @@ export function closeDocument(id) {
 export function closeAllDocuments() { app().well.FeCloseAll(); }
 
 export function setDocumentTitle(id, title) {
-    const t = app().well.tabs.tabs[id];
+    const d = undockedDocument(id);
+    if (d) {
+        d.title = title;
+        if (d.win) {
+            d.win.FeSetTitle(title);
+        }
+    }
+    // The tab may be in the well or, for a dragged-out document, in a side panel.
+    const place = Fepwhere(app().dock, id);
+    const t = place ? place.tabs.tabs[id] : null;
     if (!t) {
         return;
     }

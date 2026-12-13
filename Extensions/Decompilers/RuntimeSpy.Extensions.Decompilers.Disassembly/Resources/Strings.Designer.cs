@@ -61,9 +61,7 @@ namespace RuntimeSpy.Extensions.Decompilers.Disassembly.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to This assembler does not support ARM output. Only LLVM and GNU Assembler can be used as ARM formatters.
-        ///
-        ///Using LLVM as ARM formatter..
+        ///   Looks up a localized string similar to This assembler does not support ARM output. Only LLVM and GNU Assembler can be used as ARM formatters.  Using LLVM as ARM formatter..
         /// </summary>
         internal static string ERR_ArmAssemblerIncompatibleFormatter {
             get {
@@ -81,9 +79,7 @@ namespace RuntimeSpy.Extensions.Decompilers.Disassembly.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to This assembler does not support x86 output. Only GNU Assembler, Intel, Microsoft Assembler and NASM can be used as x86 formatters.
-        ///
-        ///Using GNU Assembler as x86 formatter..
+        ///   Looks up a localized string similar to This assembler does not support x86 output. Only GNU Assembler, Intel, Microsoft Assembler and NASM can be used as x86 formatters.  Using GNU Assembler as x86 formatter..
         /// </summary>
         internal static string ERR_X86AssemblerIncompatibleFormatter {
             get {

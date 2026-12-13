@@ -860,21 +860,43 @@ function FeCreateDock(center, docTabs) {
         f.tabs.FeAddTab(id, d.title, d.content);
         f.FeUpdate();
     };
-    dock.FeHideToolWindow = function (id) {
-        var d = dock.defs[id];
-        if (!d) {
-            return;
-        }
+    // Takes a window out of wherever it is (floating, a panel, or the document well) without closing it.
+    function Fepdetach(d) {
         if (d.win) {
             var w = d.win;
             d.win = null;
             w.FeClose();
             return;
         }
-        var p = Fepremove(dock, id);
+        var p = Fepremove(dock, d.id);
         if (p && p.FeHideFly) {
             p.FeHideFly();
         }
+    }
+    // A document dragged out of the well docks like a tool window, but closing it closes the
+    // document: the well's onClose runs as if its tab had been closed.
+    function Fepclosedoc(d) {
+        delete dock.defs[d.id];
+        if (dock.docTabs) {
+            dock.docTabs.FeNotifyClose({ id: d.id, title: d.title, content: d.content });
+        }
+    }
+    dock.FeHideToolWindow = function (id) {
+        var d = dock.defs[id];
+        if (!d) {
+            return;
+        }
+        Fepdetach(d);
+        if (d.doc) {
+            Fepclosedoc(d);
+        }
+    };
+    dock.FeCloseDocuments = function () {
+        Object.keys(dock.defs).forEach(function (id) {
+            if (dock.defs[id] && dock.defs[id].doc) {
+                dock.FeHideToolWindow(id);
+            }
+        });
     };
     dock.FeToggleToolWindow = function (id) {
         if (dock.FeIsVisible(id)) {
@@ -917,7 +939,7 @@ function FeCreateDock(center, docTabs) {
         if (!d) {
             return;
         }
-        dock.FeHideToolWindow(id);
+        Fepdetach(d);
         d.side = zone;
         d.pinned = true;
         dock.FeShowToolWindow(id);
@@ -945,8 +967,8 @@ function FeCreateDock(center, docTabs) {
             tool: true,
             minimizable: false,
             maximizable: false,
-            width: pr ? Math.min(Math.max(pr.width, 260), 520) : 300,
-            height: pr ? Math.min(Math.max(pr.height, 200), 420) : 320,
+            width: pr ? Math.min(Math.max(pr.width, 260), 520) : d.doc ? 520 : 300,
+            height: pr ? Math.min(Math.max(pr.height, 200), 420) : d.doc ? 340 : 320,
             x: ev ? ev.clientX - hr.left - 100 : pr ? pr.left - hr.left + 30 : 60,
             y: ev ? ev.clientY - hr.top - 14 : pr ? pr.top - hr.top + 30 : 60,
             buttons: [{
@@ -968,7 +990,12 @@ function FeCreateDock(center, docTabs) {
                 }
             },
             onClose: function () {
+                // d.win is still set only when the user closed the window; docking clears it first.
+                var byUser = d.win !== null;
                 d.win = null;
+                if (byUser && d.doc) {
+                    Fepclosedoc(d);
+                }
             }
         });
         if (ev) {
@@ -978,42 +1005,23 @@ function FeCreateDock(center, docTabs) {
     };
     if (docTabs) {
         docTabs.options.onDragOut = function (t, ev) {
-            if (dock.defs[t.id]) {
-                dock.FeFloatToolWindow(t.id, ev);
-                return;
+            if (!dock.defs[t.id]) {
+                // A document tab: from now on it docks like a tool window, back into the
+                // well ("tab") or onto any side, and closing it closes the document.
+                dock.defs[t.id] = { id: t.id, title: t.title, content: t.content, side: "tab", pinned: true, win: null, doc: true };
             }
-            var hr = (FepShellEl || document.body).getBoundingClientRect();
-            var back = false;
-            docTabs.FeCloseTab(t.id, true);
-            t.content.classList.remove("fe-tabpage", "on");
-            var win = FeCreateWindow({
-                title: t.title,
-                content: t.content,
-                tool: true,
-                minimizable: false,
-                maximizable: false,
-                width: 520,
-                height: 340,
-                x: ev.clientX - hr.left - 120,
-                y: ev.clientY - hr.top - 14,
-                onMove: function (e) {
-                    dock.FeShowDrop(dock.FeHitTest(e.clientX, e.clientY) === "tab" ? "tab" : null);
-                },
-                onDrop: function (e) {
-                    dock.FeHideDrop();
-                    if (dock.FeHitTest(e.clientX, e.clientY) === "tab") {
-                        back = true;
-                        win.FeClose();
-                        docTabs.FeAddTab(t.id, t.title, t.content);
-                    }
-                },
-                onClose: function () {
-                    if (!back) {
-                        docTabs.FeNotifyClose(t);
-                    }
-                }
-            });
-            win.FeStartDrag(ev);
+            dock.FeFloatToolWindow(t.id, ev);
+        };
+        // A document closed with its tab's X after being docked back into the well is gone for good.
+        var closeDocTab = docTabs.options.onClose;
+        docTabs.options.onClose = function (t) {
+            var d = dock.defs[t.id];
+            if (d && d.doc) {
+                delete dock.defs[t.id];
+            }
+            if (closeDocTab) {
+                closeDocTab(t);
+            }
         };
     }
     return dock;
@@ -1191,6 +1199,12 @@ function FeMain() {
     var out = Fepel("pre", "fe-out");
     var dock = FeCreateDock(well.el, well.tabs);
     FeGlobalApp = { shell: shell, status: status, well: well, dock: dock };
+    // "Close All Documents" also closes documents that were dragged out of the well.
+    var closeWellTabs = well.FeCloseAll;
+    well.FeCloseAll = function () {
+        closeWellTabs();
+        dock.FeCloseDocuments();
+    };
 
     function log(s) {
         out.textContent += s + "\n";

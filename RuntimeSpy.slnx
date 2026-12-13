@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/Debugger/">
+    <Project Path="Debugger/RuntimeSpy.Debugger.Base.Razor/RuntimeSpy.Debugger.Base.Razor.csproj" Id="ba3c3bf3-1b17-4da7-9fd8-cd6b66c7e795" />
+    <Project Path="Debugger/RuntimeSpy.Debugger.Base/RuntimeSpy.Debugger.Base.csproj" Id="1a886774-3893-4465-bdbc-f4a6374d03d9" />
+  </Folder>
   <Folder Name="/Extensions/" />
   <Folder Name="/Extensions/Decompilers/">
     <Project Path="Extensions/Decompilers/RuntimeSpy.Extensions.Decompilers.Disassembly/Disassembly.csproj" Id="76f0d150-a5ba-4512-8606-397c174457ef" />

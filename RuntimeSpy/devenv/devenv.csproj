@@ -14,6 +14,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\Debugger\RuntimeSpy.Debugger.Base.Razor\RuntimeSpy.Debugger.Base.Razor.csproj" />
+    <ProjectReference Include="..\..\Debugger\RuntimeSpy.Debugger.Base\RuntimeSpy.Debugger.Base.csproj" />
     <ProjectReference Include="..\..\Extensions\Decompilers\RuntimeSpy.Extensions.Decompilers.Disassembly\Disassembly.csproj" />
     <ProjectReference Include="..\..\Extensions\RubberDuck\RuntimeSpy.Extensions.RubberDuck\RuntimeSpy.Extensions.RubberDuck.csproj" />
     <ProjectReference Include="..\..\Impl\RuntimeSpy.VirtualMachine\RuntimeSpy.VirtualMachine.csproj" />

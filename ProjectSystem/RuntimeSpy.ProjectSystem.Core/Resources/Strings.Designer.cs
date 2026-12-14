@@ -331,12 +331,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Specifies the company, team, organization, or enterprise that developed this assembly.
-        ///
-        ///For example, if this assembly was developed by Contoso (a fictional example company), set the Company field to Contoso. You may also include the company&apos;s legal designation, such as:
-        ///  - Contoso Inc.
-        ///  - Contoso LLC
-        ///  - Contoso Corporation.
+        ///   Looks up a localized string similar to Specifies the company, team, organization, or enterprise that developed this assembly.  For example, if this assembly was developed by Contoso (a fictional example company), set the Company field to Contoso. You may also include the company&apos;s legal designation, such as:   - Contoso Inc.   - Contoso LLC   - Contoso Corporation.
         /// </summary>
         internal static string ProjectProperties_Description_Company {
             get {
@@ -345,9 +340,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Specifies the copyright notice associated with the product that this assembly belongs to.
-        ///
-        ///For example, Copyright © 2026 Contoso Inc. All rights reserved..
+        ///   Looks up a localized string similar to Specifies the copyright notice associated with the product that this assembly belongs to.  For example, Copyright © 2026 Contoso Inc. All rights reserved..
         /// </summary>
         internal static string ProjectProperties_Description_Copyright {
             get {
@@ -356,9 +349,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Specifies the description of this assembly. Typically, this would contain information about what logic does the assembly perform. For example, a class library assembly whose purpose is to load image files might have a description of the following example:
-        ///
-        ///  &quot;This library contains logic to parse &amp; load image files.&quot;.
+        ///   Looks up a localized string similar to Specifies the description of this assembly. Typically, this would contain information about what logic does the assembly perform. For example, a class library assembly whose purpose is to load image files might have a description of the following example:    &quot;This library contains logic to parse &amp; load image files.&quot;.
         /// </summary>
         internal static string ProjectProperties_Description_Description {
             get {
@@ -367,10 +358,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Specifies the kind of the assembly when the project is built.
-        ///
-        ///  - Console application - the assembly is executable (*.exe) and shows a console window on launch. Console features, such as Console.WriteLine, are visible in the console window. UI operating system APIs are available and may display a window while the console window is still active and displayed.
-        ///  - Windows application - the assembly is executable (*.exe) and hides the console window. UI operating system APIs are available, and Windows appl [rest of string was truncated]&quot;;.
+        ///   Looks up a localized string similar to Specifies the kind of the assembly when the project is built.    - Console application - the assembly is executable (*.exe) and shows a console window on launch. Console features, such as Console.WriteLine, are visible in the console window. UI operating system APIs are available and may display a window while the console window is still active and displayed.   - Windows application - the assembly is executable (*.exe) and hides the console window. UI operating system APIs are available, and Windows applica [rest of string was truncated].
         /// </summary>
         internal static string ProjectProperties_Description_OutputType {
             get {
@@ -388,9 +376,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Specifies the root namespace for this project. This applies to languages that support namespaces. When a code file is created in the top-level folder of this project, its namespace will be assigned to the root namespace. When a file is created in descendant folders, its namespace will be assigned relative to the root namespace.
-        ///
-        ///By default, a root namespace is set equal to the name of the assembly..
+        ///   Looks up a localized string similar to Specifies the root namespace for this project. This applies to languages that support namespaces. When a code file is created in the top-level folder of this project, its namespace will be assigned to the root namespace. When a file is created in descendant folders, its namespace will be assigned relative to the root namespace.  By default, a root namespace is set equal to the name of the assembly..
         /// </summary>
         internal static string ProjectProperties_Description_RootNamespace {
             get {
@@ -417,9 +403,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Specifies the trademark notice associated with the product that this assembly belongs to.
-        ///
-        ///For example, &quot;Contoso is a registered trademark of Contoso Inc&quot;..
+        ///   Looks up a localized string similar to Specifies the trademark notice associated with the product that this assembly belongs to.  For example, &quot;Contoso is a registered trademark of Contoso Inc&quot;..
         /// </summary>
         internal static string ProjectProperties_Description_Trademark {
             get {

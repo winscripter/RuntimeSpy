@@ -95,7 +95,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
             }
             set {
                 value = Requires.NotNull(value, nameof(value)).Trim();
-                Assumes.True(value.Length <= 256, "The assembly name is too long");
+                Assumes.True(value.Length <= 256, "The Win32ResourceFile is too long");
                 if (win32ResourceFile != value) {
                     RaisePropertyChanging(nameof(Win32ResourceFile));
                     win32ResourceFile = value;
@@ -125,7 +125,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
             }
             set {
                 value = Requires.NotNull(value, nameof(value)).Trim();
-                Assumes.True(value.Length <= 256, "The assembly name is too long");
+                Assumes.True(value.Length <= 256, "The App icon is too long");
                 if (applicationIcon != value) {
                     RaisePropertyChanging(nameof(ApplicationIcon));
                     applicationIcon = value;

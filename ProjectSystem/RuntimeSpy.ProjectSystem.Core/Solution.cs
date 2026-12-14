@@ -190,7 +190,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
             return 0;
         }
 
-        int IVsSolution2.UnadviseSolutionEvents(uint dwCookie) => throw new NotImplementedException();
+        int IVsSolution2.UnadviseSolutionEvents(uint dwCookie) => ((IVsSolution)this).UnadviseSolutionEvents(dwCookie);
 
         int IVsSolution.UnadviseSolutionEvents(uint dwCookie) {
             if (dwCookie < 0 || dwCookie >= solutionEvents.Count)

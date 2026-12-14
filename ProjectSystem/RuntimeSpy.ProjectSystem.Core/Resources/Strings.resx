@@ -150,6 +150,9 @@
   <data name="OutputTypes_WinExe" xml:space="preserve">
     <value>Windows application</value>
   </data>
+  <data name="ProjectProperties_Category_AppIcon" xml:space="preserve">
+    <value>App icon</value>
+  </data>
   <data name="ProjectProperties_Category_AsmName" xml:space="preserve">
     <value>Assembly name</value>
   </data>
@@ -238,5 +241,26 @@ For example, "Contoso is a registered trademark of Contoso Inc".</value>
   </data>
   <data name="SolutionExplorer_Properties" xml:space="preserve">
     <value>Properties</value>
+  </data>
+  <data name="ProjectProperties_Description_AppIcon" xml:space="preserve">
+    <value>A path to an *.ico file which represents a custom icon for the program.  The icon can generally apply to both executable (*.exe) and library (*.dll) assemblies, but the icon is generally more visible on executable assemblies.  By default, applications lack an icon and instead the system assigns a default icon for such applications.</value>
+  </data>
+  <data name="ProjectProperties_Category_Win32ResourceFile" xml:space="preserve">
+    <value>Win32 Resource File</value>
+  </data>
+  <data name="ProjectProperties_Description_Win32ResourceFile" xml:space="preserve">
+    <value>A custom path to a resource file (*.res).  Resources from this file are copied to the resulting assembly.</value>
+  </data>
+  <data name="ProjectProperties_Category_AssemblyVersion" xml:space="preserve">
+    <value>Assembly version</value>
+  </data>
+  <data name="ProjectProperties_Description_AssemblyVersion" xml:space="preserve">
+    <value>Specifies a custom version for the assembly.  This is often the version of the software that this assembly was compiled for.  See also "Assembly file version".</value>
+  </data>
+  <data name="ProjectProperties_Category_AssemblyFileVersion" xml:space="preserve">
+    <value>Assembly file version</value>
+  </data>
+  <data name="ProjectProperties_Description_AssemblyFileVersion" xml:space="preserve">
+    <value>Specifies the version displayed on the assembly itself (the *.exe or *.dll file).  For example, in Microsoft(R) Windows, when hovering over such an assembly, File Explorer provides its version in the tool-tip which is the assembly file version.  Typically, it is equal to the Assembly version.</value>
   </data>
 </root>

@@ -160,11 +160,38 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to App icon.
+        /// </summary>
+        internal static string ProjectProperties_Category_AppIcon {
+            get {
+                return ResourceManager.GetString("ProjectProperties_Category_AppIcon", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Assembly name.
         /// </summary>
         internal static string ProjectProperties_Category_AsmName {
             get {
                 return ResourceManager.GetString("ProjectProperties_Category_AsmName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Assembly file version.
+        /// </summary>
+        internal static string ProjectProperties_Category_AssemblyFileVersion {
+            get {
+                return ResourceManager.GetString("ProjectProperties_Category_AssemblyFileVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Assembly version.
+        /// </summary>
+        internal static string ProjectProperties_Category_AssemblyVersion {
+            get {
+                return ResourceManager.GetString("ProjectProperties_Category_AssemblyVersion", resourceCulture);
             }
         }
         
@@ -259,11 +286,47 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Win32 Resource File.
+        /// </summary>
+        internal static string ProjectProperties_Category_Win32ResourceFile {
+            get {
+                return ResourceManager.GetString("ProjectProperties_Category_Win32ResourceFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A path to an *.ico file which represents a custom icon for the program.  The icon can generally apply to both executable (*.exe) and library (*.dll) assemblies, but the icon is generally more visible on executable assemblies.  By default, applications lack an icon and instead the system assigns a default icon for such applications..
+        /// </summary>
+        internal static string ProjectProperties_Description_AppIcon {
+            get {
+                return ResourceManager.GetString("ProjectProperties_Description_AppIcon", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Specifies the name of the assembly when building the project. This assembly name provides the name of the *.dll or the *.exe file during project build..
         /// </summary>
         internal static string ProjectProperties_Description_AsmName {
             get {
                 return ResourceManager.GetString("ProjectProperties_Description_AsmName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Specifies the version displayed on the assembly itself (the *.exe or *.dll file).  For example, in Microsoft(R) Windows, when hovering over such an assembly, File Explorer provides its version in the tool-tip which is the assembly file version.  Typically, it is equal to the Assembly version..
+        /// </summary>
+        internal static string ProjectProperties_Description_AssemblyFileVersion {
+            get {
+                return ResourceManager.GetString("ProjectProperties_Description_AssemblyFileVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Specifies a custom version for the assembly.  This is often the version of the software that this assembly was compiled for.  See also &quot;Assembly file version&quot;..
+        /// </summary>
+        internal static string ProjectProperties_Description_AssemblyVersion {
+            get {
+                return ResourceManager.GetString("ProjectProperties_Description_AssemblyVersion", resourceCulture);
             }
         }
         
@@ -361,6 +424,15 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         internal static string ProjectProperties_Description_Trademark {
             get {
                 return ResourceManager.GetString("ProjectProperties_Description_Trademark", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A custom path to a resource file (*.res).  Resources from this file are copied to the resulting assembly..
+        /// </summary>
+        internal static string ProjectProperties_Description_Win32ResourceFile {
+            get {
+                return ResourceManager.GetString("ProjectProperties_Description_Win32ResourceFile", resourceCulture);
             }
         }
         

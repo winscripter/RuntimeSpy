@@ -36,10 +36,8 @@ namespace RuntimeSpy.ProjectSystem.Core {
         EnvDTE.Properties {
         const prjOutputType DefaultOutputType = prjOutputType.prjOutputTypeLibrary;
 
-        readonly object source;
         string assemblyName = string.Empty;
         string rootNamespace = string.Empty;
-        readonly string id = Guid.NewGuid().ToString();
         string pathToSnk = string.Empty;
         prjOutputType outputType = DefaultOutputType;
         string title = string.Empty;
@@ -48,16 +46,21 @@ namespace RuntimeSpy.ProjectSystem.Core {
         string product = string.Empty;
         string copyright = string.Empty;
         string trademark = string.Empty;
+        prjAssemblyType assemblyType = default;
+        string win32ResourceFile = string.Empty;
+        string assemblyVersion = "0.0.0.0";
+        string assemblyFileVersion = "0.0.0.0";
+        string applicationIcon = string.Empty;
 
         /// <summary>
-        /// ID of the properties. It's random.
+        /// Microsoft Internal Use only.  Public implementations of the Visual Studio project properties interfaces do not need to implement this property.
         /// </summary>
-        public string __id => id;
+        public string __id => throw new InvalidOperationException("__id: This member is used internally by Visual Studio, but public implementations do not need to interact with or implement it, because it's undocumented.");
 
         /// <summary>
-        /// Owner project implementation. Passed in the constructor.
+        /// Microsoft Internal Use only.  Public implementations of the Visual Studio project properties interfaces do not need to implement this property.
         /// </summary>
-        public object __project => source;
+        public object __project => throw new InvalidOperationException("__project: This member is used internally by Visual Studio, but public implementations do not need to interact with or implement it, because it's undocumented.");
 
         public string StartupObject { get => throw new System.NotImplementedException(); set => throw new System.NotImplementedException(); }
 
@@ -70,6 +73,66 @@ namespace RuntimeSpy.ProjectSystem.Core {
         //  ---------------------------------------
         //
         //
+
+        [Category("Build")]
+        [DisplayName("Win32 Resource File")]
+        [Display(
+            Name = nameof(Strings.ProjectProperties_Category_Win32ResourceFile),
+            Description = nameof(Strings.ProjectProperties_Description_Win32ResourceFile),
+            ResourceType = typeof(Strings))]
+        [Description("Specifies a custom file containing resources for the assembly.")]
+        [DefaultValue(DefaultOutputType)]
+        [Browsable(true)]
+        [DesignOnly(false)]
+        [Localizable(true)]
+        [MergableProperty(true)]      // Can merge with Build
+        [RefreshProperties(RefreshProperties.Repaint)]
+        [SettingsBindable(true)]
+        [Bindable(true)]
+        public string Win32ResourceFile {
+            get {
+                return win32ResourceFile;
+            }
+            set {
+                value = Requires.NotNull(value, nameof(value)).Trim();
+                Assumes.True(value.Length <= 256, "The assembly name is too long");
+                if (win32ResourceFile != value) {
+                    RaisePropertyChanging(nameof(Win32ResourceFile));
+                    win32ResourceFile = value;
+                    RaisePropertyChanged(nameof(Win32ResourceFile));
+                }
+            }
+        }
+
+        [Category("Build")]
+        [DisplayName("App icon")]
+        [Display(
+            Name = nameof(Strings.ProjectProperties_Category_AppIcon),
+            Description = nameof(Strings.ProjectProperties_Description_AppIcon),
+            ResourceType = typeof(Strings))]
+        [Description("Specifies a path to an ico file for a custom program icon.")]
+        [DefaultValue(DefaultOutputType)]
+        [Browsable(true)]
+        [DesignOnly(false)]
+        [Localizable(true)]
+        [MergableProperty(true)]      // Can merge with Build
+        [RefreshProperties(RefreshProperties.Repaint)]
+        [SettingsBindable(true)]
+        [Bindable(true)]
+        public string ApplicationIcon {
+            get {
+                return applicationIcon;
+            }
+            set {
+                value = Requires.NotNull(value, nameof(value)).Trim();
+                Assumes.True(value.Length <= 256, "The assembly name is too long");
+                if (applicationIcon != value) {
+                    RaisePropertyChanging(nameof(ApplicationIcon));
+                    applicationIcon = value;
+                    RaisePropertyChanged(nameof(ApplicationIcon));
+                }
+            }
+        }
 
         [Category("Build")]
         [DisplayName("Output type")]
@@ -350,13 +413,87 @@ namespace RuntimeSpy.ProjectSystem.Core {
             }
         }
 
-        public prjAssemblyType AssemblyType { get => throw new System.NotImplementedException(); set => throw new System.NotImplementedException(); }
+        /// <summary>
+        /// The meaning of this enumeration is not well documented.  As such, it will not appear in the
+        /// project properties UI and will not have its ComponentModel attributes.  It was introduced
+        /// in Visual Studio 2005.
+        /// </summary>
+        public prjAssemblyType AssemblyType {
+            get {
+                return assemblyType;
+            }
+            set {
+                if (assemblyType != value) {
+                    RaisePropertyChanging(nameof(AssemblyType));
+                    assemblyType = value;
+                    RaisePropertyChanged(nameof(AssemblyType));
+                }
+            }
+        }
+
+        [Category("Assembly information")]
+        [DisplayName("Assembly version")]
+        [Display(
+           Name = nameof(Strings.ProjectProperties_Category_AssemblyVersion),
+           Description = nameof(Strings.ProjectProperties_Description_AssemblyVersion),
+           ResourceType = typeof(Strings))]
+        [Description("Specifies the version of the assembly.")]
+        [DefaultValue("")]
+        [Browsable(true)]
+        [DesignOnly(false)]
+        [Localizable(true)]
+        [MergableProperty(true)]      // Can merge with Strong Name
+        [RefreshProperties(RefreshProperties.Repaint)]
+        [SettingsBindable(true)]
+        [Bindable(true)]
+        public string AssemblyVersion {
+            get {
+                return assemblyVersion;
+            }
+            set {
+                value = Requires.NotNull(value, nameof(value)).Trim();
+                Assumes.True(value.Length <= 256, "The assembly version is too long");
+                if (assemblyVersion != value) {
+                    RaisePropertyChanging(nameof(AssemblyVersion));
+                    assemblyVersion = value;
+                    RaisePropertyChanged(nameof(AssemblyVersion));
+                }
+            }
+        }
+
+        [Category("Assembly information")]
+        [DisplayName("Assembly file version")]
+        [Display(
+           Name = nameof(Strings.ProjectProperties_Category_AssemblyFileVersion),
+           Description = nameof(Strings.ProjectProperties_Description_AssemblyFileVersion),
+           ResourceType = typeof(Strings))]
+        [Description("Specifies the version of the assembly file (e.g. a *.dll or *.exe file).")]
+        [DefaultValue("")]
+        [Browsable(true)]
+        [DesignOnly(false)]
+        [Localizable(true)]
+        [MergableProperty(true)]      // Can merge with Strong Name
+        [RefreshProperties(RefreshProperties.Repaint)]
+        [SettingsBindable(true)]
+        [Bindable(true)]
+        public string AssemblyFileVersion {
+            get {
+                return assemblyFileVersion;
+            }
+            set {
+                value = Requires.NotNull(value, nameof(value)).Trim();
+                Assumes.True(value.Length <= 256, "The assembly file version is too long");
+                if (assemblyFileVersion != value) {
+                    RaisePropertyChanging(nameof(AssemblyFileVersion));
+                    assemblyFileVersion = value;
+                    RaisePropertyChanged(nameof(AssemblyFileVersion));
+                }
+            }
+        }
+
         public bool TypeComplianceDiagnostics { get => throw new System.NotImplementedException(); set => throw new System.NotImplementedException(); }
-        public string Win32ResourceFile { get => throw new System.NotImplementedException(); set => throw new System.NotImplementedException(); }
         public string AssemblyKeyProviderName { get => throw new System.NotImplementedException(); set => throw new System.NotImplementedException(); }
         public uint AssemblyOriginatorKeyFileType { get => throw new System.NotImplementedException(); set => throw new System.NotImplementedException(); }
-        public string AssemblyVersion { get => throw new System.NotImplementedException(); set => throw new System.NotImplementedException(); }
-        public string AssemblyFileVersion { get => throw new System.NotImplementedException(); set => throw new System.NotImplementedException(); }
         public bool GenerateManifests { get => throw new System.NotImplementedException(); set => throw new System.NotImplementedException(); }
         public bool EnableSecurityDebugging { get => throw new System.NotImplementedException(); set => throw new System.NotImplementedException(); }
         public string DebugSecurityZoneURL { get => throw new System.NotImplementedException(); set => throw new System.NotImplementedException(); }
@@ -400,6 +537,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
                 }
             }
         }
+
         public string AssemblyKeyContainerName { get => throw new System.NotImplementedException(); set => throw new System.NotImplementedException(); }
         public prjOriginatorKeyMode AssemblyOriginatorKeyMode { get => throw new System.NotImplementedException(); set => throw new System.NotImplementedException(); }
         public bool DelaySign { get => throw new System.NotImplementedException(); set => throw new System.NotImplementedException(); }
@@ -441,7 +579,6 @@ namespace RuntimeSpy.ProjectSystem.Core {
 
         public override string ExtenderCATID => throw new System.NotImplementedException();
 
-        public string ApplicationIcon { get => throw new System.NotImplementedException(); set => throw new System.NotImplementedException(); }
         public prjOptionStrict OptionStrict { get => throw new System.NotImplementedException(); set => throw new System.NotImplementedException(); }
         public string ReferencePath { get => throw new System.NotImplementedException(); set => throw new System.NotImplementedException(); }
 

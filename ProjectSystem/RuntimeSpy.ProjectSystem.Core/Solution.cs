@@ -23,10 +23,11 @@ using EnvDTE90;
 using Microsoft.VisualStudio.Shell.Interop;
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.ComponentModel.Composition;
 
 namespace RuntimeSpy.ProjectSystem.Core {
-    class Solution :
+    public abstract class Solution :
         IVsSolution,
         IVsSolution2,
         IVsSolution3,
@@ -57,14 +58,18 @@ namespace RuntimeSpy.ProjectSystem.Core {
             public override void ShowAllFiles() => throw new NotImplementedException();
         }
 
+        readonly List<IVsSolutionEvents?> solutionEvents = new();
+
+        protected virtual void OnSolutionEventsAdded(IVsSolutionEvents newSolutionEvents) {
+        }
+
         public int GetProjectEnum(uint grfEnumFlags, ref Guid rguidEnumOnlyThisType, out IEnumHierarchies ppenum) => throw new NotImplementedException();
         public int CreateProject(ref Guid rguidProjectType, string lpszMoniker, string lpszLocation, string lpszName, uint grfCreateFlags, ref Guid iidProject, out nint ppProject) => throw new NotImplementedException();
         public int GenerateUniqueProjectName(string lpszRoot, out string pbstrProjectName) => throw new NotImplementedException();
         public int GetProjectOfGuid(ref Guid rguidProjectID, out IVsHierarchy ppHierarchy) => throw new NotImplementedException();
         public int GetGuidOfProject(IVsHierarchy pHierarchy, out Guid pguidProjectID) => throw new NotImplementedException();
         public int GetSolutionInfo(out string pbstrSolutionDirectory, out string pbstrSolutionFile, out string pbstrUserOptsFile) => throw new NotImplementedException();
-        public int AdviseSolutionEvents(IVsSolutionEvents pSink, out uint pdwCookie) => throw new NotImplementedException();
-        public int UnadviseSolutionEvents(uint dwCookie) => throw new NotImplementedException();
+
         public int SaveSolutionElement(uint grfSaveOpts, IVsHierarchy pHier, uint docCookie) => throw new NotImplementedException();
         public int CloseSolutionElement(uint grfCloseOpts, IVsHierarchy pHier, uint docCookie) => throw new NotImplementedException();
         public int GetProjectOfProjref(string pszProjref, out IVsHierarchy ppHierarchy, out string pbstrUpdatedProjref, VSUPDATEPROJREFREASON[] puprUpdateReason) => throw new NotImplementedException();
@@ -170,5 +175,30 @@ namespace RuntimeSpy.ProjectSystem.Core {
         public DTE DTE { get; set; } = null!;
 
         public DTE Parent => DTE;
+
+        #region Solution Events
+
+        int IVsSolution2.AdviseSolutionEvents(IVsSolutionEvents pSink, out uint pdwCookie) {
+            return ((IVsSolution)this).AdviseSolutionEvents(pSink, out pdwCookie);
+        }
+
+        int IVsSolution.AdviseSolutionEvents(IVsSolutionEvents pSink, out uint pdwCookie) {
+            uint index = (uint)solutionEvents.Count;
+            pdwCookie = index;
+            solutionEvents.Add(pSink);
+            OnSolutionEventsAdded(pSink);
+            return 0;
+        }
+
+        int IVsSolution2.UnadviseSolutionEvents(uint dwCookie) => throw new NotImplementedException();
+
+        int IVsSolution.UnadviseSolutionEvents(uint dwCookie) {
+            if (dwCookie < 0 || dwCookie >= solutionEvents.Count)
+                return unchecked((int)0x80004005);
+            solutionEvents[(int)dwCookie] = null;
+            return 0;
+        }
+
+        #endregion
     }
 }

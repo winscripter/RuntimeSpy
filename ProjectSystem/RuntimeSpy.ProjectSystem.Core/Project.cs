@@ -18,6 +18,7 @@
 
 using EnvDTE;
 using Microsoft.VisualStudio.Shell.Interop;
+using RuntimeSpy.ProjectSystem.Core.Utils;
 using System;
 using System.ComponentModel;
 using System.ComponentModel.Composition;

@@ -18,7 +18,7 @@
 
 using System.Collections.Generic;
 
-namespace RuntimeSpy.ProjectSystem.Core {
+namespace RuntimeSpy.ProjectSystem.Core.Utils {
     /// <summary>
     /// Basically <see cref="HashSet{T}"/> if you could quickly get an nth element from it. It
     /// combines the access performance of <see cref="List{T}"/> with deduplication performance

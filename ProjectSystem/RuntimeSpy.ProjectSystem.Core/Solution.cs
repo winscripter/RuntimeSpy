@@ -21,25 +21,26 @@ using EnvDTE100;
 using EnvDTE80;
 using EnvDTE90;
 using Microsoft.VisualStudio.Shell.Interop;
+using RuntimeSpy.ProjectSystem.Core.Utils;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
+using Zio;
 
 namespace RuntimeSpy.ProjectSystem.Core {
-    public abstract class Solution :
-        IVsSolution,
-        IVsSolution2,
-        IVsSolution3,
-        IVsSolution4,
-        IVsSolution5,
-        IVsSolution6,
-        IVsSolution7,
-        IVsSolution8,
-        EnvDTE.Solution,
-        Solution2,  // Visual Studio 2005
-        Solution3,  // Visual Studio 2008
-        Solution4   /* Visual Studio 2010 */ {
+    public abstract class Solution : IVsSolution,
+                                     IVsSolution2,
+                                     IVsSolution3,
+                                     IVsSolution4,
+                                     IVsSolution5,
+                                     IVsSolution6,
+                                     IVsSolution7,
+                                     IVsSolution8,
+                                     EnvDTE.Solution,
+                                     Solution2,  // Visual Studio 2005
+                                     Solution3,  // Visual Studio 2008
+                                     Solution4   /* Visual Studio 2010 */ {
         class View : SolutionView {
             readonly SolutionExplorer explorer;
 
@@ -59,6 +60,15 @@ namespace RuntimeSpy.ProjectSystem.Core {
         }
 
         readonly List<IVsSolutionEvents?> solutionEvents = new();
+        readonly FileEntry slnFile;
+        readonly string solutionName;
+        readonly VSHierarchy vsHierarchy;
+
+        protected Solution(FileEntry fileEntry) {
+            slnFile = fileEntry;
+            solutionName = slnFile.NameWithoutExtension;
+            vsHierarchy = new(solutionName);
+        }
 
         protected virtual void OnSolutionEventsAdded(IVsSolutionEvents newSolutionEvents) {
         }
@@ -69,7 +79,6 @@ namespace RuntimeSpy.ProjectSystem.Core {
         public int GetProjectOfGuid(ref Guid rguidProjectID, out IVsHierarchy ppHierarchy) => throw new NotImplementedException();
         public int GetGuidOfProject(IVsHierarchy pHierarchy, out Guid pguidProjectID) => throw new NotImplementedException();
         public int GetSolutionInfo(out string pbstrSolutionDirectory, out string pbstrSolutionFile, out string pbstrUserOptsFile) => throw new NotImplementedException();
-
         public int SaveSolutionElement(uint grfSaveOpts, IVsHierarchy pHier, uint docCookie) => throw new NotImplementedException();
         public int CloseSolutionElement(uint grfCloseOpts, IVsHierarchy pHier, uint docCookie) => throw new NotImplementedException();
         public int GetProjectOfProjref(string pszProjref, out IVsHierarchy ppHierarchy, out string pbstrUpdatedProjref, VSUPDATEPROJREFREASON[] puprUpdateReason) => throw new NotImplementedException();
@@ -81,8 +90,6 @@ namespace RuntimeSpy.ProjectSystem.Core {
         public int GetItemInfoOfProjref(string pszProjref, int propid, out object pvar) => throw new NotImplementedException();
         public int GetProjectOfUniqueName(string pszUniqueName, out IVsHierarchy ppHierarchy) => throw new NotImplementedException();
         public int GetUniqueNameOfProject(IVsHierarchy pHierarchy, out string pbstrUniqueName) => throw new NotImplementedException();
-        public int GetProperty(int propid, out object pvar) => throw new NotImplementedException();
-        public int SetProperty(int propid, object var) => throw new NotImplementedException();
         public int OpenSolutionFile(uint grfOpenOpts, string pszFilename) => throw new NotImplementedException();
         public int QueryEditSolutionFile(out uint pdwEditResult) => throw new NotImplementedException();
         public int CreateSolution(string lpszLocation, string lpszName, uint grfCreateFlags) => throw new NotImplementedException();
@@ -106,8 +113,6 @@ namespace RuntimeSpy.ProjectSystem.Core {
         public int UpdateProjectFileLocationForUpgrade(string pszCurrentLocation, string pszUpgradedLocation) => throw new NotImplementedException();
         public void ResolveFaultedProjects(uint cHierarchies, IVsHierarchy[] rgHierarchies, IVsPropertyBag pProjectFaultResolutionContext, out uint pcResolved, out uint pcFailed) => throw new NotImplementedException();
         public Guid GetGuidOfProjectFile(string pszProjectFile) => throw new NotImplementedException();
-        public int WriteUserOptsFile() => throw new NotImplementedException();
-        public int IsBackgroundSolutionLoadEnabled(out bool pfIsEnabled) => throw new NotImplementedException();
         public int EnsureProjectsAreLoaded(uint cProjects, Guid[] guidProjects, uint grfFlags) => throw new NotImplementedException();
         public int EnsureProjectIsLoaded(ref Guid guidProject, uint grfFlags) => throw new NotImplementedException();
         public int EnsureSolutionIsLoaded(uint grfFlags) => throw new NotImplementedException();
@@ -119,8 +124,6 @@ namespace RuntimeSpy.ProjectSystem.Core {
         public int BrowseForExistingProject(string szDialogTitle, string szStartupLocation, Guid preferedProjectType, out string pbstrSelected) => throw new NotImplementedException();
         public void OpenFolder(string folderPath) => throw new NotImplementedException();
         public void CloseFolder(string folderPath) => throw new NotImplementedException();
-        public bool IsSolutionLoadDeferred() => throw new NotImplementedException();
-        public bool IsDeferredProjectLoadAllowed(string projectFullPath) => throw new NotImplementedException();
         public int AdviseSolutionEventsEx(ref Guid guidCallerId, object pSink, out uint pdwCookie) => throw new NotImplementedException();
         public int BatchProjectAction(uint action, uint dwFlags, uint dwNumProjects, Guid[] rgProjects, out IVsBatchProjectActionContext pContext) => throw new NotImplementedException();
         public int IsBatchProjectActionBlocking(uint action, uint dwFlags, uint dwNumProjects, Guid[] rgProjects, out int pfIsBlocking) => throw new NotImplementedException();
@@ -141,7 +144,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
 
         public int Count => throw new NotImplementedException();
 
-        public string FileName => throw new NotImplementedException();
+        public string FileName => slnFile.Name;
 
         public EnvDTE.Properties Properties => throw new NotImplementedException();
 
@@ -161,7 +164,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
 
         public bool IsOpen => throw new NotImplementedException();
 
-        public SolutionBuild SolutionBuild => throw new NotImplementedException();
+        public EnvDTE.SolutionBuild SolutionBuild => throw new NotImplementedException();
 
         public Projects Projects => throw new NotImplementedException();
 
@@ -175,6 +178,52 @@ namespace RuntimeSpy.ProjectSystem.Core {
         public DTE DTE { get; set; } = null!;
 
         public DTE Parent => DTE;
+
+        public int GetProperty(int propid, out object pvar) {
+            return vsHierarchy.GetProperty(VSItemID.Root, propid, out pvar);
+        }
+
+        public int SetProperty(int propid, object var) {
+            return vsHierarchy.SetProperty(VSItemID.Root, propid, var);
+        }
+
+        #region Not Supported and Abstract members
+
+        /// <summary>
+        /// Writes or updates the solution user options file (*.suo).
+        /// </summary>
+        /// <returns>The HRESULT.</returns>
+        public abstract int WriteUserOptsFile();
+
+        /// <summary>
+        /// Checks whether background solution load is enabled.
+        /// </summary>
+        /// <remarks>
+        /// This feature is not implemented.
+        /// </remarks>
+        /// <param name="pfIsEnabled">Whether it's enabled.</param>
+        /// <returns>E_NOTIMPL</returns>
+        public virtual int IsBackgroundSolutionLoadEnabled(out bool pfIsEnabled) {
+            // TODO: This feature is not supported: Background Solution Load
+            pfIsEnabled = false;
+            return HResult.E_NOTIMPL;
+        }
+
+        /// <summary>
+        /// Not implemented.  Deferred solution load is meant to keep most projects unloaded until they're
+        /// actually in use.
+        /// </summary>
+        /// <returns>False</returns>
+        public virtual bool IsSolutionLoadDeferred() => false;
+
+        /// <summary>
+        /// Not implemented.  Deferred solution load is meant to keep most projects unloaded until they're
+        /// actually in use.
+        /// </summary>
+        /// <returns>False</returns>
+        public bool IsDeferredProjectLoadAllowed(string projectFullPath) => false;
+
+        #endregion
 
         #region Solution Events
 

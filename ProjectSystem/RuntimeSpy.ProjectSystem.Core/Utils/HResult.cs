@@ -16,7 +16,7 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
-namespace RuntimeSpy.ProjectSystem.Core {
+namespace RuntimeSpy.ProjectSystem.Core.Utils {
     static class HResult {
         public const int S_OK = 0;
         public const int S_FALSE = 1;

@@ -16,15 +16,15 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
-namespace RuntimeSpy.ProjectSystem.Core {
+using EnvDTE;
+
+namespace RuntimeSpy.ProjectSystem.Core.Utils {
     /// <summary>
-    /// Base class for extender properties and methods.
+    /// Specifies a class has a DTE getter property.
     /// </summary>
-    public abstract class ExtenderSupportingAPI : NotifyPropertyChanges {
-        public abstract object get_Extender(string ExtenderName);
+    public abstract class DTEParent {
+        protected DTEParent(DTE dTE) => DTE = dTE;
 
-        public abstract object ExtenderNames { get; }
-
-        public abstract string ExtenderCATID { get; }
+        public DTE DTE { get; }
     }
 }

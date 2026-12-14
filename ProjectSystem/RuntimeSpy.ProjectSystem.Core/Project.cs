@@ -26,6 +26,7 @@ using VSLangProj;
 using VSLangProj140;
 using VSLangProj150;
 using VSLangProj80;
+using Zio;
 
 namespace RuntimeSpy.ProjectSystem.Core {
     public abstract class Project :
@@ -47,6 +48,8 @@ namespace RuntimeSpy.ProjectSystem.Core {
         string projectName;
         readonly string? templatePath;
         readonly ProjectImports projectImports;
+        FileEntry? mainProjectFile;         // For traditional projects (e.g. C# project), that have a project file (such as csproj, vbproj, vcxproj)
+        DirectoryEntry? mainDirectory;      // For folders (which are still treated as projects)
 
         public Project(string name, string? templatePath = null) {
             CheckProjectName(name);

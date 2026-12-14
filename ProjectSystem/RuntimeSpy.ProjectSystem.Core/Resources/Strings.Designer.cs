@@ -22,7 +22,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
     [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Resources.Tools.StronglyTypedResourceBuilder", "18.0.0.0")]
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
-    internal class Strings {
+    public class Strings {
         
         private static global::System.Resources.ResourceManager resourceMan;
         
@@ -36,7 +36,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         ///   Returns the cached ResourceManager instance used by this class.
         /// </summary>
         [global::System.ComponentModel.EditorBrowsableAttribute(global::System.ComponentModel.EditorBrowsableState.Advanced)]
-        internal static global::System.Resources.ResourceManager ResourceManager {
+        public static global::System.Resources.ResourceManager ResourceManager {
             get {
                 if (object.ReferenceEquals(resourceMan, null)) {
                     global::System.Resources.ResourceManager temp = new global::System.Resources.ResourceManager("RuntimeSpy.ProjectSystem.Core.Resources.Strings", typeof(Strings).Assembly);
@@ -51,7 +51,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         ///   resource lookups using this strongly typed resource class.
         /// </summary>
         [global::System.ComponentModel.EditorBrowsableAttribute(global::System.ComponentModel.EditorBrowsableState.Advanced)]
-        internal static global::System.Globalization.CultureInfo Culture {
+        public static global::System.Globalization.CultureInfo Culture {
             get {
                 return resourceCulture;
             }
@@ -63,7 +63,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Include sub-folders.
         /// </summary>
-        internal static string CreateProjectFromExistingCode_IncludeSubFolders {
+        public static string CreateProjectFromExistingCode_IncludeSubFolders {
             get {
                 return ResourceManager.GetString("CreateProjectFromExistingCode_IncludeSubFolders", resourceCulture);
             }
@@ -72,7 +72,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Output type.
         /// </summary>
-        internal static string CreateProjectFromExistingCode_OutputType {
+        public static string CreateProjectFromExistingCode_OutputType {
             get {
                 return ResourceManager.GetString("CreateProjectFromExistingCode_OutputType", resourceCulture);
             }
@@ -81,7 +81,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Project name.
         /// </summary>
-        internal static string CreateProjectFromExistingCode_ProjectName {
+        public static string CreateProjectFromExistingCode_ProjectName {
             get {
                 return ResourceManager.GetString("CreateProjectFromExistingCode_ProjectName", resourceCulture);
             }
@@ -90,7 +90,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to This wizard will create a new project in the specified folder and add all files in that folder to the project..
         /// </summary>
-        internal static string CreateProjectFromExistingCode_ThisWizardGuide {
+        public static string CreateProjectFromExistingCode_ThisWizardGuide {
             get {
                 return ResourceManager.GetString("CreateProjectFromExistingCode_ThisWizardGuide", resourceCulture);
             }
@@ -99,7 +99,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Welcome to the create project from existing code wizard!.
         /// </summary>
-        internal static string CreateProjectFromExistingCode_WelcomeToWizard {
+        public static string CreateProjectFromExistingCode_WelcomeToWizard {
             get {
                 return ResourceManager.GetString("CreateProjectFromExistingCode_WelcomeToWizard", resourceCulture);
             }
@@ -108,7 +108,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to What language does the project use?.
         /// </summary>
-        internal static string CreateProjectFromExistingCode_WhatLang {
+        public static string CreateProjectFromExistingCode_WhatLang {
             get {
                 return ResourceManager.GetString("CreateProjectFromExistingCode_WhatLang", resourceCulture);
             }
@@ -117,7 +117,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Where are the files?.
         /// </summary>
-        internal static string CreateProjectFromExistingCode_WhereAreFiles {
+        public static string CreateProjectFromExistingCode_WhereAreFiles {
             get {
                 return ResourceManager.GetString("CreateProjectFromExistingCode_WhereAreFiles", resourceCulture);
             }
@@ -126,7 +126,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Create project from existing code.
         /// </summary>
-        internal static string CreateProjectFromExistingCode_WindowTitle {
+        public static string CreateProjectFromExistingCode_WindowTitle {
             get {
                 return ResourceManager.GetString("CreateProjectFromExistingCode_WindowTitle", resourceCulture);
             }
@@ -135,7 +135,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Console application.
         /// </summary>
-        internal static string OutputTypes_Console {
+        public static string OutputTypes_Console {
             get {
                 return ResourceManager.GetString("OutputTypes_Console", resourceCulture);
             }
@@ -144,7 +144,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Class library.
         /// </summary>
-        internal static string OutputTypes_Lib {
+        public static string OutputTypes_Lib {
             get {
                 return ResourceManager.GetString("OutputTypes_Lib", resourceCulture);
             }
@@ -153,7 +153,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Windows application.
         /// </summary>
-        internal static string OutputTypes_WinExe {
+        public static string OutputTypes_WinExe {
             get {
                 return ResourceManager.GetString("OutputTypes_WinExe", resourceCulture);
             }
@@ -162,7 +162,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to App icon.
         /// </summary>
-        internal static string ProjectProperties_Category_AppIcon {
+        public static string ProjectProperties_Category_AppIcon {
             get {
                 return ResourceManager.GetString("ProjectProperties_Category_AppIcon", resourceCulture);
             }
@@ -171,7 +171,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Assembly name.
         /// </summary>
-        internal static string ProjectProperties_Category_AsmName {
+        public static string ProjectProperties_Category_AsmName {
             get {
                 return ResourceManager.GetString("ProjectProperties_Category_AsmName", resourceCulture);
             }
@@ -180,7 +180,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Assembly file version.
         /// </summary>
-        internal static string ProjectProperties_Category_AssemblyFileVersion {
+        public static string ProjectProperties_Category_AssemblyFileVersion {
             get {
                 return ResourceManager.GetString("ProjectProperties_Category_AssemblyFileVersion", resourceCulture);
             }
@@ -189,7 +189,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Assembly version.
         /// </summary>
-        internal static string ProjectProperties_Category_AssemblyVersion {
+        public static string ProjectProperties_Category_AssemblyVersion {
             get {
                 return ResourceManager.GetString("ProjectProperties_Category_AssemblyVersion", resourceCulture);
             }
@@ -198,7 +198,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Code.
         /// </summary>
-        internal static string ProjectProperties_Category_Code {
+        public static string ProjectProperties_Category_Code {
             get {
                 return ResourceManager.GetString("ProjectProperties_Category_Code", resourceCulture);
             }
@@ -207,7 +207,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Company.
         /// </summary>
-        internal static string ProjectProperties_Category_Company {
+        public static string ProjectProperties_Category_Company {
             get {
                 return ResourceManager.GetString("ProjectProperties_Category_Company", resourceCulture);
             }
@@ -216,7 +216,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Copyright.
         /// </summary>
-        internal static string ProjectProperties_Category_Copyright {
+        public static string ProjectProperties_Category_Copyright {
             get {
                 return ResourceManager.GetString("ProjectProperties_Category_Copyright", resourceCulture);
             }
@@ -225,7 +225,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Assembly description.
         /// </summary>
-        internal static string ProjectProperties_Category_Description {
+        public static string ProjectProperties_Category_Description {
             get {
                 return ResourceManager.GetString("ProjectProperties_Category_Description", resourceCulture);
             }
@@ -234,7 +234,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Output type.
         /// </summary>
-        internal static string ProjectProperties_Category_OutputType {
+        public static string ProjectProperties_Category_OutputType {
             get {
                 return ResourceManager.GetString("ProjectProperties_Category_OutputType", resourceCulture);
             }
@@ -243,7 +243,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Product.
         /// </summary>
-        internal static string ProjectProperties_Category_Product {
+        public static string ProjectProperties_Category_Product {
             get {
                 return ResourceManager.GetString("ProjectProperties_Category_Product", resourceCulture);
             }
@@ -252,7 +252,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Root namespace.
         /// </summary>
-        internal static string ProjectProperties_Category_RootNamespace {
+        public static string ProjectProperties_Category_RootNamespace {
             get {
                 return ResourceManager.GetString("ProjectProperties_Category_RootNamespace", resourceCulture);
             }
@@ -261,7 +261,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Assembly originator key path.
         /// </summary>
-        internal static string ProjectProperties_Category_SnkFile {
+        public static string ProjectProperties_Category_SnkFile {
             get {
                 return ResourceManager.GetString("ProjectProperties_Category_SnkFile", resourceCulture);
             }
@@ -270,7 +270,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Assembly title.
         /// </summary>
-        internal static string ProjectProperties_Category_Title {
+        public static string ProjectProperties_Category_Title {
             get {
                 return ResourceManager.GetString("ProjectProperties_Category_Title", resourceCulture);
             }
@@ -279,7 +279,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Trademark.
         /// </summary>
-        internal static string ProjectProperties_Category_Trademark {
+        public static string ProjectProperties_Category_Trademark {
             get {
                 return ResourceManager.GetString("ProjectProperties_Category_Trademark", resourceCulture);
             }
@@ -288,7 +288,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Win32 Resource File.
         /// </summary>
-        internal static string ProjectProperties_Category_Win32ResourceFile {
+        public static string ProjectProperties_Category_Win32ResourceFile {
             get {
                 return ResourceManager.GetString("ProjectProperties_Category_Win32ResourceFile", resourceCulture);
             }
@@ -297,7 +297,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to A path to an *.ico file which represents a custom icon for the program.  The icon can generally apply to both executable (*.exe) and library (*.dll) assemblies, but the icon is generally more visible on executable assemblies.  By default, applications lack an icon and instead the system assigns a default icon for such applications..
         /// </summary>
-        internal static string ProjectProperties_Description_AppIcon {
+        public static string ProjectProperties_Description_AppIcon {
             get {
                 return ResourceManager.GetString("ProjectProperties_Description_AppIcon", resourceCulture);
             }
@@ -306,7 +306,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Specifies the name of the assembly when building the project. This assembly name provides the name of the *.dll or the *.exe file during project build..
         /// </summary>
-        internal static string ProjectProperties_Description_AsmName {
+        public static string ProjectProperties_Description_AsmName {
             get {
                 return ResourceManager.GetString("ProjectProperties_Description_AsmName", resourceCulture);
             }
@@ -315,7 +315,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Specifies the version displayed on the assembly itself (the *.exe or *.dll file).  For example, in Microsoft(R) Windows, when hovering over such an assembly, File Explorer provides its version in the tool-tip which is the assembly file version.  Typically, it is equal to the Assembly version..
         /// </summary>
-        internal static string ProjectProperties_Description_AssemblyFileVersion {
+        public static string ProjectProperties_Description_AssemblyFileVersion {
             get {
                 return ResourceManager.GetString("ProjectProperties_Description_AssemblyFileVersion", resourceCulture);
             }
@@ -324,43 +324,55 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Specifies a custom version for the assembly.  This is often the version of the software that this assembly was compiled for.  See also &quot;Assembly file version&quot;..
         /// </summary>
-        internal static string ProjectProperties_Description_AssemblyVersion {
+        public static string ProjectProperties_Description_AssemblyVersion {
             get {
                 return ResourceManager.GetString("ProjectProperties_Description_AssemblyVersion", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Specifies the company, team, organization, or enterprise that developed this assembly.  For example, if this assembly was developed by Contoso (a fictional example company), set the Company field to Contoso. You may also include the company&apos;s legal designation, such as:   - Contoso Inc.   - Contoso LLC   - Contoso Corporation.
+        ///   Looks up a localized string similar to Specifies the company, team, organization, or enterprise that developed this assembly.
+        ///
+        ///For example, if this assembly was developed by Contoso (a fictional example company), set the Company field to Contoso. You may also include the company&apos;s legal designation, such as:
+        ///  - Contoso Inc.
+        ///  - Contoso LLC
+        ///  - Contoso Corporation.
         /// </summary>
-        internal static string ProjectProperties_Description_Company {
+        public static string ProjectProperties_Description_Company {
             get {
                 return ResourceManager.GetString("ProjectProperties_Description_Company", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Specifies the copyright notice associated with the product that this assembly belongs to.  For example, Copyright © 2026 Contoso Inc. All rights reserved..
+        ///   Looks up a localized string similar to Specifies the copyright notice associated with the product that this assembly belongs to.
+        ///
+        ///For example, Copyright © 2026 Contoso Inc. All rights reserved..
         /// </summary>
-        internal static string ProjectProperties_Description_Copyright {
+        public static string ProjectProperties_Description_Copyright {
             get {
                 return ResourceManager.GetString("ProjectProperties_Description_Copyright", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Specifies the description of this assembly. Typically, this would contain information about what logic does the assembly perform. For example, a class library assembly whose purpose is to load image files might have a description of the following example:    &quot;This library contains logic to parse &amp; load image files.&quot;.
+        ///   Looks up a localized string similar to Specifies the description of this assembly. Typically, this would contain information about what logic does the assembly perform. For example, a class library assembly whose purpose is to load image files might have a description of the following example:
+        ///
+        ///  &quot;This library contains logic to parse &amp; load image files.&quot;.
         /// </summary>
-        internal static string ProjectProperties_Description_Description {
+        public static string ProjectProperties_Description_Description {
             get {
                 return ResourceManager.GetString("ProjectProperties_Description_Description", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Specifies the kind of the assembly when the project is built.    - Console application - the assembly is executable (*.exe) and shows a console window on launch. Console features, such as Console.WriteLine, are visible in the console window. UI operating system APIs are available and may display a window while the console window is still active and displayed.   - Windows application - the assembly is executable (*.exe) and hides the console window. UI operating system APIs are available, and Windows applica [rest of string was truncated].
+        ///   Looks up a localized string similar to Specifies the kind of the assembly when the project is built.
+        ///
+        ///  - Console application - the assembly is executable (*.exe) and shows a console window on launch. Console features, such as Console.WriteLine, are visible in the console window. UI operating system APIs are available and may display a window while the console window is still active and displayed.
+        ///  - Windows application - the assembly is executable (*.exe) and hides the console window. UI operating system APIs are available, and Windows appl [rest of string was truncated]&quot;;.
         /// </summary>
-        internal static string ProjectProperties_Description_OutputType {
+        public static string ProjectProperties_Description_OutputType {
             get {
                 return ResourceManager.GetString("ProjectProperties_Description_OutputType", resourceCulture);
             }
@@ -369,16 +381,18 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Specifies the product that this assembly is part of. For example, if this assembly is part of a specific software, set the product field to the name of the software..
         /// </summary>
-        internal static string ProjectProperties_Description_Product {
+        public static string ProjectProperties_Description_Product {
             get {
                 return ResourceManager.GetString("ProjectProperties_Description_Product", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Specifies the root namespace for this project. This applies to languages that support namespaces. When a code file is created in the top-level folder of this project, its namespace will be assigned to the root namespace. When a file is created in descendant folders, its namespace will be assigned relative to the root namespace.  By default, a root namespace is set equal to the name of the assembly..
+        ///   Looks up a localized string similar to Specifies the root namespace for this project. This applies to languages that support namespaces. When a code file is created in the top-level folder of this project, its namespace will be assigned to the root namespace. When a file is created in descendant folders, its namespace will be assigned relative to the root namespace.
+        ///
+        ///By default, a root namespace is set equal to the name of the assembly..
         /// </summary>
-        internal static string ProjectProperties_Description_RootNamespace {
+        public static string ProjectProperties_Description_RootNamespace {
             get {
                 return ResourceManager.GetString("ProjectProperties_Description_RootNamespace", resourceCulture);
             }
@@ -387,7 +401,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Specifies the path to the Strong Name Key (*.snk) file, used to identify your assembly..
         /// </summary>
-        internal static string ProjectProperties_Description_SnkFile {
+        public static string ProjectProperties_Description_SnkFile {
             get {
                 return ResourceManager.GetString("ProjectProperties_Description_SnkFile", resourceCulture);
             }
@@ -396,16 +410,18 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Specifies the title of this assembly. In Microsoft(R) Windows, when the *.exe/*.dll is hovered over, Windows Explorer displays the assembly title in the &quot;File description:&quot; field in the tool-tip. Also in Microsoft(R) Windows, Windows Task Manager displays names of applications based on their File description, which is set to the assembly title..
         /// </summary>
-        internal static string ProjectProperties_Description_Title {
+        public static string ProjectProperties_Description_Title {
             get {
                 return ResourceManager.GetString("ProjectProperties_Description_Title", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Specifies the trademark notice associated with the product that this assembly belongs to.  For example, &quot;Contoso is a registered trademark of Contoso Inc&quot;..
+        ///   Looks up a localized string similar to Specifies the trademark notice associated with the product that this assembly belongs to.
+        ///
+        ///For example, &quot;Contoso is a registered trademark of Contoso Inc&quot;..
         /// </summary>
-        internal static string ProjectProperties_Description_Trademark {
+        public static string ProjectProperties_Description_Trademark {
             get {
                 return ResourceManager.GetString("ProjectProperties_Description_Trademark", resourceCulture);
             }
@@ -414,7 +430,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to A custom path to a resource file (*.res).  Resources from this file are copied to the resulting assembly..
         /// </summary>
-        internal static string ProjectProperties_Description_Win32ResourceFile {
+        public static string ProjectProperties_Description_Win32ResourceFile {
             get {
                 return ResourceManager.GetString("ProjectProperties_Description_Win32ResourceFile", resourceCulture);
             }
@@ -423,7 +439,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Folder view - {0}.
         /// </summary>
-        internal static string SolutionExplorer_FolderViewRootNode {
+        public static string SolutionExplorer_FolderViewRootNode {
             get {
                 return ResourceManager.GetString("SolutionExplorer_FolderViewRootNode", resourceCulture);
             }
@@ -432,7 +448,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to No items matching your query.
         /// </summary>
-        internal static string SolutionExplorer_NoQuery {
+        public static string SolutionExplorer_NoQuery {
             get {
                 return ResourceManager.GetString("SolutionExplorer_NoQuery", resourceCulture);
             }
@@ -441,7 +457,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Resources {
         /// <summary>
         ///   Looks up a localized string similar to Properties.
         /// </summary>
-        internal static string SolutionExplorer_Properties {
+        public static string SolutionExplorer_Properties {
             get {
                 return ResourceManager.GetString("SolutionExplorer_Properties", resourceCulture);
             }

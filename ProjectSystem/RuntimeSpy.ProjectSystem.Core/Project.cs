@@ -48,10 +48,11 @@ namespace RuntimeSpy.ProjectSystem.Core {
         string projectName;
         readonly string? templatePath;
         readonly ProjectImports projectImports;
+        readonly IFileSystem fileSystem;
         FileEntry? mainProjectFile;         // For traditional projects (e.g. C# project), that have a project file (such as csproj, vbproj, vcxproj)
         DirectoryEntry? mainDirectory;      // For folders (which are still treated as projects)
 
-        public Project(string name, string? templatePath = null) {
+        public Project(string name, IFileSystem fileSystem, string? templatePath = null) {
             CheckProjectName(name);
             projectName = name;
             projectImports = new(this);
@@ -161,8 +162,6 @@ namespace RuntimeSpy.ProjectSystem.Core {
 
         public abstract Projects Collection { get; }
 
-        public abstract string Kind { get; }
-
         public abstract ProjectItems ProjectItems { get; }
 
         public abstract EnvDTE.Properties Properties { get; }
@@ -229,6 +228,8 @@ namespace RuntimeSpy.ProjectSystem.Core {
             DeleteCore();
         }
 
+        #region VSLangProj duplicate properties
+
         EnvDTE.Project VSProject.Project => this;
 
         EnvDTE.Project VSProject2.Project => this;
@@ -236,6 +237,36 @@ namespace RuntimeSpy.ProjectSystem.Core {
         EnvDTE.Project VSProject3.Project => this;
 
         EnvDTE.Project VSProject4.Project => this;
+
+        #endregion
+
+        #region Identification
+
+        /// <summary>
+        /// See <see cref="ProjectGuids"/>.
+        /// </summary>
+        public abstract string Kind { get; }
+
+        /// <summary>
+        /// Whether the project can be started.
+        /// </summary>
+        public virtual bool CanRun =>
+            !(Kind.Equals(ProjectGuids.MiscellaneousFile, StringComparison.OrdinalIgnoreCase)
+            || Kind.Equals(ProjectGuids.SharedProject, StringComparison.OrdinalIgnoreCase)
+            || Kind.Equals(ProjectGuids.Unmodelled, StringComparison.OrdinalIgnoreCase)
+            || Kind.Equals(ProjectGuids.SolutionFolder, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
+        /// Whether this is a folder.  Solution folders are, like projects, built with <see cref="EnvDTE.Project"/>.
+        /// </summary>
+        public virtual bool IsFolder => Kind.Equals(ProjectGuids.SolutionFolder, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Whether this is a shared project.
+        /// </summary>
+        public virtual bool IsSharedProject => Kind.Equals(ProjectGuids.SharedProject, StringComparison.OrdinalIgnoreCase);
+
+        #endregion
 
         #region Build Manager
 

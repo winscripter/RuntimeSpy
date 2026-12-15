@@ -41,24 +41,6 @@ namespace RuntimeSpy.ProjectSystem.Core {
                                      Solution2,  // Visual Studio 2005
                                      Solution3,  // Visual Studio 2008
                                      Solution4   /* Visual Studio 2010 */ {
-        class View : SolutionView {
-            readonly SolutionExplorer explorer;
-
-            public override bool IsScoped => throw new NotImplementedException();
-
-            public override void CollapseAll() => throw new NotImplementedException();
-            public override HierarchyItem GetHierarchy() => throw new NotImplementedException();
-            public override void Home() => throw new NotImplementedException();
-            public override void Properties() => throw new NotImplementedException();
-            public override void Properties(HierarchyItem target) => throw new NotImplementedException();
-            public override void Refresh() => throw new NotImplementedException();
-            public override void ScopeToThis(HierarchyItem target) => throw new NotImplementedException();
-
-            public override void Search(string? query) => explorer.Search(query!);
-
-            public override void ShowAllFiles() => throw new NotImplementedException();
-        }
-
         readonly List<IVsSolutionEvents?> solutionEvents = new();
         readonly FileEntry slnFile;
         readonly string solutionName;
@@ -69,6 +51,11 @@ namespace RuntimeSpy.ProjectSystem.Core {
             solutionName = slnFile.NameWithoutExtension;
             vsHierarchy = new(solutionName);
         }
+
+        /// <summary>
+        /// The implementation of <see cref="IVsHierarchy"/> associated with this solution.
+        /// </summary>
+        public VSHierarchy VSHierarchy => vsHierarchy;
 
         protected virtual void OnSolutionEventsAdded(IVsSolutionEvents newSolutionEvents) {
         }

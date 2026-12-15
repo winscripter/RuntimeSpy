@@ -86,7 +86,7 @@ namespace ProjectSystemDemo {
 
                 {prop.Display.GetDescription()}
                 """) {
-                Border = BoxBorder.Dotted
+                Border = BoxBorder.Rounded
             };
             AnsiConsole.Write(panel);
             Console.WriteLine("Press enter to get back.");

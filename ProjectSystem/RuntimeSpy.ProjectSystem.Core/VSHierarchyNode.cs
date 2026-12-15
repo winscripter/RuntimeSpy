@@ -165,6 +165,23 @@ namespace RuntimeSpy.ProjectSystem.Core {
             get => GetPropertyOrDefault((int)__VSHPROPID.VSHPROPID_SortPriority, 0);
             set => SetProperty((int)__VSHPROPID.VSHPROPID_SortPriority, value);
         }
+        
+        /// <summary>
+        /// The instance of an object associated with this node.  For project nodes,
+        /// this is a <see cref="EnvDTE.Project"/>.
+        /// </summary>
+        public object? ExternalObject {
+            get => GetPropertyOrDefault<object?>((int)__VSHPROPID.VSHPROPID_ExtObject, null);
+            set => SetProperty((int)__VSHPROPID.VSHPROPID_ExtObject, value);
+        }
+
+        /// <summary>
+        /// The GUID identifying this project or solution.
+        /// </summary>
+        public Guid TypeGuid {
+            get => GetPropertyOrDefault((int)__VSHPROPID.VSHPROPID_TypeGuid, Guid.Empty);
+            set => SetProperty((int)__VSHPROPID.VSHPROPID_TypeGuid, value);
+        }
 
         /// <summary>
         /// Whether the item can be renamed through VSHPROPID_EditLabel. True by default.

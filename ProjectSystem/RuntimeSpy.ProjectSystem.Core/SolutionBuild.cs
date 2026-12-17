@@ -25,6 +25,8 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using VSLangProj;
+using VSLangProj150;
 
 namespace RuntimeSpy.ProjectSystem.Core {
     public class SolutionBuild : NotifyPropertyChanges,
@@ -122,6 +124,24 @@ namespace RuntimeSpy.ProjectSystem.Core {
             }
         }
 
+        /// <summary>
+        /// Boxed array of startup projects.  Only one is supported, and this is mostly a binding for <see cref="StartupProject"/>.
+        /// </summary>
+        public object StartupProjects {
+            get => new[] { StartupProject };
+            set {
+                if (value is not Array array)
+                    throw new InvalidOperationException("Value must be an array");
+                if (array.Length == 0)
+                    throw new InvalidOperationException("Array is empty");
+                if (array.Length > 1)
+                    throw new InvalidOperationException("Too many startup projects. Only one is supported.");
+                if (array.GetValue(0) is not VSHierarchyNode node)
+                    throw new InvalidOperationException("Startup project must be a VSHierarchyNode.");
+                StartupProject = node;
+            }
+        }
+
         public void Build(bool WaitForBuildToFinish = false) => throw new NotImplementedException();
         public void Debug() => throw new NotImplementedException();
         public void Deploy(bool WaitForDeployToFinish = false) => throw new NotImplementedException();
@@ -129,36 +149,49 @@ namespace RuntimeSpy.ProjectSystem.Core {
         public void Run() => throw new NotImplementedException();
         public void BuildProject(string SolutionConfiguration, string ProjectUniqueName, bool WaitForBuildToFinish = false) => throw new NotImplementedException();
 
-        public BuildDependencies BuildDependencies => throw new NotImplementedException();
-
-        public object StartupProjects { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+        public EnvDTE.BuildDependencies BuildDependencies => throw new NotImplementedException();
 
         public void Publish(bool WaitForPublishToFinish = false) => throw new NotImplementedException();
         public void PublishProject(string SolutionConfiguration, string ProjectUniqueName, bool WaitForPublishToFinish = false) => throw new NotImplementedException();
         public void DeployProject(string SolutionConfiguration, string ProjectUniqueName, bool WaitForDeployToFinish = false) => throw new NotImplementedException();
-
         public int DebugLaunch(uint grfLaunch) => throw new NotImplementedException();
         public int StartSimpleUpdateSolutionConfiguration(uint dwFlags, uint dwDefQueryResults, int fSuppressUI) => throw new NotImplementedException();
         public int UpdateSolutionConfigurationIsActive(out int pfIsActive) => throw new NotImplementedException();
-        public int CanCancelUpdateSolutionConfiguration(out int pfCanCancel) => throw new NotImplementedException();
-        public int CancelUpdateSolutionConfiguration() => throw new NotImplementedException();
         public int QueryDebugLaunch(uint grfLaunch, out int pfCanLaunch) => throw new NotImplementedException();
         public int QueryBuildManagerBusy(out int pfBuildManagerBusy) => throw new NotImplementedException();
         public int FindActiveProjectCfg(nint pvReserved1, nint pvReserved2, IVsHierarchy pIVsHierarchy_RequestedProject, IVsProjectCfg[] ppIVsProjectCfg_Active) => throw new NotImplementedException();
         public int StartSimpleUpdateProjectConfiguration(IVsHierarchy pIVsHierarchyToBuild, IVsHierarchy pIVsHierarchyDependent, string pszDependentConfigurationCanonicalName, uint dwFlags, uint dwDefQueryResults, int fSuppressUI) => throw new NotImplementedException();
         public int GetProjectDependencies(IVsHierarchy pHier, uint celt, IVsHierarchy[] rgpHier, uint[] pcActual) => throw new NotImplementedException();
         public int StartUpdateProjectConfigurations(uint cProjs, IVsHierarchy[] rgpHierProjs, uint dwFlags, int fSuppressUI) => throw new NotImplementedException();
-        public int CalculateProjectDependencies() => throw new NotImplementedException();
         public int QueryProjectDependency(IVsHierarchy pHier, IVsHierarchy pHierDependentOn, out int pfIsDependentOn) => throw new NotImplementedException();
         public int SaveDocumentsBeforeBuild(IVsHierarchy pHier, uint itemid, uint docCookie) => throw new NotImplementedException();
         public int StartUpdateSpecificProjectConfigurations(uint cProjs, IVsHierarchy[] rgpHier, IVsCfg[] rgpcfg, uint[] rgdwCleanFlags, uint[] rgdwBuildFlags, uint[] rgdwDeployFlags, uint dwFlags, int fSuppressUI) => throw new NotImplementedException();
-        public int AreProjectsUpToDate(uint dwOptions) => throw new NotImplementedException();
         public int HasHierarchyChangedSinceLastDTEE() => throw new NotImplementedException();
         public int QueryBuildManagerBusyEx(out uint pdwBuildManagerOperation) => throw new NotImplementedException();
         public int UpdateProjectDependencies(IVsHierarchy pHier) => throw new NotImplementedException();
         public int FindActiveProjectCfgName(ref Guid rguidProjectID, out string pbstrProjectCfgCanonicalName) => throw new NotImplementedException();
 
+        #region Unsupported
+
         public void AdviseUpdateSolutionEventsEx(ref Guid guidActivityId, object pSink, out uint pdwCookie) => throw new NotImplementedException();
+
+        /// <summary>
+        /// This isn't supported.  There cannot be a background solution configuration process, single the Blazor WebAssembly environment is single-threaded.
+        /// </summary>
+        /// <param name="pfCanCancel">A 0 is moved here.</param>
+        /// <returns>S_OK</returns>
+        public virtual int CanCancelUpdateSolutionConfiguration(out int pfCanCancel) {
+            pfCanCancel = 0;
+            return HResult.S_OK;
+        }
+
+        /// <summary>
+        /// This isn't supported.  There cannot be a background solution configuration process, single the Blazor WebAssembly environment is single-threaded.
+        /// </summary>
+        /// <returns>S_OK</returns>
+        public int CancelUpdateSolutionConfiguration() => HResult.S_OK;
+
+        #endregion
 
         #region Advising solution events
 
@@ -480,7 +513,82 @@ namespace RuntimeSpy.ProjectSystem.Core {
                 if (buildIDHostInUse)
                     throw new InvalidOperationException("A Build ID Host is already in use.  There may be a build process right now.");
                 buildIDHostInUse = true;
+                this.BuildId = buildID;
                 return new BuildIdHost(this, buildID);
+            }
+        }
+
+        #endregion
+
+        #region Other stuff
+
+        /// <summary>
+        /// Checks if all projects are up to date.
+        /// </summary>
+        /// <param name="dwOptions">The options, they are ignored.</param>
+        /// <returns>S_FALSE when at least one project isn't up to date.  Otherwise S_OK.</returns>
+        public int AreProjectsUpToDate(uint dwOptions) {
+            return HaveAny(((Solution)parent).VSHierarchy.Root) ? HResult.S_OK : HResult.S_FALSE;
+
+            static bool HaveAny(VSHierarchyNode node) {
+                if (node is IProjectEx pEx && !pEx.IsUpToDate)
+                    return false;
+
+                foreach (VSHierarchyNode child in node.Children)
+                    if (!HaveAny(child))
+                        return false;
+
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// Calculates the total number of **distinct** dependencies. Includes project and package references.
+        /// </summary>
+        /// <returns>The number of all unique dependencies.</returns>
+        public int CalculateProjectDependencies() {
+            Solution parent = (Solution)this.parent;
+            VSHierarchy hierarchy = parent.VSHierarchy;
+            HashSet<string> knownDeps = new();
+            IterateNodes(hierarchy.Items);
+            return knownDeps.Count;
+
+            void IterateNodes(IEnumerable<VSHierarchyNode> nodes) {
+                foreach (VSHierarchyNode node in nodes) {
+                    if (node.ExternalObject is Project proj) {
+                        References references = proj.References;
+                        PackageReferences packageReferences = proj.PackageReferences;
+
+                        if (references is not null) {
+                            EnumerableFactory<Reference> refs = new(references.GetEnumerator);
+                            foreach (Reference @ref in refs) {
+                                knownDeps.Add(@ref.Name);
+                            }
+                        }
+
+                        if (packageReferences is not null) {
+                            int referenceCount = packageReferences.InstalledPackages.Length;
+                            int discoveredPackages = 0;
+                            foreach (object unknownReference in packageReferences.InstalledPackages) {
+                                // VSLangProj150 (introduced in Visual Studio 2017) contains both
+                                // a PackageReferences interface and a Reference6 interface,
+                                // so it is likely that Reference6 is what each package truly is.
+                                if (unknownReference is Reference6 r6) {
+                                    discoveredPackages++;
+                                    knownDeps.Add(r6.Name);
+                                }
+                            }
+
+                            if (discoveredPackages == 0 && discoveredPackages < referenceCount) {
+                                System.Diagnostics.Debug.WriteLine(
+                                    "⚠️ Couldn't discover any package reference.  It seems that such an interface (VSLangProj150.PackageReferences) wasn't documented well."
+                                    + " Found 0 out of " + referenceCount + " references.");
+                            }
+                        }
+                    }
+
+                    IterateNodes(node.Children);
+                }
             }
         }
 

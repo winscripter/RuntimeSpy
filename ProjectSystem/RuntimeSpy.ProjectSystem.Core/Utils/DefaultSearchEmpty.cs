@@ -19,7 +19,7 @@
 using RuntimeSpy.ImageCatalog;
 using RuntimeSpy.ProjectSystem.Core.Resources;
 
-namespace RuntimeSpy.ProjectSystem.Core {
+namespace RuntimeSpy.ProjectSystem.Core.Utils {
     /// <summary>
     /// Default handler, whose purpose is to show the default "nothing was found" when there's nothing found with the search query in the solution explorer.
     /// </summary>

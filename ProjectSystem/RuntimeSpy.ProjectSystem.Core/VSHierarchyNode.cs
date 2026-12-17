@@ -183,6 +183,26 @@ namespace RuntimeSpy.ProjectSystem.Core {
             set => SetProperty((int)__VSHPROPID.VSHPROPID_TypeGuid, value);
         }
 
+        public _VSProjectUnloadStatus? ProjectUnloadStatus {
+            get => GetPropertyOrDefault<_VSProjectUnloadStatus?>((int)__VSHPROPID5.VSHPROPID_ProjectUnloadStatus, null);
+            set {
+                if (value is null)
+                    ClearProperty((int)__VSHPROPID5.VSHPROPID_ProjectUnloadStatus);
+                else
+                    SetProperty((int)__VSHPROPID5.VSHPROPID_ProjectUnloadStatus, value);
+            }
+        }
+
+        public bool IsFaulted {
+            get => GetPropertyOrDefault((int)__VSHPROPID5.VSHPROPID_IsFaulted, false);
+            set {
+                if (!value)
+                    ClearProperty((int)__VSHPROPID5.VSHPROPID_IsFaulted);
+                else
+                    SetProperty((int)__VSHPROPID5.VSHPROPID_IsFaulted, true);
+            }
+        }
+
         /// <summary>
         /// Whether the item can be renamed through VSHPROPID_EditLabel. True by default.
         /// </summary>

@@ -17,11 +17,15 @@
 //
 
 using EnvDTE;
+using Microsoft;
 using Microsoft.VisualStudio.Shell.Interop;
 using RuntimeSpy.ProjectSystem.Core.Utils;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.Composition;
+using System.Diagnostics;
+using System.Linq;
 using VSLangProj;
 using VSLangProj140;
 using VSLangProj150;
@@ -43,6 +47,11 @@ namespace RuntimeSpy.ProjectSystem.Core {
         VSProject4,
         INotifyPropertyChanged,
         INotifyPropertyChanging {
+        /// <summary>
+        /// StringComparison for filenames
+        /// </summary>
+        const StringComparison FileStringComparison = StringComparison.OrdinalIgnoreCase;
+
         bool isDirty;
         bool gone;
         string projectName;
@@ -51,11 +60,14 @@ namespace RuntimeSpy.ProjectSystem.Core {
         readonly IFileSystem fileSystem;
         FileEntry? mainProjectFile;         // For traditional projects (e.g. C# project), that have a project file (such as csproj, vbproj, vcxproj)
         DirectoryEntry? mainDirectory;      // For folders (which are still treated as projects)
+        readonly VSHierarchyNode hierarchyNode;
 
-        public Project(string name, IFileSystem fileSystem, string? templatePath = null) {
+        public Project(string name, IFileSystem fileSystem, VSHierarchyNode hierarchyNode, string? templatePath = null) {
             CheckProjectName(name);
             projectName = name;
             projectImports = new(this);
+            this.fileSystem = Requires.NotNull(fileSystem, nameof(fileSystem));
+            this.hierarchyNode = Requires.NotNull(hierarchyNode, nameof(hierarchyNode));
             this.templatePath = templatePath;
         }
 
@@ -140,7 +152,6 @@ namespace RuntimeSpy.ProjectSystem.Core {
         }
 
         public abstract int IsDocumentInProject(string pszMkDocument, out int pfFound, VSDOCUMENTPRIORITY[] pdwPriority, out uint pitemid);
-        public abstract int GetMkDocument(uint itemid, out string pbstrMkDocument);
         public abstract int OpenItem(uint itemid, ref Guid rguidLogicalView, nint punkDocDataExisting, out IVsWindowFrame ppWindowFrame);
         public abstract int GetItemContext(uint itemid, out Microsoft.VisualStudio.OLE.Interop.IServiceProvider ppSP);
         public abstract int GenerateUniqueItemName(uint itemidLoc, string pszExt, string pszSuggestedRoot, out string pbstrItemName);
@@ -150,10 +161,6 @@ namespace RuntimeSpy.ProjectSystem.Core {
         public abstract int AddItemWithSpecific(uint itemidLoc, VSADDITEMOPERATION dwAddItemOperation, string pszItemName, uint cFilesToOpen, string[] rgpszFilesToOpen, nint hwndDlgOwner, uint grfEditorFlags, ref Guid rguidEditorType, string pszPhysicalView, ref Guid rguidLogicalView, VSADDRESULT[] pResult);
         public abstract int OpenItemWithSpecific(uint itemid, uint grfEditorFlags, ref Guid rguidEditorType, string pszPhysicalView, ref Guid rguidLogicalView, nint punkDocDataExisting, out IVsWindowFrame ppWindowFrame);
         public abstract int TransferItem(string pszMkDocumentOld, string pszMkDocumentNew, IVsWindowFrame punkWindowFrame);
-        public abstract int ContainsFileEndingWith(string pszEndingWith, out int pfDoesContain);
-        public abstract int ContainsFileWithItemType(string pszItemType, out int pfDoesContain);
-        public abstract int GetFilesEndingWith(string pszEndingWith, uint celt, uint[] rgItemids, out uint pcActual);
-        public abstract int GetFilesWithItemType(string pszItemType, uint celt, uint[] rgItemids, out uint pcActual);
         public abstract int IsDocumentInProject2(string pszMkDocument, out int pfFound, out int pdwPriority2, out uint pitemid);
         public abstract void SaveAs(string NewFileName);
         public abstract void Save(string FileName = "");
@@ -224,9 +231,122 @@ namespace RuntimeSpy.ProjectSystem.Core {
             if (gone) {
                 throw new InvalidOperationException("This project was already deleted, or is no longer part of the current solution.");
             }
+
             gone = true;
             DeleteCore();
         }
+
+        #region Misc
+
+        public int GetMkDocument(uint itemid, out string pbstrMkDocument) {
+            VSHierarchy hierarchy = hierarchyNode.Hierarchy!;
+
+            if (!hierarchy.TryGetItem(itemid, out VSHierarchyNode? child)) {
+                pbstrMkDocument = string.Empty;
+                return HResult.DISP_E_MEMBERNOTFOUND;
+            }
+
+            switch (child.ExternalObject) {
+                case EnvDTE.ProjectItem projectItem:
+                    pbstrMkDocument = projectItem.FileNames[1];
+                    return HResult.S_OK;
+
+                case EnvDTE.Project project:
+                    pbstrMkDocument = project.FileName;
+                    return HResult.S_OK;
+
+                default:
+                    pbstrMkDocument = string.Empty;
+                    return HResult.DISP_E_MEMBERNOTFOUND;
+            }
+        }
+
+        #endregion
+
+        #region Item Types and File Ending With
+
+        /// <summary>
+        /// Whether there's a file in this project that ends with <paramref name="pszEndingWith"/>.
+        /// </summary>
+        /// <param name="pszEndingWith">String that a filename must end with</param>
+        /// <param name="pfDoesContain">1 is moved here if a file ending with <paramref name="pszEndingWith"/> was found... otherwise, 0.</param>
+        /// <returns>S_OK</returns>
+        public int ContainsFileEndingWith(string pszEndingWith, out int pfDoesContain) {
+            foreach (EnvDTE.ProjectItem prjItem in DTEEnumHelpers.Enumerate(ProjectItems)) {
+                string name = prjItem.Name;
+
+                // filenames are case-insensitive
+                if (name.EndsWith(pszEndingWith, FileStringComparison)) {
+                    pfDoesContain = 1;
+                    return 0;
+                }
+            }
+
+            pfDoesContain = 0;
+            return 0;
+        }
+
+        /// <summary>
+        /// Whether there's a file in this project whose item type is <paramref name="pszItemType"/>.
+        /// </summary>
+        /// <param name="pszItemType">The item type</param>
+        /// <param name="pfDoesContain">1 is moved here if a file with <paramref name="pszItemType"/>... otherwise, 0.</param>
+        /// <returns>S_OK</returns>
+        public int ContainsFileWithItemType(string pszItemType, out int pfDoesContain) {
+            foreach (EnvDTE.ProjectItem prjItem in DTEEnumHelpers.Enumerate(ProjectItems)) {
+                string itemType = prjItem.Kind;
+
+                if (itemType == pszItemType) {
+                    pfDoesContain = 1;
+                    return 0;
+                }
+            }
+
+            pfDoesContain = 0;
+            return 0;
+        }
+
+        public int GetFilesEndingWith(string pszEndingWith, uint celt, uint[] rgItemids, out uint pcActual) {
+            Debug.Assert(celt == rgItemids.Length);
+
+            int top = 0;
+            int limit = rgItemids.Length;
+            int actual = 0;
+
+            foreach (IProjectItemEx prjItem in DTEEnumHelpers.Enumerate(ProjectItems).OfType<IProjectItemEx>()) {
+                if (!prjItem.Name.EndsWith(pszEndingWith, FileStringComparison))
+                    continue;
+
+                actual++;
+                if (top < limit)
+                    rgItemids[top++] = prjItem.ItemID;
+            }
+
+            pcActual = (uint)actual;
+            return 0;
+        }
+
+        public int GetFilesWithItemType(string pszItemType, uint celt, uint[] rgItemids, out uint pcActual) {
+            Debug.Assert(celt == rgItemids.Length);
+
+            int top = 0;
+            int limit = rgItemids.Length;
+            int actual = 0;
+
+            foreach (IProjectItemEx prjItem in DTEEnumHelpers.Enumerate(ProjectItems).OfType<IProjectItemEx>()) {
+                if (prjItem.Kind != pszItemType)
+                    continue;
+
+                actual++;
+                if (top < limit)
+                    rgItemids[top++] = prjItem.ItemID;
+            }
+
+            pcActual = (uint)actual;
+            return 0;
+        }
+
+        #endregion
 
         #region VSLangProj duplicate properties
 

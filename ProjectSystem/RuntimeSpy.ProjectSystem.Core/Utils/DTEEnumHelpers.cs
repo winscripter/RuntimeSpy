@@ -32,5 +32,9 @@ namespace RuntimeSpy.ProjectSystem.Core.Utils {
         public static IEnumerable<EnvDTE.SolutionContext> Enumerate(EnvDTE.SolutionContexts contexts) {
             return new EnumerableFactory<EnvDTE.SolutionContext>(contexts.GetEnumerator);
         }
+
+        public static IEnumerable<EnvDTE.ProjectItem> Enumerate(EnvDTE.ProjectItems contexts) {
+            return new EnumerableFactory<EnvDTE.ProjectItem>(contexts.GetEnumerator);
+        }
     }
 }

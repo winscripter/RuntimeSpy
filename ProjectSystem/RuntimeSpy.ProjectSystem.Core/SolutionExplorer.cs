@@ -18,6 +18,7 @@
 
 using RuntimeSpy.ImageCatalog;
 using RuntimeSpy.ProjectSystem.Core.Resources;
+using RuntimeSpy.ProjectSystem.Core.Utils;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;

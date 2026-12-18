@@ -21,6 +21,7 @@ using EnvDTE100;
 using EnvDTE80;
 using EnvDTE90;
 using Microsoft.VisualStudio.Shell.Interop;
+using Microsoft.VisualStudio.SolutionPersistence.Model;
 using RSLicenseUI;
 using RuntimeSpy.ProjectSystem.Core.Utils;
 using System;
@@ -56,8 +57,20 @@ namespace RuntimeSpy.ProjectSystem.Core {
         public VSHierarchyNode Node { get; }
     }
 
+    /// <summary>
+    /// <para>
+    ///   The solution: IVsSolution for packages and EnvDTE.Solution for automation, over one
+    ///   <see cref="VSHierarchy"/>. Projects, solution folders and solution items are
+    ///   <see cref="SolutionItemNode"/> children of its root; each project nests its own hierarchy.
+    /// </para>
+    /// <para>
+    ///   The class is split over several files: Solution.Persistence.cs (opening, saving, closing),
+    ///   Solution.Projects.cs (projects, folders, solution items, virtual projects, projrefs),
+    ///   Solution.Factories.cs (factories, templates, the New Project window) and Solution.Events.cs.
+    /// </para>
+    /// </summary>
     [Serializable]
-    public abstract class Solution : NotifyPropertyChanges,
+    public abstract partial class Solution : NotifyPropertyChanges,
                                      IVsSolution,
                                      IVsSolution2,
                                      IVsSolution3,
@@ -75,19 +88,31 @@ namespace RuntimeSpy.ProjectSystem.Core {
         const StringComparison PROJECT_STRING_COMPARISON = StringComparison.OrdinalIgnoreCase;
 
         readonly List<IVsSolutionEvents?> solutionEvents = new();
-        readonly FileEntry slnFile;
-        readonly string solutionName;
+        FileEntry slnFile;
         readonly VSHierarchy vsHierarchy;
         readonly IPsDTE dte2;
         bool dirty;
         readonly IProjectSystemUtilityService utilityService;
+        readonly SolutionProjects projects;
+        readonly SolutionGlobals globals;
+        DTEPropertyCollection? properties;
 
-        protected Solution(FileEntry fileEntry, IPsDTE dte2, IProjectSystemUtilityService utilityService) {
+        /// <summary>
+        /// Creates the solution object. No solution is open yet: call <see cref="Open(string)"/> or
+        /// <see cref="CreateSolution(string, string, uint)"/>.
+        /// </summary>
+        /// <param name="fileEntry">The solution file. It does not have to exist yet.</param>
+        /// <param name="dte2">The DTE.</param>
+        /// <param name="utilityService">The UI the solution needs from the host.</param>
+        /// <param name="projectFactories">The project factories, usually imported through MEF.</param>
+        protected Solution(FileEntry fileEntry, IPsDTE dte2, IProjectSystemUtilityService utilityService, ProjectFactoryCatalog projectFactories) {
             slnFile = fileEntry;
-            solutionName = slnFile.NameWithoutExtension;
-            vsHierarchy = new(solutionName);
+            vsHierarchy = new(slnFile.NameWithoutExtension);
             this.dte2 = dte2;
             this.utilityService = utilityService;
+            this.projectFactories = projectFactories;
+            projects = new SolutionProjects(this);
+            globals = new SolutionGlobals(this);
 
             SolutionBuild = new SolutionBuild(this);
         }
@@ -97,36 +122,57 @@ namespace RuntimeSpy.ProjectSystem.Core {
             if (!IsOpen) {
                 return HResult.E_FAIL;
             }
+            if (!QueryCloseSolution()) {
+                return HResult.E_ABORT;
+            }
             SaveEverything();
+            if (IsDirty || isTemporary) {
+                SaveSolutionFile();
+            }
             int hrUserOpts = WriteUserOptsFile();
             if (hrUserOpts < 0) {
                 return hrUserOpts;      // Failed
             }
-            vsHierarchy.RemoveChildren(vsHierarchy.Root);
-            dte2.CloseSolution();
+            CloseCore();
             return HResult.S_OK;
         }
 
         int CloseNoSave() {
-            vsHierarchy.RemoveChildren(vsHierarchy.Root);
-            dte2.CloseSolution();
+            if (!IsOpen) {
+                return HResult.S_OK;
+            }
+            if (!QueryCloseSolution()) {
+                return HResult.E_ABORT;
+            }
+            CloseCore();
             return HResult.S_OK;
         }
 
+        /// <summary>
+        /// Closes the solution.
+        /// </summary>
+        /// <param name="SaveFirst">
+        /// True to save first. If anything is unsaved, the Save Changes window is shown and the solution
+        /// closes once the user answers; otherwise it closes straight away.
+        /// </param>
         public void Close(bool SaveFirst = false) {
             if (SaveFirst) {
-                IEnumerable<VSHierarchyNode> nodes = vsHierarchy.Root.Children;
-                IEnumerable<VSHierarchyNode> thoseNodesWeWant = nodes
+                List<VSHierarchyNode> thoseNodesWeWant = vsHierarchy.Root.DescendantsAndSelf
                     .Where(x =>
                         (x.ExternalObject is EnvDTE.Project prj && prj.IsDirty) ||
-                        (x.ExternalObject is EnvDTE.ProjectItem item && item.IsDirty) ||
-                        (x.ExternalObject is EnvDTE.Solution sln && sln.IsDirty));
-                if (thoseNodesWeWant.Any()) {
+                        (x.ExternalObject is EnvDTE.ProjectItem item && item.IsDirty))
+                    .ToList();
+                if (IsDirty) {
+                    thoseNodesWeWant.Insert(0, vsHierarchy.Root);
+                }
+                if (thoseNodesWeWant.Count > 0) {
                     utilityService.ShowSaveAllChanges(
                         thoseNodesWeWant,
                         onSave: () => Marshal.ThrowExceptionForHR(CloseInternal()),
                         onDontSave: () => Marshal.ThrowExceptionForHR(CloseNoSave()),
                         onCancel: () => { });
+                } else {
+                    Marshal.ThrowExceptionForHR(CloseInternal());
                 }
             } else {
                 Marshal.ThrowExceptionForHR(CloseNoSave());
@@ -238,82 +284,65 @@ namespace RuntimeSpy.ProjectSystem.Core {
             return proj is not null;
         }
 
+        /// <summary>
+        /// Finds a solution folder by its path in the solution, such as src/tests (slashes or backslashes,
+        /// leading and trailing ones optional, case ignored).
+        /// </summary>
+        /// <param name="relativeFolderPath">The path of the folder inside the solution.</param>
+        /// <param name="node">The folder node, when found.</param>
+        /// <returns>True if the folder exists.</returns>
         public bool TryGetChildFolderNode(string relativeFolderPath, [NotNullWhen(true)] out VSHierarchyNode? node) {
-            node = null;
-
-            string rootFolderPath = this.slnFile.Directory.Path.ToString();
-            string targetFolderPath = Path.GetFullPath(Path.Combine(rootFolderPath, relativeFolderPath));
-
-            VSHierarchyNode? foundNode = TryFindOne(vsHierarchy.Root);
-            node = foundNode;
+            string wanted = "/" + relativeFolderPath.Replace('\\', '/').Trim('/') + "/";
+            node = vsHierarchy.Items
+                .OfType<SolutionItemNode>()
+                .FirstOrDefault(x => x.Model is SolutionFolderModel folder && string.Equals(folder.Path, wanted, StringComparison.OrdinalIgnoreCase));
             return node is not null;
-
-            VSHierarchyNode? TryFindOne(VSHierarchyNode baseNode) {
-                if (baseNode.TypeGuid == GUID_SLN_FOLDER && baseNode.ExternalObject is EnvDTE.ProjectItem prjItem && prjItem.FileCount > 0) {
-                    string folderPath = Path.GetFullPath(prjItem.FileNames[1]);
-
-                    if (string.Equals(folderPath, targetFolderPath, StringComparison.OrdinalIgnoreCase))
-                        return baseNode;
-                }
-
-                foreach (VSHierarchyNode child in baseNode.Children) {
-                    VSHierarchyNode? search = TryFindOne(child);
-                    if (search is not null)
-                        return search;
-                }
-
-                return null;
-            }
         }
 
-        public int CreateProject(ref Guid rguidProjectType, string lpszMoniker, string lpszLocation, string lpszName, uint grfCreateFlags, ref Guid iidProject, out nint ppProject) => throw new NotImplementedException();
-        public int SaveSolutionElement(uint grfSaveOpts, IVsHierarchy pHier, uint docCookie) => throw new NotImplementedException();
-        public int CloseSolutionElement(uint grfCloseOpts, IVsHierarchy pHier, uint docCookie) => throw new NotImplementedException();
-        public int OpenSolutionFile(uint grfOpenOpts, string pszFilename) => throw new NotImplementedException();
-        public int CreateSolution(string lpszLocation, string lpszName, uint grfCreateFlags) => throw new NotImplementedException();
-        public int GetProjectFactory(uint dwReserved, Guid[] pguidProjectType, string pszMkProject, out IVsProjectFactory ppProjectFactory) => throw new NotImplementedException();
-        public int QueryRenameProject(IVsProject pProject, string pszMkOldName, string pszMkNewName, uint dwReserved, out int pfRenameCanContinue) => throw new NotImplementedException();
-        public int CreateNewProjectViaDlg(string pszExpand, string pszSelect, uint dwReserved) => throw new NotImplementedException();
-        public int GetProjectFilesInSolution(uint grfGetOpts, uint cProjects, string[] rgbstrProjectNames, out uint pcProjectsFetched) => throw new NotImplementedException();
-        public int CanCreateNewProjectAtLocation(int fCreateNewSolution, string pszFullProjectFilePath, out int pfCanCreate) => throw new NotImplementedException();
-        public int GetProjectFactory(uint dwReserved, ref Guid pguidProjectType, string pszMkProject, out IVsProjectFactory ppProjectFactory) => throw new NotImplementedException();
-        public int CreateNewProjectViaDlgEx(string pszDlgTitle, string pszTemplateDir, string pszExpand, string pszSelect, string pszHelpTopic, uint cnpvdeFlags, IVsBrowseProjectLocation pBrowse) => throw new NotImplementedException();
-        public int GetUniqueUINameOfProject(IVsHierarchy pHierarchy, out string pbstrUniqueName) => throw new NotImplementedException();
-        public int UpdateProjectFileLocationForUpgrade(string pszCurrentLocation, string pszUpgradedLocation) => throw new NotImplementedException();
-        public Guid GetGuidOfProjectFile(string pszProjectFile) => throw new NotImplementedException();
-        public int AddNewProjectFromTemplate(string szTemplatePath, Array rgCustomParams, string szTargetFramework, string szDestinationFolder, string szProjectName, IVsHierarchy pParent, out IVsHierarchy ppNewProj) => throw new NotImplementedException();
-        public int AddExistingProject(string szFullPath, IVsHierarchy pParent, out IVsHierarchy ppNewProj) => throw new NotImplementedException();
-        public int BrowseForExistingProject(string szDialogTitle, string szStartupLocation, Guid preferedProjectType, out string pbstrSelected) => throw new NotImplementedException();
-        public EnvDTE.Project Item(object index) => throw new NotImplementedException();
-        public IEnumerator GetEnumerator() => throw new NotImplementedException();
-        public void SaveAs(string FileName) => throw new NotImplementedException();
-        public EnvDTE.Project AddFromTemplate(string FileName, string Destination, string ProjectName, bool Exclusive = false) => throw new NotImplementedException();
-        public EnvDTE.Project AddFromFile(string FileName, bool Exclusive = false) => throw new NotImplementedException();
-        public void Open(string FileName) => throw new NotImplementedException();
-        public void Remove(EnvDTE.Project proj) => throw new NotImplementedException();
-        public void Create(string Destination, string Name) => throw new NotImplementedException();
-        public string ProjectItemsTemplatePath(string ProjectKind) => throw new NotImplementedException();
-        public string get_TemplatePath(string ProjectType) => throw new NotImplementedException();
+        /// <summary>
+        /// Gets a top-level project or solution folder by its 1-based index, unique name or name.
+        /// </summary>
+        /// <param name="index">An int or a string.</param>
+        /// <returns>The project.</returns>
+        public EnvDTE.Project Item(object index) => projects.Item(index);
 
-        public EnvDTE.Properties Properties => throw new NotImplementedException();
+        public IEnumerator GetEnumerator() => projects.GetEnumerator();
 
-        public Globals Globals => throw new NotImplementedException();
+        /// <summary>
+        /// The properties of the solution: Name, Path and Description.
+        /// </summary>
+        public EnvDTE.Properties Properties => properties ??= new DTEPropertyCollection(DTE, this)
+            .Add("Name", () => SolutionName)
+            .Add("Path", () => FullName)
+            .Add("Description", () => model?.Description ?? string.Empty, value => {
+                EnsureModel().Description = Convert.ToString(value);
+                IsDirty = true;
+            });
 
-        public Projects Projects => throw new NotImplementedException();
+        public Globals Globals => globals;
 
-        public EnvDTE.Project AddSolutionFolder(string Name) => throw new NotImplementedException();
-        public string GetProjectTemplate(string TemplateName, string Language) => throw new NotImplementedException();
-        public string GetProjectItemTemplate(string TemplateName, string Language) => throw new NotImplementedException();
-        public Templates GetProjectItemTemplates(string Language, string CustomDataSignature) => throw new NotImplementedException();
-        public EnvDTE.Project AddFromTemplateEx(string FileName, string Destination, string ProjectName, string SolutionName, bool Exclusive = true, uint Options = 0) => throw new NotImplementedException();
+        /// <summary>
+        /// The top-level projects and solution folders.
+        /// </summary>
+        public Projects Projects => projects;
 
         #region Unique Names
 
+        /// <summary>
+        /// The unique name of a project: the one its automation object gives, or else the path of its
+        /// project file relative to the solution folder (which is what Visual Studio uses).
+        /// </summary>
+        string GetUniqueName(SolutionItemNode node) {
+            if (node.ExternalObject is EnvDTE.Project project && !string.IsNullOrEmpty(project.UniqueName)) {
+                return project.UniqueName;
+            }
+            return node.FilePath is null ? node.Name : GetStoredPath(SolutionPaths.ToUPath(node.FilePath));
+        }
+
         public int GetProjectOfUniqueName(string pszUniqueName, [MaybeNull] out IVsHierarchy ppHierarchy) {
-            IEnumerable<ConcreteProjectWithNode> nodes = EnumerateAllConcreteProjectsWithNodes();
-            ConcreteProjectWithNode found = nodes.FirstOrDefault(x => x.Project.UniqueName.Equals(pszUniqueName, StringComparison.OrdinalIgnoreCase));
-            if (found.Project is not null && found.Node is not null) {
-                ppHierarchy = found.Node.NestedHierarchy!;
+            SolutionItemNode? found = ProjectNodes.FirstOrDefault(x => string.Equals(GetUniqueName(x), pszUniqueName, StringComparison.OrdinalIgnoreCase));
+            if (found?.NestedHierarchy is not null) {
+                ppHierarchy = found.NestedHierarchy;
                 return HResult.S_OK;
             }
             ppHierarchy = null!;
@@ -321,8 +350,9 @@ namespace RuntimeSpy.ProjectSystem.Core {
         }
 
         public int GetUniqueNameOfProject(IVsHierarchy pHierarchy, out string pbstrUniqueName) {
-            if (pHierarchy is VSHierarchyNode n && n.ExternalObject is EnvDTE.Project prj) {
-                pbstrUniqueName = prj.UniqueName;
+            SolutionItemNode? node = FindProjectNode(pHierarchy);
+            if (node is not null) {
+                pbstrUniqueName = GetUniqueName(node);
                 return HResult.S_OK;
             }
 
@@ -339,7 +369,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
 
             string s = NameUtils.GenerateUniqueName(lpszRoot);
             while (ContainsProjectWithName(s, PROJECT_STRING_COMPARISON))
-                s = NameUtils.GenerateUniqueName(lpszRoot);
+                s = NameUtils.GenerateUniqueName(s);
 
             pbstrProjectName = s;
             return HResult.S_OK;
@@ -347,59 +377,30 @@ namespace RuntimeSpy.ProjectSystem.Core {
 
         #endregion
 
-        #region Virtual Projects
-
-        public int AddVirtualProjectEx(IVsHierarchy pHierarchy, uint grfAddVPFlags, ref Guid rguidProjectID) => throw new NotImplementedException();
-        public int RemoveVirtualProject(IVsHierarchy pHierarchy, uint grfRemoveVPFlags) => throw new NotImplementedException();
-        public int GetVirtualProjectFlags(IVsHierarchy pHierarchy, out uint pgrfAddVPFlags) => throw new NotImplementedException();
-        public int AddVirtualProject(IVsHierarchy pHierarchy, uint grfAddVPFlags) => throw new NotImplementedException();
-
-        #endregion
-
         #region GUIDs
 
+        /// <summary>
+        /// Gets the hierarchy of a project from its project ID (VSHPROPID_ProjectIDGuid, not the project type).
+        /// For an unloaded project this is its stub hierarchy.
+        /// </summary>
+        /// <param name="rguidProjectID">The project ID.</param>
+        /// <param name="ppHierarchy">The hierarchy.</param>
+        /// <returns>S_OK, or E_FAIL if no project has this ID.</returns>
         public int GetProjectOfGuid(ref Guid rguidProjectID, [MaybeNull] out IVsHierarchy ppHierarchy) {
-            Guid guidProjectID = rguidProjectID;
-            EnvDTEProjectWithNode node = EnumerateAllProjectsWithNodes().FirstOrDefault(x => x.Node.TypeGuid == guidProjectID);
-
-            if (node.Project is null || node.Node is null) {
-                // We got default(EnvDTEProjectWithNode)
-                ppHierarchy = null;
-                return HResult.E_FAIL;
-            }
-
-            // Else, we found it.
-            ppHierarchy = node.Node.NestedHierarchy;
-            return HResult.S_OK;
+            ppHierarchy = FindProjectNode(rguidProjectID)?.NestedHierarchy;
+            return ppHierarchy is null ? HResult.E_FAIL : HResult.S_OK;
         }
 
+        /// <summary>
+        /// Gets the project ID of a project.
+        /// </summary>
+        /// <param name="pHierarchy">The hierarchy of the project.</param>
+        /// <param name="pguidProjectID">The project ID.</param>
+        /// <returns>S_OK, or E_INVALIDARG for a hierarchy that is not a project of this solution.</returns>
         public int GetGuidOfProject(IVsHierarchy pHierarchy, out Guid pguidProjectID) {
-            if (pHierarchy is not VSHierarchy vsh) {
-                pguidProjectID = Guid.Empty;
-                return HResult.E_POINTER;
-            }
-
-            pguidProjectID = vsh.Root.TypeGuid;
-            return HResult.S_OK;
-        }
-
-        #endregion
-
-        #region Project Loads
-
-        public int ReloadProject(ref Guid guidProjectID) {
-            Marshal.ThrowExceptionForHR(GetProjectOfGuid(ref guidProjectID, out IVsHierarchy? ppHierarchy));
-            VSHierarchyNode hierarchyNode = (VSHierarchyNode)ppHierarchy!;
-            hierarchyNode.ProjectUnloadStatus = _VSProjectUnloadStatus.UNLOADSTATUS_UnloadedByUser;
-            hierarchyNode.ProjectUnloadStatus = null;
-            return HResult.S_OK;
-        }
-
-        public int UnloadProject(ref Guid guidProjectID, uint dwUnloadStatus) {
-            Marshal.ThrowExceptionForHR(GetProjectOfGuid(ref guidProjectID, out IVsHierarchy? ppHierarchy));
-            VSHierarchyNode hierarchyNode = (VSHierarchyNode)ppHierarchy!;
-            hierarchyNode.ProjectUnloadStatus = (_VSProjectUnloadStatus)dwUnloadStatus;
-            return HResult.S_OK;
+            SolutionItemNode? node = FindProjectNode(pHierarchy);
+            pguidProjectID = node?.ProjectID ?? Guid.Empty;
+            return node is null ? HResult.E_INVALIDARG : HResult.S_OK;
         }
 
         #endregion
@@ -424,12 +425,21 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <returns>
         /// S_OK
         /// </returns>
+        /// <remarks>
+        /// <para>
+        ///   Loaded and unloaded flags select ordinary projects; the virtual flags select virtual projects
+        ///   (visible ones have ADDVP_AddToProjectWindow). EPF_MATCHTYPE, EPF_FAULTED and EPF_NOTFAULTED then
+        ///   narrow that selection down. Solution folders are never included.
+        /// </para>
+        /// </remarks>
         public int GetProjectEnum(uint grfEnumFlags, ref Guid rguidEnumOnlyThisType, out IEnumHierarchies ppenum) {
             __VSENUMPROJFLAGS enumProjFlags = (__VSENUMPROJFLAGS)grfEnumFlags;
             __VSENUMPROJFLAGS2 enumProjFlags2 = (__VSENUMPROJFLAGS2)grfEnumFlags;
 
             bool thoseLoadedInSolution = enumProjFlags.HasFlag(__VSENUMPROJFLAGS.EPF_LOADEDINSOLUTION);
             bool thoseUnloadedInSolution = enumProjFlags.HasFlag(__VSENUMPROJFLAGS.EPF_UNLOADEDINSOLUTION);
+            bool virtualVisible = enumProjFlags.HasFlag(__VSENUMPROJFLAGS.EPF_VIRTUALVISIBLEPROJECT);
+            bool virtualHidden = enumProjFlags.HasFlag(__VSENUMPROJFLAGS.EPF_VIRTUALNONVISIBLEPROJECT);
             bool matchTypes = enumProjFlags.HasFlag(__VSENUMPROJFLAGS.EPF_MATCHTYPE);
 
             bool faulted = enumProjFlags2.HasFlag(__VSENUMPROJFLAGS2.EPF_FAULTED);
@@ -438,42 +448,32 @@ namespace RuntimeSpy.ProjectSystem.Core {
             bool typeExists = !Unsafe.IsNullRef(ref rguidEnumOnlyThisType);
             Guid guidEnumOnlyThisType = typeExists ? rguidEnumOnlyThisType : Guid.Empty;
 
-            IEnumerable<ConcreteProjectWithNode> projects = EnumerateAllConcreteProjectsWithNodes()
+            IEnumerable<SolutionItemNode> projects = ProjectNodes
                 .Where(x => {
-                    if (thoseLoadedInSolution) {
-                        if (x.Node.ProjectUnloadStatus is null) {
-                            return true;
-                        }
+                    bool selected;
+                    if (x.IsVirtualProject) {
+                        bool visible = (x.VirtualProjectFlags!.Value & (uint)__VSADDVPFLAGS.ADDVP_AddToProjectWindow) != 0;
+                        selected = visible ? virtualVisible : virtualHidden;
+                    } else {
+                        selected = x.ProjectUnloadStatus is null ? thoseLoadedInSolution : thoseUnloadedInSolution;
+                    }
+                    if (!selected) {
+                        return false;
                     }
 
-                    if (thoseUnloadedInSolution) {
-                        if (x.Node.ProjectUnloadStatus is not null) {
-                            return true;
-                        }
+                    if (matchTypes && typeExists && x.TypeGuid != guidEnumOnlyThisType) {
+                        return false;
                     }
 
-                    if (matchTypes && typeExists) {
-                        if (x.Node.TypeGuid == guidEnumOnlyThisType) {
-                            return true;
-                        }
+                    // Only one of the two narrows the selection; both (or neither) means "either".
+                    if (faulted != nonFaulted && x.IsFaulted != faulted) {
+                        return false;
                     }
 
-                    if (faulted) {
-                        if (x.Node.IsFaulted) {
-                            return true;
-                        }
-                    }
-
-                    if (nonFaulted) {
-                        if (!x.Node.IsFaulted) {
-                            return true;
-                        }
-                    }
-
-                    return false;
+                    return true;
                 });
 
-            IEnumerable<IVsHierarchy> filter = projects.Select(x => x.Node.NestedHierarchy!);
+            IEnumerable<IVsHierarchy> filter = projects.Select(x => x.NestedHierarchy!).Where(x => x is not null);
             ppenum = new EnumHierarchies(filter.ToArray());
             return HResult.S_OK;
         }
@@ -551,23 +551,16 @@ namespace RuntimeSpy.ProjectSystem.Core {
 
         #region Not Supported and Abstract members
 
-        public object get_Extender(string ExtenderName) => throw new NotImplementedException();
-        public object ExtenderNames => throw new NotImplementedException();
-        public string ExtenderCATID => throw new NotImplementedException();
-        public int OpenSolutionViaDlg(string pszStartDirectory, int fDefaultToAllProjectsFilter) => throw new NotImplementedException();
+        /// <summary>
+        /// No extender providers are registered, so there are no extenders.
+        /// </summary>
+        /// <param name="ExtenderName">The extender name.</param>
+        /// <returns>Null.</returns>
+        public object get_Extender(string ExtenderName) => null!;
 
-        public int CheckForAndSaveDeferredSaveSolution(int fCloseSolution, string pszMessage, string pszTitle, uint grfFlags) => throw new NotImplementedException();
+        public object ExtenderNames => Array.Empty<object>();
 
-        //
-        // Projref
-        //
-
-        public int GetProjectOfProjref(string pszProjref, out IVsHierarchy ppHierarchy, out string pbstrUpdatedProjref, VSUPDATEPROJREFREASON[] puprUpdateReason) => throw new NotImplementedException();
-        public int GetProjrefOfProject(IVsHierarchy pHierarchy, out string pbstrProjref) => throw new NotImplementedException();
-        public int GetItemOfProjref(string pszProjref, out IVsHierarchy ppHierarchy, out uint pitemid, out string pbstrUpdatedProjref, VSUPDATEPROJREFREASON[] puprUpdateReason) => throw new NotImplementedException();
-        public int GetProjrefOfItem(IVsHierarchy pHierarchy, uint itemid, out string pbstrProjref) => throw new NotImplementedException();
-        public int GetItemInfoOfProjref(string pszProjref, int propid, out object pvar) => throw new NotImplementedException();
-        public int GetProjectInfoOfProjref(string pszProjref, int propid, out object pvar) => throw new NotImplementedException();
+        public string ExtenderCATID => EnvDTE.Constants.vsCATIDSolutionBrowseObject;
 
         /// <summary>
         /// Writes or updates the solution user options file (*.suo).
@@ -608,12 +601,6 @@ namespace RuntimeSpy.ProjectSystem.Core {
             return 0;
         }
 
-        public int AdviseSolutionEventsEx(ref Guid guidCallerId, object pSink, out uint pdwCookie) => throw new NotImplementedException();
-        public int BatchProjectAction(uint action, uint dwFlags, uint dwNumProjects, Guid[] rgProjects, out IVsBatchProjectActionContext pContext) => throw new NotImplementedException();
-        public int IsBatchProjectActionBlocking(uint action, uint dwFlags, uint dwNumProjects, Guid[] rgProjects, out int pfIsBlocking) => throw new NotImplementedException();
-        public int GetCurrentBatchProjectAction(out IVsBatchProjectActionContext pContext) => throw new NotImplementedException();
-        public void ResolveFaultedProjects(uint cHierarchies, IVsHierarchy[] rgHierarchies, IVsPropertyBag pProjectFaultResolutionContext, out uint pcResolved, out uint pcFailed) => throw new NotImplementedException();
-
         #endregion
 
         #region Solution Events
@@ -622,21 +609,25 @@ namespace RuntimeSpy.ProjectSystem.Core {
             return ((IVsSolution)this).AdviseSolutionEvents(pSink, out pdwCookie);
         }
 
+        // Cookies are the index in solutionEvents plus one: 0 is VSCOOKIE_NIL, which callers treat as "not advised".
         int IVsSolution.AdviseSolutionEvents(IVsSolutionEvents pSink, out uint pdwCookie) {
-            uint index = (uint)solutionEvents.Count;
-            pdwCookie = index;
+            if (pSink is null) {
+                pdwCookie = 0;
+                return HResult.E_INVALIDARG;
+            }
             solutionEvents.Add(pSink);
+            pdwCookie = (uint)solutionEvents.Count;
             OnSolutionEventsAdded(pSink);
-            return 0;
+            return HResult.S_OK;
         }
 
         int IVsSolution2.UnadviseSolutionEvents(uint dwCookie) => ((IVsSolution)this).UnadviseSolutionEvents(dwCookie);
 
         int IVsSolution.UnadviseSolutionEvents(uint dwCookie) {
-            if (dwCookie < 0 || dwCookie >= solutionEvents.Count)
-                return unchecked((int)0x80004005);
-            solutionEvents[(int)dwCookie] = null;
-            return 0;
+            if (dwCookie == 0 || dwCookie > solutionEvents.Count || solutionEvents[(int)dwCookie - 1] is null)
+                return HResult.E_INVALIDARG;
+            solutionEvents[(int)dwCookie - 1] = null;
+            return HResult.S_OK;
         }
 
         #endregion
@@ -663,33 +654,80 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// E_INVALIDARG if either or both of the parameters aren't <see cref="VSHierarchyNode"/>,
         /// otherwise S_OK.
         /// </returns>
+        /// <summary>
+        /// Moves a project into a solution folder, or back to the solution node.
+        /// </summary>
+        /// <param name="pProject">The hierarchy of the project.</param>
+        /// <param name="pParent">The nested hierarchy of a solution folder, or null (or the solution hierarchy) for the solution node.</param>
+        /// <returns>
+        /// E_INVALIDARG if <paramref name="pProject"/> is not a project of this solution, otherwise S_OK.
+        /// </returns>
         public int SetProjectParent(IVsHierarchy pProject, IVsHierarchy pParent) {
-            if (pProject is not VSHierarchyNode project || pParent is not VSHierarchyNode parent)
+            SolutionItemNode? project = FindProjectNode(pProject);
+            if (project is null)
                 return HResult.E_INVALIDARG;
-            project.Parent = parent;
-            return HResult.S_OK;
-        }
+            VSHierarchyNode parent = ResolveParent(pParent);
+            if (project.Parent == parent)
+                return HResult.S_OK;
 
-        public int EnsureProjectsAreLoaded(uint cProjects, Guid[] guidProjects, uint grfFlags) {
-            Debug.Assert(cProjects == guidProjects.Length);
-
-            // grfFlags is a __VSPROJECTLOADFLAGS, but its values are undocumented. :(
-
-            IEnumerable<ConcreteProjectWithNode> projectsThatWeWant = EnumerateAllConcreteProjectsWithNodes().Where(x => guidProjects.Contains(x.Node.TypeGuid));
-            int numActuallyUnLoaded = projectsThatWeWant.Count(x => x.Node.ProjectUnloadStatus is not null);
-
-            if (numActuallyUnLoaded != projectsThatWeWant.Count()) {
-                return HResult.S_FALSE;
+            vsHierarchy.MoveItem(project, parent, parent.LastChild);
+            if (project.Model is SolutionItemModel item) {
+                item.MoveToFolder((parent as SolutionItemNode)?.Model as SolutionFolderModel);
+                IsDirty = true;
             }
-
             return HResult.S_OK;
         }
 
+        /// <summary>
+        /// Gets a solution property (__VSPROPID), or else a property of the solution node.
+        /// </summary>
+        /// <param name="propid">A __VSPROPID or VSHPROPID value.</param>
+        /// <param name="pvar">The value.</param>
+        /// <returns>S_OK, or the result of the hierarchy for other properties.</returns>
         public int GetProperty(int propid, out object pvar) {
+            switch ((__VSPROPID)propid) {
+                case __VSPROPID.VSPROPID_SolutionDirectory:
+                    pvar = SolutionRootDirectory.EndsWith("/", StringComparison.Ordinal) ? SolutionRootDirectory : SolutionRootDirectory + "/";
+                    return HResult.S_OK;
+                case __VSPROPID.VSPROPID_SolutionFileName:
+                    pvar = FullName;
+                    return HResult.S_OK;
+                case __VSPROPID.VSPROPID_SolutionBaseName:
+                    pvar = SolutionName;
+                    return HResult.S_OK;
+                case __VSPROPID.VSPROPID_UserOptionsFileName:
+                    pvar = GetSuoFilePath();
+                    return HResult.S_OK;
+                case __VSPROPID.VSPROPID_IsSolutionOpen:
+                    pvar = IsOpen;
+                    return HResult.S_OK;
+                case __VSPROPID.VSPROPID_IsSolutionDirty:
+                    pvar = IsDirty;
+                    return HResult.S_OK;
+                case __VSPROPID.VSPROPID_ProjectCount:
+                    pvar = ProjectNodes.Count();
+                    return HResult.S_OK;
+                case __VSPROPID.VSPROPID_IsSolutionSaveAsRequired:
+                    pvar = isTemporary;
+                    return HResult.S_OK;
+                case __VSPROPID.VSPROPID_IsSolutionOpening:
+                    pvar = false;
+                    return HResult.S_OK;
+                case __VSPROPID.VSPROPID_CountOfProjectsBeingLoaded:
+                    pvar = 0;
+                    return HResult.S_OK;
+                case __VSPROPID.VSPROPID_SolutionNodeCaption:
+                    pvar = vsHierarchy.Root.Caption;
+                    return HResult.S_OK;
+            }
             return vsHierarchy.GetProperty(VSItemID.Root, propid, out pvar);
         }
 
         public int SetProperty(int propid, object var) {
+            if (propid == (int)__VSPROPID.VSPROPID_SolutionNodeCaption) {
+                vsHierarchy.Root.Caption = var as string ?? null!;
+                return HResult.S_OK;
+            }
             return vsHierarchy.SetProperty(VSItemID.Root, propid, var);
         }
 
@@ -697,46 +735,12 @@ namespace RuntimeSpy.ProjectSystem.Core {
             return EnumerateAllProjects().Any(x => x.Name.Equals(name, stringComparison));
         }
 
-        public int OnAfterRenameProject(IVsProject pProject, string pszMkOldName, string pszMkNewName, uint dwReserved) {
-            if (pszMkNewName != pszMkOldName) {
-                if (pProject is not VSHierarchyNode node)
-                    return HResult.E_NOTIMPL;
-
-                VSHierarchyNode hierarchy = node.Parent!;
-                hierarchy.Name = pszMkNewName;
-            }
-
-            return HResult.S_OK;
-        }
-
-        public int EnsureProjectIsLoaded(ref Guid guidProject, uint grfFlags) {
-            return EnsureProjectsAreLoaded(0, new[] { guidProject }, grfFlags);
-        }
         public int EnsureSolutionIsLoaded(uint grfFlags) {
             return 0;
         }
 
         public int GenerateNextDefaultProjectName(string pszBaseName, string pszLocation, out string pbstrProjectName) {
             return GenerateUniqueProjectName(pszBaseName, out pbstrProjectName);
-        }
-
-        public int GetProjectTypeGuid(uint dwReserved, string pszMkProject, out Guid pguidProjectType) {
-            Guid? result = Search(vsHierarchy.Root);
-            pguidProjectType = result ?? Guid.Empty;
-            return result is not null ? HResult.S_OK : HResult.DISP_E_MEMBERNOTFOUND;
-
-            Guid? Search(VSHierarchyNode node) {
-                if (node.ExternalObject is EnvDTE.Project prj && prj.UniqueName.Equals(pszMkProject, StringComparison.OrdinalIgnoreCase))
-                    return node.TypeGuid;
-
-                foreach (VSHierarchyNode child in node.Children) {
-                    Guid? guid = Search(child);
-                    if (guid is not null)
-                        return guid;
-                }
-
-                return null;
-            }
         }
 
         public int UpdateProjectFileLocation(IVsHierarchy pHierarchy) => 0;
@@ -748,8 +752,41 @@ namespace RuntimeSpy.ProjectSystem.Core {
             return HResult.S_OK;
         }
 
+        /// <summary>
+        /// Finds the project item of a file, among the solution items and the items of every loaded project.
+        /// </summary>
+        /// <param name="FileName">The full path of the file.</param>
+        /// <returns>The item, or null if no project has the file (as in Visual Studio).</returns>
         public ProjectItem FindProjectItem(string FileName) {
-            return (ProjectItem)vsHierarchy.Root.Children.First(x => x.ExternalObject is ProjectItem item && item.FileNames[1].Equals(FileName, StringComparison.OrdinalIgnoreCase)).ExternalObject!;
+            foreach (VSHierarchyNode node in vsHierarchy.Items) {
+                if (node.ExternalObject is ProjectItem item && Matches(item)) {
+                    return item;
+                }
+                if (node.ExternalObject is EnvDTE.Project project && node is SolutionItemNode { IsProject: true } && project.ProjectItems is { } items) {
+                    ProjectItem? found = Search(items);
+                    if (found is not null) {
+                        return found;
+                    }
+                }
+            }
+            return null!;
+
+            ProjectItem? Search(ProjectItems items) {
+                foreach (ProjectItem item in DTEEnumHelpers.Enumerate(items)) {
+                    if (Matches(item)) {
+                        return item;
+                    }
+                    if (item.ProjectItems is { } children) {
+                        ProjectItem? found = Search(children);
+                        if (found is not null) {
+                            return found;
+                        }
+                    }
+                }
+                return null;
+            }
+
+            bool Matches(ProjectItem item) => item.FileCount > 0 && SolutionPaths.AreSame(item.FileNames[1], FileName);
         }
 
         #endregion

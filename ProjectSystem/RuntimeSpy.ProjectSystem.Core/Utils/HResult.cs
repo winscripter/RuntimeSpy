@@ -26,5 +26,10 @@ namespace RuntimeSpy.ProjectSystem.Core.Utils {
         public const int E_FAIL = unchecked((int)0x80004005);
         public const int E_INVALIDARG = unchecked((int)0x80070057);
         public const int DISP_E_MEMBERNOTFOUND = unchecked((int)0x80020003);
+        public const int E_ABORT = unchecked((int)0x80004004);
+        public const int OLE_E_PROMPTSAVECANCELLED = unchecked((int)0x8004000C);
+        public const int REGDB_E_CLASSNOTREG = unchecked((int)0x80040154);
+        public const int HRESULT_FILE_NOT_FOUND = unchecked((int)0x80070002);      // HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND)
+        public const int HRESULT_FILE_EXISTS = unchecked((int)0x80070050);         // HRESULT_FROM_WIN32(ERROR_FILE_EXISTS)
     }
 }

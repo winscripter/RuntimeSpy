@@ -74,6 +74,17 @@ namespace RuntimeSpy.ProjectSystem.Core {
         protected virtual void DeleteCore() {
         }
 
+        /// <summary>
+        /// The node of this project inside its own hierarchy (usually the root).
+        /// </summary>
+        public VSHierarchyNode HierarchyNode => hierarchyNode;
+
+        /// <summary>
+        /// The hierarchy of this project: the files and folders it holds. The solution nests it under
+        /// the project's node in the solution hierarchy.
+        /// </summary>
+        public VSHierarchy? Hierarchy => hierarchyNode.Hierarchy;
+
         [Import]
         public DTE DTE { get; set; } = null!;
 
@@ -142,7 +153,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
             }
             set {
                 EnsurePresent();
-                CheckProjectName(projectName);
+                CheckProjectName(value);
                 if (projectName != value) {
                     RaisePropertyChanging(nameof(Name));
                     projectName = value;

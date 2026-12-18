@@ -17,7 +17,6 @@
     <Project Path="ProjectSystem/RuntimeSpy.ProjectSystem.Core.UI.Razor/RuntimeSpy.ProjectSystem.Core.UI.Razor.csproj" Id="b53266f9-9405-40ca-aede-07fdfd5c4a90" />
     <Project Path="ProjectSystem/RuntimeSpy.ProjectSystem.Core/RuntimeSpy.ProjectSystem.Core.csproj" Id="3f88825c-893a-4ef8-98f9-be19457ace6a" />
     <Project Path="ProjectSystem/RuntimeSpy.ProjectSystem.Core.Tests/RuntimeSpy.ProjectSystem.Core.Tests.csproj" />
-    <Project Path="ProjectSystem/RuntimeSpy.ProjectSystem.Roslyn/RuntimeSpy.ProjectSystem.Roslyn.csproj" Id="c2650130-5bd6-4b2f-902f-b72990e09703" />
   </Folder>
   <Folder Name="/RuntimeSpy/">
     <Project Path="RuntimeSpy/devenv/devenv.csproj" Id="17b5e76e-1218-4570-b17c-2af51893c76f" />

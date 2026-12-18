@@ -16,7 +16,11 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
+using System;
+using System.Collections.Generic;
+
 namespace RuntimeSpy.ProjectSystem.Core {
     public interface IProjectSystemUtilityService {
+        void ShowSaveAllChanges(IEnumerable<VSHierarchyNode> unsavedFilesAndProjects, Action onSave, Action onDontSave, Action onCancel);
     }
 }

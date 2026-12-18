@@ -1,4 +1,6 @@
 ﻿@page "/"
+@using ClassicUI
+@using ClassicUI.Core
 @using RuntimeSpy
 @using RuntimeSpy.Contracts.Application.Extensibility
 @using RuntimeSpy.Contracts.Application.Menus
@@ -14,6 +16,7 @@
 @inject HttpClient Http
 @inject IToolBarService ToolBarService
 @inject IronRuntime Iron
+@inject IScopedClassicUIComponents Classic
 
 @code {
     protected override async Task OnAfterRenderAsync(bool firstRender) {
@@ -47,6 +50,13 @@
                 explorerItem.Shortcut = MenuShortcut.Parse("Ctrl+Alt+E");
                 explorerItem.Clicked += _ => Iron.Documents.OpenAsync<devenv.Explorer.FileExplorerView>("vm-explorer", "File Explorer");
             }
+
+            ToolBarItem example = new("🗂️", "Example", false);
+            example.OnClick += async (sender, e) => Classic.Add(
+@<ClassicWindow Title="Example window">
+Hello, world!</ClassicWindow>
+            );
+            app.ToolBarService.GetOrAddGroup(3).Add(example);
 
             await app.ToolBarService.UpdateAsync();
 

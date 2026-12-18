@@ -1,5 +1,17 @@
-﻿@inherits LayoutComponentBase
+﻿@using ClassicUI
+@inherits LayoutComponentBase
 <div class="page">
+    <ApplyClassicUI Theme="cuiTheme"
+                    Accent="@cuiAccent"
+                    DarkMode="cuiDark"
+                    AccentTitleBars="cuiAccentTitleBars"
+                    AccentBorders="cuiAccentBorders"
+                    AccentShell="cuiAccentShell">
+        @foreach (RenderFragment renderable in cuiRenderables)
+        {
+            @renderable
+        }
+    </ApplyClassicUI>
     @Body
     @if (ShowLockScreen) {
         <LockScreen />

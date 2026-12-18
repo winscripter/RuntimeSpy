@@ -16,7 +16,9 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
+using ClassicUI.Core;
 using devenv;
+using devenv.Layout;
 using devenv.ToolBars;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
@@ -31,5 +33,5 @@ builder.Services.AddIron();
 
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 builder.Services.AddSingleton<IToolBarService>(new ToolBarService());
-
+builder.Services.AddSingleton<IScopedClassicUIComponents>(new MainLayout.ScopedClassicUIComponents());
 await builder.Build().RunAsync();

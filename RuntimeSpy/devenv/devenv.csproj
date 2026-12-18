@@ -14,6 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\ClassicUI\ClassicUI\ClassicUI.csproj" />
     <ProjectReference Include="..\..\Extensions\Decompilers\RuntimeSpy.Extensions.Decompilers.Disassembly\Disassembly.csproj" />
     <ProjectReference Include="..\..\Extensions\HelpViewer\RuntimeSpy.Extensions.HelpViewer\RuntimeSpy.Extensions.HelpViewer.csproj" />
     <ProjectReference Include="..\..\Extensions\RubberDuck\RuntimeSpy.Extensions.RubberDuck\RuntimeSpy.Extensions.RubberDuck.csproj" />

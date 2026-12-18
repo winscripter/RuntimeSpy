@@ -1,0 +1,30 @@
+﻿@using RuntimeSpy.Contracts.ProjectSystem.Basic
+
+<div class="hierarchy-node @(Node.AlwaysExpanded || Node.IsEmpty ? "hierarchy-node-empty" : "hierarchy-node-not-empty")">
+    @if (Node.AlwaysExpanded || Node.IsEmpty)
+    {
+        <img src="@Node.Icon" width="16" height="16" />
+        <span class="hierarchy-node-text">@Node.Name</span>
+    }
+    else
+    {
+        <details>
+            <summary>
+                <img src="@Node.Icon" width="16" height="16" />
+                <span class="hierarchy-node-text">@Node.Name</span>
+            </summary>
+            @foreach (IBpsNode childNode in Node.Children)
+            {
+                <HierarchyNode Node="@childNode" />
+            }
+        </details>
+    }
+
+    @if (Node.AlwaysExpanded || Node.IsEmpty)
+    {
+        @foreach (IBpsNode childNode in Node.Children)
+        {
+            <HierarchyNode Node="@childNode" />
+        }
+    }
+</div>

@@ -17,12 +17,21 @@
     <Project Path="Impl/RuntimeSpy.VirtualMachine.TestApp/RuntimeSpy.VirtualMachine.TestApp.csproj" Id="d2f5873d-b19a-49ef-adf7-1d9b1f54f665" />
     <Project Path="Impl/RuntimeSpy.VirtualMachine/RuntimeSpy.VirtualMachine.csproj" Id="c477777c-9dc0-44f5-aadb-4af08c9a1542" />
   </Folder>
+  <Folder Name="/ProjectSystem/">
+    <Project Path="ProjectSystem/ProjectSystemDemo/ProjectSystemDemo.csproj" Id="69dcfcb8-b862-4cf7-9fc2-5d4701de08fd" />
+    <Project Path="ProjectSystem/RuntimeSpy.ProjectSystem.Core.UI.Razor/RuntimeSpy.ProjectSystem.Core.UI.Razor.csproj" Id="b53266f9-9405-40ca-aede-07fdfd5c4a90" />
+    <Project Path="ProjectSystem/RuntimeSpy.ProjectSystem.Core/RuntimeSpy.ProjectSystem.Core.csproj" Id="3f88825c-893a-4ef8-98f9-be19457ace6a" />
+    <Project Path="ProjectSystem/RuntimeSpy.ProjectSystem.Core.Tests/RuntimeSpy.ProjectSystem.Core.Tests.csproj" />
+  </Folder>
   <Folder Name="/RuntimeSpy/">
     <Project Path="RuntimeSpy/devenv/devenv.csproj" Id="17b5e76e-1218-4570-b17c-2af51893c76f" />
     <Project Path="RuntimeSpy/rsenv/rsenv.csproj" Id="d4dcc7d7-9765-4da7-a367-ebf3d480d4e9" />
     <Project Path="RuntimeSpy/rsenvblazor/rsenvblazor.csproj" Id="5524c560-28b3-4283-ad33-b33e18f3b172" />
+    <Project Path="RuntimeSpy/RSLicenseUI/RSLicenseUI.csproj" Id="280e3f72-44fd-4030-ad7a-511eb8affbf2" />
     <Project Path="RuntimeSpy/RuntimeSpy.Contracts.Application/RuntimeSpy.Contracts.Application.csproj" />
     <Project Path="RuntimeSpy/RuntimeSpy.Contracts.VirtualMachine/RuntimeSpy.Contracts.VirtualMachine.csproj" />
+    <Project Path="RuntimeSpy/RuntimeSpy.ImageCatalog.Example/RuntimeSpy.ImageCatalog.Example.csproj" Id="7e292a33-5d8d-4215-a6ab-43c1473358b1" />
+    <Project Path="RuntimeSpy/RuntimeSpy.ImageCatalog/RuntimeSpy.ImageCatalog.csproj" Id="fadbca5a-d9e9-4b62-8f95-6a0111ffab78" />
   </Folder>
   <Folder Name="/RuntimeSpy/UI/">
     <Project Path="RuntimeSpy/UI/RuntimeSpy.UI.Razor/RuntimeSpy.UI.Razor.csproj" Id="0ed180f2-2330-4a73-ae62-1e69a9deedf0" />

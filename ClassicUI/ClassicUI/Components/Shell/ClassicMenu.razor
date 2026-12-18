@@ -1,0 +1,18 @@
+@namespace ClassicUI
+
+@* A menu panel rendered in place (always open), e.g. for documentation or a custom popup. *@
+
+<div class="cui-menu cui-menu-static @Class" role="menu" style="@Style" @attributes="AdditionalAttributes">
+    @ChildContent
+</div>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter] public string? Style { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+}

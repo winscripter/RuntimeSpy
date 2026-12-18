@@ -1,0 +1,353 @@
+﻿@page "/"
+@rendermode InteractiveServer
+
+<PageTitle>ClassicUI demo</PageTitle>
+
+<header class="demo-toolbar">
+    <h1>ClassicUI</h1>
+
+    <label>
+        Theme
+        <select @bind="_theme">
+            @foreach (var theme in Enum.GetValues<ClassicTheme>())
+            {
+                <option value="@theme">@theme.GetDisplayName()</option>
+            }
+        </select>
+    </label>
+
+    <span class="demo-swatches" role="radiogroup" aria-label="Accent color">
+        <button class="demo-swatch @(_accent is null ? "selected" : null)" title="Theme default" @onclick="() => _accent = null">∅</button>
+        @foreach (var color in ClassicAccentColors.All)
+        {
+            <button class="demo-swatch @(_accent == color ? "selected" : null)" style="background:@color" title="@color" @onclick="() => _accent = color"></button>
+        }
+        <input type="color" value="@(_accent ?? "#0078d7")" @onchange="e => _accent = e.Value?.ToString()" title="Custom accent" />
+    </span>
+
+    <label><input type="checkbox" @bind="_accentTitleBars" /> Accent title bars</label>
+    <label><input type="checkbox" @bind="_accentBorders" /> Accent borders</label>
+    <label><input type="checkbox" @bind="_accentShell" /> Accent taskbar &amp; Start</label>
+    <label title="Windows 10 and 11"><input type="checkbox" @bind="_dark" disabled="@(!_theme.SupportsDarkMode())" /> Dark mode</label>
+</header>
+
+<ApplyClassicUI Theme="_theme" Accent="@_accent" DarkMode="_dark"
+                AccentTitleBars="_accentTitleBars" AccentBorders="_accentBorders" AccentShell="_accentShell">
+
+    <ClassicDesktop Height="720px">
+        <Icons>
+            <ClassicDesktopIcon Text="Controls" Icon="🎛️" OnOpen="() => _showControls = true" />
+            <ClassicDesktopIcon Text="Notepad" Icon="📝" OnOpen="() => _showNotepad = true" />
+            <ClassicDesktopIcon Text="Paint" Icon="🎨" OnOpen="() => _showPaint = true" />
+            <ClassicDesktopIcon Text="About" Icon="ℹ️" OnOpen="() => _showAbout = true" />
+            <ClassicDesktopIcon Text="Recycle Bin" Icon="🗑️" />
+        </Icons>
+
+        <ChildContent>
+            <ClassicWindow Title="Controls" Icon="🎛️" Floating Left="110" Top="30" Width="460" Height="470"
+                           @bind-Visible="_showControls" BodyStyle="padding:8px" ShowHelp OnHelp="() => _showAbout = true">
+                <ClassicTabControl @bind-SelectedIndex="_tab">
+                    <ClassicTabPage Title="Buttons">
+                        <div class="demo-stack">
+                            <div class="demo-row">
+                                <button class="cui-primary">OK</button>
+                                <button>Cancel</button>
+                                <button disabled>Disabled</button>
+                            </div>
+                            <ClassicGroupBox Title="Options">
+                                <div class="demo-stack">
+                                    <label><input type="checkbox" checked /> Show hidden files</label>
+                                    <label><input type="checkbox" /> Hide extensions</label>
+                                    <label><input type="radio" name="view" checked /> Icons</label>
+                                    <label><input type="radio" name="view" /> Details</label>
+                                </div>
+                            </ClassicGroupBox>
+                            <div class="demo-row">
+                                <span>Progress</span>
+                                <progress value="@_progress" max="100" style="width:200px"></progress>
+                            </div>
+                            <div class="demo-row">
+                                <span>Volume</span>
+                                <input type="range" min="0" max="100" @bind="_progress" @bind:event="oninput" />
+                            </div>
+                        </div>
+                    </ClassicTabPage>
+                    <ClassicTabPage Title="Text">
+                        <div class="demo-stack">
+                            <label class="demo-field">Name <input type="text" placeholder="Your name" /></label>
+                            <label class="demo-field">Password <input type="password" value="secret" /></label>
+                            <label class="demo-field">
+                                Font
+                                <select>
+                                    <option>Segoe UI</option>
+                                    <option>Tahoma</option>
+                                    <option>MS Sans Serif</option>
+                                </select>
+                            </label>
+                            <select size="4" style="width:100%">
+                                <option>Desktop</option>
+                                <option selected>Documents</option>
+                                <option>Pictures</option>
+                                <option>Music</option>
+                                <option>Videos</option>
+                            </select>
+                            <textarea rows="3" style="width:100%">Right-click the Notepad text area for a context menu.</textarea>
+                        </div>
+                    </ClassicTabPage>
+                    <ClassicTabPage Title="Menus">
+                        <p>A menu rendered in place:</p>
+                        <ClassicMenu>
+                            <ClassicMenuItem Text="Open" Icon="📂" IsDefault />
+                            <ClassicMenuItem Text="Copy" Shortcut="Ctrl+C" />
+                            <ClassicMenuItem Text="Word wrap" Checked />
+                            <ClassicMenuSeparator />
+                            <ClassicMenuItem Text="Send to">
+                                <ClassicMenuItem Text="Desktop" Icon="🖥️" />
+                                <ClassicMenuItem Text="Mail recipient" Icon="✉️" />
+                            </ClassicMenuItem>
+                            <ClassicMenuItem Text="Unavailable" Disabled />
+                        </ClassicMenu>
+                    </ClassicTabPage>
+                </ClassicTabControl>
+            </ClassicWindow>
+
+            <ClassicWindow Title="@($"{_fileName} - Notepad")" Icon="📝" Floating Left="380" Top="120" Width="440" Height="300"
+                           @bind-Visible="_showNotepad">
+                <MenuBar>
+                    <ClassicMenuBar>
+                        <ClassicMenuBarItem Text="File">
+                            <ClassicMenuItem Text="New" Shortcut="Ctrl+N" OnClick="() => _text = string.Empty" />
+                            <ClassicMenuItem Text="Open..." Shortcut="Ctrl+O" />
+                            <ClassicMenuItem Text="Save" Shortcut="Ctrl+S" />
+                            <ClassicMenuSeparator />
+                            <ClassicMenuItem Text="Exit" OnClick="() => _showNotepad = false" />
+                        </ClassicMenuBarItem>
+                        <ClassicMenuBarItem Text="Edit">
+                            <ClassicMenuItem Text="Undo" Shortcut="Ctrl+Z" Disabled />
+                            <ClassicMenuSeparator />
+                            <ClassicMenuItem Text="Cut" Shortcut="Ctrl+X" />
+                            <ClassicMenuItem Text="Copy" Shortcut="Ctrl+C" />
+                            <ClassicMenuItem Text="Paste" Shortcut="Ctrl+V" />
+                            <ClassicMenuItem Text="Time/Date" Shortcut="F5" OnClick="InsertTime" />
+                        </ClassicMenuBarItem>
+                        <ClassicMenuBarItem Text="Format">
+                            <ClassicMenuItem Text="Word Wrap" Checked="_wrap" OnClick="() => _wrap = !_wrap" />
+                            <ClassicMenuItem Text="Font..." />
+                        </ClassicMenuBarItem>
+                        <ClassicMenuBarItem Text="Help">
+                            <ClassicMenuItem Text="About Notepad" OnClick="() => _showAbout = true" />
+                        </ClassicMenuBarItem>
+                    </ClassicMenuBar>
+                </MenuBar>
+                <ChildContent>
+                    <ClassicContextMenu>
+                        <ChildContent>
+                            <textarea class="demo-notepad" style="@(_wrap ? null : "white-space:pre;overflow-wrap:normal")" @bind="_text" @bind:event="oninput"></textarea>
+                        </ChildContent>
+                        <Menu>
+                            <ClassicMenuItem Text="Undo" Disabled />
+                            <ClassicMenuSeparator />
+                            <ClassicMenuItem Text="Cut" />
+                            <ClassicMenuItem Text="Copy" />
+                            <ClassicMenuItem Text="Paste" />
+                            <ClassicMenuItem Text="Delete" />
+                            <ClassicMenuSeparator />
+                            <ClassicMenuItem Text="Select All" />
+                            <ClassicMenuItem Text="Insert">
+                                <ClassicMenuItem Text="Time/Date" OnClick="InsertTime" />
+                                <ClassicMenuItem Text="Smiley" Icon="🙂" OnClick="@(() => _text += " :)")" />
+                            </ClassicMenuItem>
+                        </Menu>
+                    </ClassicContextMenu>
+                </ChildContent>
+                <StatusBar>
+                    <ClassicStatusBar>
+                        <ClassicStatusBarPanel>@_text.Length characters</ClassicStatusBarPanel>
+                        <ClassicStatusBarPanel Width="110px">Ln 1, Col 1</ClassicStatusBarPanel>
+                    </ClassicStatusBar>
+                </StatusBar>
+            </ClassicWindow>
+
+            <ClassicWindow Title="untitled - Paint" Icon="🎨" Floating Left="520" Top="250" Width="520" Height="300"
+                           @bind-Visible="_showPaint" @bind-State="_paintState">
+                <Toolbar>
+                    <ClassicRibbon>
+                        <ApplicationMenu>
+                            <ClassicMenuItem Text="New" Icon="📄" />
+                            <ClassicMenuItem Text="Open" Icon="📂" />
+                            <ClassicMenuItem Text="Save" Icon="💾" />
+                            <ClassicMenuSeparator />
+                            <ClassicMenuItem Text="Exit" OnClick="() => _showPaint = false" />
+                        </ApplicationMenu>
+                        <ChildContent>
+                            <ClassicRibbonTab Title="Home">
+                                <ClassicRibbonGroup Title="Clipboard">
+                                    <ClassicRibbonButton Text="Paste" Icon="📋" Large />
+                                    <ClassicRibbonButton Text="Cut" Icon="✂️" />
+                                    <ClassicRibbonButton Text="Copy" Icon="📄" />
+                                </ClassicRibbonGroup>
+                                <ClassicRibbonGroup Title="Tools">
+                                    @foreach (var tool in Tools)
+                                    {
+                                        <ClassicRibbonButton Icon="@tool.Icon" Title="@tool.Name" Pressed="_tool == tool.Name" OnClick="() => _tool = tool.Name" />
+                                    }
+                                </ClassicRibbonGroup>
+                                <ClassicRibbonGroup Title="Colors">
+                                    <ClassicRibbonButton Text="Edit colors" Icon="🌈" Large />
+                                </ClassicRibbonGroup>
+                            </ClassicRibbonTab>
+                            <ClassicRibbonTab Title="View">
+                                <ClassicRibbonGroup Title="Zoom">
+                                    <ClassicRibbonButton Text="Zoom in" Icon="🔍" Large />
+                                    <ClassicRibbonButton Text="Zoom out" Icon="🔎" Large />
+                                    <ClassicRibbonButton Text="100%" Icon="🔲" Large />
+                                </ClassicRibbonGroup>
+                                <ClassicRibbonGroup Title="Show or hide">
+                                    <ClassicRibbonButton Text="Rulers" Icon="📏" />
+                                    <ClassicRibbonButton Text="Gridlines" Icon="▦" />
+                                    <ClassicRibbonButton Text="Status bar" Icon="▭" Disabled />
+                                </ClassicRibbonGroup>
+                            </ClassicRibbonTab>
+                        </ChildContent>
+                    </ClassicRibbon>
+                </Toolbar>
+                <StatusBar>
+                    <ClassicStatusBar>
+                        <ClassicStatusBarPanel>Tool: @_tool</ClassicStatusBarPanel>
+                        <ClassicStatusBarPanel Width="90px">640 × 480px</ClassicStatusBarPanel>
+                    </ClassicStatusBar>
+                </StatusBar>
+                <ChildContent>
+                    <div class="demo-canvas"></div>
+                </ChildContent>
+            </ClassicWindow>
+
+            <ClassicWindow Title="About ClassicUI" Dialog Floating Left="260" Top="200" Width="340" @bind-Visible="_showAbout"
+                           BodyStyle="padding:14px">
+                <div class="demo-row" style="align-items:flex-start;gap:14px">
+                    <span style="font-size:32px;line-height:1">ℹ️</span>
+                    <div class="demo-stack">
+                        <strong>ClassicUI for Razor</strong>
+                        <span>Theme: @_theme.GetDisplayName()</span>
+                        <span>Accent: @(_accent ?? "theme default")</span>
+                    </div>
+                </div>
+                <div class="demo-row" style="justify-content:flex-end;margin-top:14px">
+                    <button class="cui-primary" @onclick="() => _showAbout = false">OK</button>
+                </div>
+            </ClassicWindow>
+        </ChildContent>
+
+        <Taskbar>
+            <ClassicTaskbar UserName="Demo User" UserPicture="🐱" @bind-StartMenuOpen="_startOpen">
+                <StartMenu>
+                    <ClassicMenuItem Text="Controls" Icon="🎛️" OnClick="() => _showControls = true" />
+                    <ClassicMenuItem Text="Notepad" Icon="📝" OnClick="() => _showNotepad = true" />
+                    <ClassicMenuItem Text="Paint" Icon="🎨" OnClick="() => _showPaint = true" />
+                    <ClassicMenuItem Text="Calculator" Icon="🧮" />
+                    <ClassicMenuItem Text="Games" Icon="🃏">
+                        <ClassicMenuItem Text="Solitaire" Icon="🂡" />
+                        <ClassicMenuItem Text="Minesweeper" Icon="💣" />
+                    </ClassicMenuItem>
+                    <ClassicMenuItem Text="About" Icon="ℹ️" OnClick="() => _showAbout = true" />
+                </StartMenu>
+                <StartMenuSide>
+                    <ClassicMenuItem Text="Documents" Icon="📁" />
+                    <ClassicMenuItem Text="Pictures" Icon="🖼️" />
+                    <ClassicMenuItem Text="Music" Icon="🎵" />
+                    <ClassicMenuItem Text="Computer" Icon="💻" />
+                    <ClassicMenuItem Text="Settings" Icon="⚙️" />
+                </StartMenuSide>
+                <StartMenuFooter>
+                    <button>Log off</button>
+                    <button>Shut down</button>
+                </StartMenuFooter>
+                <TrayContent>
+                    <span title="Volume">🔊</span>
+                    <span title="Network">📶</span>
+                </TrayContent>
+            </ClassicTaskbar>
+        </Taskbar>
+    </ClassicDesktop>
+</ApplyClassicUI>
+
+<section class="demo-gallery">
+    <h2>Every theme side by side</h2>
+    <p>Each card is its own <code>&lt;ApplyClassicUI&gt;</code> with the accent and options chosen above.</p>
+    <div class="demo-gallery-grid">
+        @foreach (var theme in Enum.GetValues<ClassicTheme>())
+        {
+            <ApplyClassicUI Theme="theme" Accent="@_accent" DarkMode="_dark" AccentTitleBars="_accentTitleBars"
+                            AccentBorders="_accentBorders" Class="demo-gallery-cell">
+                <ClassicWindow Title="@theme.GetDisplayName()" Icon="🪟" Active="true" BodyStyle="padding:10px">
+                    <div class="demo-stack">
+                        <label><input type="checkbox" checked /> Checkbox</label>
+                        <label><input type="radio" checked /> Radio button</label>
+                        <input type="text" value="Text box" />
+                        <div class="demo-row">
+                            <button class="cui-primary">OK</button>
+                            <button>Cancel</button>
+                        </div>
+                    </div>
+                </ClassicWindow>
+                <ClassicWindow Title="Inactive window" Active="false" ShowMinimize="false" ShowMaximize="false" Animate="false"
+                               BodyStyle="padding:6px 10px" Style="margin-top:10px">
+                    <progress value="60" max="100" style="width:100%"></progress>
+                </ClassicWindow>
+            </ApplyClassicUI>
+        }
+    </div>
+</section>
+
+@code {
+    private static readonly (string Name, string Icon)[] Tools =
+    [
+        ("Pencil", "✏️"), ("Fill", "🪣"), ("Text", "🔤"), ("Eraser", "🧽"), ("Picker", "💧"), ("Magnifier", "🔍"),
+    ];
+
+    // Deep links, e.g. /?theme=WindowsXP&dark=true&start=true&tab=2
+    [SupplyParameterFromQuery(Name = "theme")] public string? ThemeQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "dark")] public bool DarkQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "start")] public bool StartQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "tab")] public int TabQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "accent")] public string? AccentQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "accentTitleBars")] public bool AccentTitleBarsQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "accentBorders")] public bool AccentBordersQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "accentShell")] public bool AccentShellQuery { get; set; }
+
+    private ClassicTheme _theme = ClassicTheme.Windows11;
+    private bool _startOpen;
+    private int _tab;
+    private string? _accent;
+    private bool _accentTitleBars;
+    private bool _accentBorders;
+    private bool _accentShell;
+    private bool _dark;
+
+    private bool _showControls = true;
+    private bool _showNotepad = true;
+    private bool _showPaint = true;
+    private bool _showAbout;
+    private ClassicWindowState _paintState;
+
+    private int _progress = 60;
+    private string _fileName = "Untitled";
+    private string _text = "Hello from ClassicUI!\n\nDrag windows by their title bars, resize them from the edges, and use the taskbar to switch, minimize and restore.";
+    private bool _wrap = true;
+    private string _tool = "Pencil";
+
+    protected override void OnInitialized()
+    {
+        if (Enum.TryParse<ClassicTheme>(ThemeQuery, ignoreCase: true, out var theme))
+            _theme = theme;
+        _dark = DarkQuery;
+        _startOpen = StartQuery;
+        _tab = TabQuery;
+        _accent = string.IsNullOrWhiteSpace(AccentQuery) ? null : AccentQuery;
+        _accentTitleBars = AccentTitleBarsQuery;
+        _accentBorders = AccentBordersQuery;
+        _accentShell = AccentShellQuery;
+    }
+
+    private void InsertTime() => _text += DateTime.Now.ToString(" h:mm tt M/d/yyyy");
+}

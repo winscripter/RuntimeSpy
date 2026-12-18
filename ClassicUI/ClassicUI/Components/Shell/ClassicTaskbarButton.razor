@@ -1,0 +1,19 @@
+@namespace ClassicUI
+
+@* A pinned / custom taskbar button. Put it inside <ClassicTaskbar>. *@
+
+<button type="button" class="cui-raw cui-taskbar-button @(Running ? "cui-running" : null) @(Active ? "cui-active" : null) @Class"
+        title="@(Title ?? Text)" @onclick="OnClick">
+    <ClassicIcon Value="@Icon" Fallback="@(Text is { Length: > 0 } ? Text[..1] : null)" Class="cui-taskbar-icon" />
+    <span class="cui-taskbar-title">@Text</span>
+</button>
+
+@code {
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public bool Running { get; set; }
+    [Parameter] public bool Active { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+    [Parameter] public string? Class { get; set; }
+}

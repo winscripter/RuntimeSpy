@@ -1,0 +1,73 @@
+@namespace ClassicUI
+
+@*
+    A menu command. Child content turns it into a submenu that opens on hover.
+    Works inside ClassicContextMenu, ClassicMenuBarItem, ClassicMenu, the taskbar's Start menu
+    and the ribbon's application menu.
+*@
+
+<div class="@CssClass" role="menuitem" tabindex="-1" title="@Title"
+     aria-disabled="@(Disabled ? "true" : null)"
+     aria-haspopup="@(HasSubmenu ? "menu" : null)"
+     aria-checked="@(Checked ? "true" : null)"
+     @onclick="HandleClickAsync" @onclick:stopPropagation="true"
+     @attributes="AdditionalAttributes">
+    <span class="cui-menu-icon">
+        @if (Checked)
+        {
+            <span class="cui-menu-checkmark"></span>
+        }
+        else
+        {
+            <ClassicIcon Value="@Icon" />
+        }
+    </span>
+    <span class="cui-menu-text">@Text</span>
+    @if (!string.IsNullOrEmpty(Shortcut))
+    {
+        <span class="cui-menu-shortcut">@Shortcut</span>
+    }
+    @if (HasSubmenu)
+    {
+        <span class="cui-menu-arrow"></span>
+        <div class="cui-menu cui-submenu" role="menu">@ChildContent</div>
+    }
+</div>
+
+@code {
+    [CascadingParameter] public IClassicMenuHost? Host { get; set; }
+
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool Checked { get; set; }
+    [Parameter] public bool IsDefault { get; set; }
+    [Parameter] public bool CloseOnClick { get; set; } = true;
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private bool HasSubmenu => ChildContent is not null;
+
+    private string CssClass =>
+        "cui-menu-item" +
+        (Disabled ? " cui-disabled" : "") +
+        (Checked ? " cui-checked" : "") +
+        (IsDefault ? " cui-default" : "") +
+        (HasSubmenu ? " cui-has-submenu" : "") +
+        (string.IsNullOrWhiteSpace(Class) ? "" : " " + Class);
+
+    private async Task HandleClickAsync(MouseEventArgs e)
+    {
+        if (Disabled || HasSubmenu)
+            return;
+        await OnClick.InvokeAsync(e);
+        if (CloseOnClick)
+            Host?.CloseMenu();
+    }
+}

@@ -1,0 +1,21 @@
+@namespace ClassicUI
+@implements IDisposable
+
+@if (TabControl?.IsSelected(this) == true)
+{
+    @ChildContent
+}
+
+@code {
+    [CascadingParameter] public ClassicTabControl? TabControl { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnInitialized() => TabControl?.AddPage(this);
+
+    internal void Refresh() => StateHasChanged();
+
+    public void Dispose() => TabControl?.RemovePage(this);
+}

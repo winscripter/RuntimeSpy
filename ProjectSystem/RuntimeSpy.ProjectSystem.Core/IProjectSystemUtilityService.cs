@@ -64,6 +64,16 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <param name="options">What to show, and which project the items go to.</param>
         /// <param name="onAdd">Called with what the user chose; the dialog then adds it to the project.</param>
         void ShowAddProjectItemDialog(AddProjectItemDialogOptions options, Action<AddProjectItemDialogResult> onAdd);
+
+        /// <summary>
+        /// Opens a document in an editor (or brings its window forward if it is open already).
+        /// </summary>
+        /// <param name="path">The full path of the file.</param>
+        /// <param name="editorType">The editor to use, or <see cref="Guid.Empty"/> for the default one.</param>
+        /// <param name="physicalView">The physical view, or null.</param>
+        /// <param name="logicalView">The logical view (LOGVIEWID_*), or <see cref="Guid.Empty"/> for the primary one.</param>
+        /// <returns>The window frame of the document, or null if it could not be opened.</returns>
+        IVsWindowFrame? OpenDocument(string path, Guid editorType, string? physicalView, Guid logicalView);
     }
 
     /// <summary>

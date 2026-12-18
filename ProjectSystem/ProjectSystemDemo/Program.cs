@@ -18,5 +18,32 @@
 
 using ProjectSystemDemo;
 using RuntimeSpy.ProjectSystem.Core;
+using Spectre.Console;
 
-ProjectPropertiesRenderer.Render(new ProjectProperties());
+const string Properties = "Project properties";
+const string OpenSolution = "Open a solution";
+const string Exit = "Exit";
+
+// "dotnet run -- solution" runs the solution example straight away, without the menu.
+if (args.Length > 0 && string.Equals(args[0], "solution", StringComparison.OrdinalIgnoreCase)) {
+    await SolutionDemo.RunAsync();
+    return;
+}
+
+while (true) {
+    string choice = AnsiConsole.Prompt(new SelectionPrompt<string>()
+        .Title("[yellow]RuntimeSpy project system demo[/]")
+        .AddChoices(OpenSolution, Properties, Exit));
+    Console.Clear();
+    switch (choice) {
+        case Properties:
+            ProjectPropertiesRenderer.Render(new ProjectProperties());
+            break;
+        case OpenSolution:
+            await SolutionDemo.RunAsync();
+            break;
+        default:
+            return;
+    }
+    Console.Clear();
+}

@@ -21,11 +21,9 @@ using Microsoft;
 using Microsoft.VisualStudio.Shell.Interop;
 using RuntimeSpy.ProjectSystem.Core.Utils;
 using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.Composition;
-using System.Diagnostics;
-using System.Linq;
+using System.Runtime.InteropServices;
 using VSLangProj;
 using VSLangProj140;
 using VSLangProj150;
@@ -33,7 +31,33 @@ using VSLangProj80;
 using Zio;
 
 namespace RuntimeSpy.ProjectSystem.Core {
-    public abstract class Project :
+    /// <summary>
+    /// <para>
+    ///   A project: IVsProject for the shell, EnvDTE.Project and VSLangProj.VSProject for automation, over a
+    ///   <see cref="VSHierarchy"/> of its files and folders that the solution nests under the project's node.
+    /// </para>
+    /// <para>
+    ///   The project works on a <see cref="ProjectModel"/> (items, properties, configurations). A subclass
+    ///   reads and writes it in some file format through <see cref="LoadModel"/> and <see cref="SaveModel"/>,
+    ///   and names the project type through <see cref="Kind"/>; <see cref="MSBuildProject"/> does this for
+    ///   .csproj-style files. Everything else has a working default, and building and launching are virtual
+    ///   hooks (<see cref="BuildAsync"/>, <see cref="Launch"/>).
+    /// </para>
+    /// <para>
+    ///   A factory creates the project and calls <see cref="Load"/> before handing it to the solution:
+    ///   <code>
+    ///   CSharpProject project = new(projectFile, fileSystem, utilityService);
+    ///   project.Load();
+    ///   return project;
+    ///   </code>
+    /// </para>
+    /// <para>
+    ///   The class is split over several files: Project.Items.cs (the hierarchy and IVsProject),
+    ///   Project.VSLangProj.cs (references, packages, analyzers, events) and Project.Configurations.cs
+    ///   (configurations, building, launching).
+    /// </para>
+    /// </summary>
+    public abstract partial class Project :
         ExtenderSupportingAPI,
         IVsProject,
         IVsProject2,
@@ -58,35 +82,174 @@ namespace RuntimeSpy.ProjectSystem.Core {
         readonly string? templatePath;
         readonly ProjectImports projectImports;
         readonly IFileSystem fileSystem;
-        FileEntry? mainProjectFile;         // For traditional projects (e.g. C# project), that have a project file (such as csproj, vbproj, vcxproj)
-        DirectoryEntry? mainDirectory;      // For folders (which are still treated as projects)
-        readonly VSHierarchyNode hierarchyNode;
+        readonly IProjectSystemUtilityService utilityService;
+        readonly ProjectHierarchy hierarchy;
+        UPath projectFile;
+        ProjectModel model = new();
+        ProjectGlobals? globals;
+        EnvDTE.Properties? properties;
+        CodeModel? codeModel;
+        BuildManagerBase? buildManager;
+        Solution? ownerSolution;
+        SolutionItemNode? solutionNode;
 
-        public Project(string name, IFileSystem fileSystem, VSHierarchyNode hierarchyNode, string? templatePath = null) {
-            CheckProjectName(name);
-            projectName = name;
-            projectImports = new(this);
+        /// <summary>
+        /// Creates the project. Call <see cref="Load"/> to read the project file.
+        /// </summary>
+        /// <param name="projectFile">The project file.</param>
+        /// <param name="fileSystem">The file system the project lives in.</param>
+        /// <param name="utilityService">The UI the project needs from the host (opening documents).</param>
+        /// <param name="templatePath">The template the project was created from, if any.</param>
+        protected Project(UPath projectFile, IFileSystem fileSystem, IProjectSystemUtilityService utilityService, string? templatePath = null) {
+            this.projectFile = projectFile.ToAbsolute();
             this.fileSystem = Requires.NotNull(fileSystem, nameof(fileSystem));
-            this.hierarchyNode = Requires.NotNull(hierarchyNode, nameof(hierarchyNode));
+            this.utilityService = Requires.NotNull(utilityService, nameof(utilityService));
             this.templatePath = templatePath;
+            projectName = this.projectFile.GetNameWithoutExtension() ?? string.Empty;
+            CheckProjectName(projectName);
+            projectImports = new(this);
+            hierarchy = new ProjectHierarchy(this, projectName);
+            hierarchy.Root.ExternalObject = this;
+            rootItems = new ProjectFileItems(this, hierarchy.Root);
         }
 
-        protected virtual void DeleteCore() {
+        #region Loading and saving
+
+        /// <summary>
+        /// Reads the project file into a model.
+        /// </summary>
+        /// <returns>The model.</returns>
+        protected abstract ProjectModel LoadModel();
+
+        /// <summary>
+        /// Writes the model to the project file (<see cref="ProjectFile"/>).
+        /// </summary>
+        /// <param name="model">The model.</param>
+        protected abstract void SaveModel(ProjectModel model);
+
+        /// <summary>
+        /// Reads the project file and builds the hierarchy of the project's files and folders.
+        /// </summary>
+        public void Load() {
+            model = LoadModel() ?? new ProjectModel();
+            foreach (ProjectModelItem item in model.Items) {
+                item.IsChanged = false;
+            }
+            if (Guid.TryParse(Kind, out Guid kind)) {
+                hierarchy.Root.TypeGuid = kind;
+            }
+            hierarchy.Root.SetProperty((int)__VSHPROPID.VSHPROPID_ProjectDir, ProjectDirectory.ToString());
+            hierarchy.Root.SetProperty((int)__VSHPROPID.VSHPROPID_SaveName, projectFile.GetName());
+            RebuildHierarchy();
+            isDirty = false;
         }
 
         /// <summary>
-        /// The node of this project inside its own hierarchy (usually the root).
+        /// The model the project works on.
         /// </summary>
-        public VSHierarchyNode HierarchyNode => hierarchyNode;
+        public ProjectModel Model => model;
+
+        /// <summary>
+        /// Saves the project file. Open documents are saved by their editors.
+        /// </summary>
+        /// <param name="FileName">Empty to save in place, or a new project file name (see <see cref="SaveAs(string)"/>).</param>
+        public virtual void Save(string FileName = "") {
+            EnsurePresent();
+            if (!string.IsNullOrEmpty(FileName) && !SolutionPaths.AreSame(FileName, projectFile.ToString())) {
+                SaveAs(FileName);
+                return;
+            }
+            SaveModel(model);
+            foreach (ProjectModelItem item in model.Items) {
+                item.IsChanged = false;
+            }
+            IsDirty = false;
+        }
+
+        /// <summary>
+        /// Saves the project under a new project file, which becomes the project's file. Items keep pointing
+        /// at the same files; if the folder changes, their paths are rewritten relative to it.
+        /// </summary>
+        /// <param name="NewFileName">The new project file.</param>
+        public virtual void SaveAs(string NewFileName) {
+            EnsurePresent();
+            UPath newFile = SolutionPaths.ToUPath(NewFileName);
+            UPath oldFile = projectFile;
+            if (newFile.GetDirectory() != oldFile.GetDirectory()) {
+                RebaseItems(oldFile.GetDirectory(), newFile.GetDirectory());
+            }
+            projectFile = newFile;
+            fileSystem.CreateDirectory(newFile.GetDirectory());
+            Save();
+            ProjectFileChanged(oldFile);
+        }
+
+        /// <summary>
+        /// The project file moved: tell the hierarchy and the solution.
+        /// </summary>
+        void ProjectFileChanged(UPath oldFile) {
+            hierarchy.Root.SetProperty((int)__VSHPROPID.VSHPROPID_ProjectDir, ProjectDirectory.ToString());
+            hierarchy.Root.SetProperty((int)__VSHPROPID.VSHPROPID_SaveName, projectFile.GetName());
+            string newName = projectFile.GetNameWithoutExtension() ?? projectName;
+            if (newName != projectName) {
+                RaisePropertyChanging(nameof(Name));
+                projectName = newName;
+                hierarchy.Root.Name = newName;
+                RaisePropertyChanged(nameof(Name));
+            }
+            ownerSolution?.OnAfterRenameProject(this, oldFile.ToString(), projectFile.ToString(), 0);
+        }
+
+        #endregion
+
+        #region Identity
+
+        [Import]
+        public DTE DTE { get; set; } = null!;
+
+        /// <summary>
+        /// The project file.
+        /// </summary>
+        public UPath ProjectFile => projectFile;
+
+        /// <summary>
+        /// The folder of the project file. Item paths are relative to it.
+        /// </summary>
+        public UPath ProjectDirectory => projectFile.GetDirectory();
+
+        public IFileSystem FileSystem => fileSystem;
+
+        protected IProjectSystemUtilityService UtilityService => utilityService;
 
         /// <summary>
         /// The hierarchy of this project: the files and folders it holds. The solution nests it under
         /// the project's node in the solution hierarchy.
         /// </summary>
-        public VSHierarchy? Hierarchy => hierarchyNode.Hierarchy;
+        public VSHierarchy Hierarchy => hierarchy;
 
-        [Import]
-        public DTE DTE { get; set; } = null!;
+        /// <summary>
+        /// The root node of <see cref="Hierarchy"/>, which stands for the project.
+        /// </summary>
+        public VSHierarchyNode HierarchyNode => hierarchy.Root;
+
+        /// <summary>
+        /// The solution the project belongs to, or null while it is not part of one.
+        /// </summary>
+        public Solution? OwnerSolution => ownerSolution;
+
+        /// <summary>
+        /// Called by the solution when the project is nested in it.
+        /// </summary>
+        internal void AttachToSolution(Solution solution, SolutionItemNode node) {
+            ownerSolution = solution;
+            solutionNode = node;
+            DTE ??= solution.DTE;
+        }
+
+        internal void DetachFromSolution() {
+            ownerSolution = null;
+            solutionNode = null;
+        }
 
         /// <summary>
         /// Whether this project was created from a template.
@@ -133,12 +296,20 @@ namespace RuntimeSpy.ProjectSystem.Core {
             }
         }
 
+        public bool Saved {
+            get => !IsDirty;
+            set => IsDirty = !value;
+        }
+
         // NOTE: I've tested this, and Visual Studio doesn't like empty project names.
         // I've created a blank class library named ClassLibrary1.csproj, then renamed
         // it in File Explorer to just .csproj, and when I started Visual Studio
         // and opened the solution, the project failed to load with error:
         //      "parameter cannot start with null or be empty"
         // So, we know that we have to reject empty/wspace project names.
+        /// <summary>
+        /// The name of the project. Renaming the project renames its project file, as in Visual Studio.
+        /// </summary>
         [Category("Project info")]
         [DisplayName("Project name")]
         [Description(
@@ -154,224 +325,34 @@ namespace RuntimeSpy.ProjectSystem.Core {
             set {
                 EnsurePresent();
                 CheckProjectName(value);
-                if (projectName != value) {
-                    RaisePropertyChanging(nameof(Name));
-                    projectName = value;
-                    RaisePropertyChanged(nameof(Name));
+                if (projectName == value) {
+                    return;
                 }
-            }
-        }
-
-        public abstract int IsDocumentInProject(string pszMkDocument, out int pfFound, VSDOCUMENTPRIORITY[] pdwPriority, out uint pitemid);
-        public abstract int OpenItem(uint itemid, ref Guid rguidLogicalView, nint punkDocDataExisting, out IVsWindowFrame ppWindowFrame);
-        public abstract int GetItemContext(uint itemid, out Microsoft.VisualStudio.OLE.Interop.IServiceProvider ppSP);
-        public abstract int GenerateUniqueItemName(uint itemidLoc, string pszExt, string pszSuggestedRoot, out string pbstrItemName);
-        public abstract int AddItem(uint itemidLoc, VSADDITEMOPERATION dwAddItemOperation, string pszItemName, uint cFilesToOpen, string[] rgpszFilesToOpen, nint hwndDlgOwner, VSADDRESULT[] pResult);
-        public abstract int RemoveItem(uint dwReserved, uint itemid, out int pfResult);
-        public abstract int ReopenItem(uint itemid, ref Guid rguidEditorType, string pszPhysicalView, ref Guid rguidLogicalView, nint punkDocDataExisting, out IVsWindowFrame ppWindowFrame);
-        public abstract int AddItemWithSpecific(uint itemidLoc, VSADDITEMOPERATION dwAddItemOperation, string pszItemName, uint cFilesToOpen, string[] rgpszFilesToOpen, nint hwndDlgOwner, uint grfEditorFlags, ref Guid rguidEditorType, string pszPhysicalView, ref Guid rguidLogicalView, VSADDRESULT[] pResult);
-        public abstract int OpenItemWithSpecific(uint itemid, uint grfEditorFlags, ref Guid rguidEditorType, string pszPhysicalView, ref Guid rguidLogicalView, nint punkDocDataExisting, out IVsWindowFrame ppWindowFrame);
-        public abstract int TransferItem(string pszMkDocumentOld, string pszMkDocumentNew, IVsWindowFrame punkWindowFrame);
-        public abstract int IsDocumentInProject2(string pszMkDocument, out int pfFound, out int pdwPriority2, out uint pitemid);
-        public abstract void SaveAs(string NewFileName);
-        public abstract void Save(string FileName = "");
-
-        public abstract string FileName { get; }
-
-        public abstract Projects Collection { get; }
-
-        public abstract ProjectItems ProjectItems { get; }
-
-        public abstract EnvDTE.Properties Properties { get; }
-
-        public abstract string UniqueName { get; }
-
-        public abstract object Object { get; }
-
-        public abstract string FullName { get; }
-
-        public abstract bool Saved { get; set; }
-
-        public abstract ConfigurationManager ConfigurationManager { get; }
-
-        public abstract Globals Globals { get; }
-
-        public abstract ProjectItem ParentProjectItem { get; }
-
-        public abstract CodeModel CodeModel { get; }
-
-        public abstract ProjectItem CreateWebReferencesFolder();
-        public abstract ProjectItem AddWebReference(string bstrUrl);
-        public abstract void Refresh();
-        public abstract void CopyProject(string bstrDestFolder, string bstrDestUNCPath, prjCopyProjectOption copyProjectOption, string bstrUsername, string bstrPassword);
-        public abstract void Exec(prjExecCommand command, int bSuppressUI, object varIn, out object pVarOut);
-        public abstract void GenerateKeyPairFiles(string strPublicPrivateFile, string strPublicOnlyFile = "0");
-        public abstract string GetUniqueFilename(object pDispatch, string bstrRoot, string bstrDesiredExt);
-
-        public abstract References References { get; }
-
-        public abstract ProjectItem WebReferencesFolder { get; }
-
-        public abstract bool WorkOffline { get; set; }
-
-        public abstract VSProjectEvents Events { get; }
-
-        public abstract object PublishManager { get; }
-
-        public abstract AnalyzerReferences AnalyzerReferences { get; }
-
-        public abstract PackageReferences PackageReferences { get; }
-
-        public string TemplatePath {
-            get {
-                if (ProjectCreatedFromTemplate)
-                    return templatePath!;
-                throw new InvalidOperationException("This project does not have a template path associated with it");
-            }
-        }
-
-        public virtual VSProjectEvents2 Events2 {
-            get {
-                if (Events is VSProjectEvents2 vspe2)
-                    return vspe2;
-                throw new NotImplementedException("This implementation does not support VSProjectEvents2");
-            }
-        }
-
-        public virtual void Delete() {
-            if (gone) {
-                throw new InvalidOperationException("This project was already deleted, or is no longer part of the current solution.");
-            }
-
-            gone = true;
-            DeleteCore();
-        }
-
-        #region Misc
-
-        public int GetMkDocument(uint itemid, out string pbstrMkDocument) {
-            VSHierarchy hierarchy = hierarchyNode.Hierarchy!;
-
-            if (!hierarchy.TryGetItem(itemid, out VSHierarchyNode? child)) {
-                pbstrMkDocument = string.Empty;
-                return HResult.DISP_E_MEMBERNOTFOUND;
-            }
-
-            switch (child.ExternalObject) {
-                case EnvDTE.ProjectItem projectItem:
-                    pbstrMkDocument = projectItem.FileNames[1];
-                    return HResult.S_OK;
-
-                case EnvDTE.Project project:
-                    pbstrMkDocument = project.FileName;
-                    return HResult.S_OK;
-
-                default:
-                    pbstrMkDocument = string.Empty;
-                    return HResult.DISP_E_MEMBERNOTFOUND;
-            }
-        }
-
-        #endregion
-
-        #region Item Types and File Ending With
-
-        /// <summary>
-        /// Whether there's a file in this project that ends with <paramref name="pszEndingWith"/>.
-        /// </summary>
-        /// <param name="pszEndingWith">String that a filename must end with</param>
-        /// <param name="pfDoesContain">1 is moved here if a file ending with <paramref name="pszEndingWith"/> was found... otherwise, 0.</param>
-        /// <returns>S_OK</returns>
-        public int ContainsFileEndingWith(string pszEndingWith, out int pfDoesContain) {
-            foreach (EnvDTE.ProjectItem prjItem in DTEEnumHelpers.Enumerate(ProjectItems)) {
-                string name = prjItem.Name;
-
-                // filenames are case-insensitive
-                if (name.EndsWith(pszEndingWith, FileStringComparison)) {
-                    pfDoesContain = 1;
-                    return 0;
+                UPath oldFile = projectFile;
+                UPath newFile = UPath.Combine(ProjectDirectory, value + projectFile.GetExtensionWithDot());
+                if (fileSystem.FileExists(oldFile)) {
+                    fileSystem.MoveFile(oldFile, newFile);
                 }
+                projectFile = newFile;
+                ProjectFileChanged(oldFile);
             }
-
-            pfDoesContain = 0;
-            return 0;
         }
 
         /// <summary>
-        /// Whether there's a file in this project whose item type is <paramref name="pszItemType"/>.
+        /// The full path of the project file.
         /// </summary>
-        /// <param name="pszItemType">The item type</param>
-        /// <param name="pfDoesContain">1 is moved here if a file with <paramref name="pszItemType"/>... otherwise, 0.</param>
-        /// <returns>S_OK</returns>
-        public int ContainsFileWithItemType(string pszItemType, out int pfDoesContain) {
-            foreach (EnvDTE.ProjectItem prjItem in DTEEnumHelpers.Enumerate(ProjectItems)) {
-                string itemType = prjItem.Kind;
+        public string FileName => projectFile.ToString();
 
-                if (itemType == pszItemType) {
-                    pfDoesContain = 1;
-                    return 0;
-                }
-            }
+        /// <summary>
+        /// The full path of the project file.
+        /// </summary>
+        public string FullName => projectFile.ToString();
 
-            pfDoesContain = 0;
-            return 0;
-        }
-
-        public int GetFilesEndingWith(string pszEndingWith, uint celt, uint[] rgItemids, out uint pcActual) {
-            Debug.Assert(celt == rgItemids.Length);
-
-            int top = 0;
-            int limit = rgItemids.Length;
-            int actual = 0;
-
-            foreach (IProjectItemEx prjItem in DTEEnumHelpers.Enumerate(ProjectItems).OfType<IProjectItemEx>()) {
-                if (!prjItem.Name.EndsWith(pszEndingWith, FileStringComparison))
-                    continue;
-
-                actual++;
-                if (top < limit)
-                    rgItemids[top++] = prjItem.ItemID;
-            }
-
-            pcActual = (uint)actual;
-            return 0;
-        }
-
-        public int GetFilesWithItemType(string pszItemType, uint celt, uint[] rgItemids, out uint pcActual) {
-            Debug.Assert(celt == rgItemids.Length);
-
-            int top = 0;
-            int limit = rgItemids.Length;
-            int actual = 0;
-
-            foreach (IProjectItemEx prjItem in DTEEnumHelpers.Enumerate(ProjectItems).OfType<IProjectItemEx>()) {
-                if (prjItem.Kind != pszItemType)
-                    continue;
-
-                actual++;
-                if (top < limit)
-                    rgItemids[top++] = prjItem.ItemID;
-            }
-
-            pcActual = (uint)actual;
-            return 0;
-        }
-
-        #endregion
-
-        #region VSLangProj duplicate properties
-
-        EnvDTE.Project VSProject.Project => this;
-
-        EnvDTE.Project VSProject2.Project => this;
-
-        EnvDTE.Project VSProject3.Project => this;
-
-        EnvDTE.Project VSProject4.Project => this;
-
-        #endregion
-
-        #region Identification
+        /// <summary>
+        /// The project file relative to the solution folder (with backslashes), as Visual Studio names
+        /// projects; the full path while the project is not part of a solution.
+        /// </summary>
+        public string UniqueName => ownerSolution is null ? FullName : SolutionPaths.MakeRelative(ownerSolution.SolutionDirectoryPath, projectFile);
 
         /// <summary>
         /// See <see cref="ProjectGuids"/>.
@@ -397,11 +378,97 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// </summary>
         public virtual bool IsSharedProject => Kind.Equals(ProjectGuids.SharedProject, StringComparison.OrdinalIgnoreCase);
 
+        public string TemplatePath {
+            get {
+                if (ProjectCreatedFromTemplate)
+                    return templatePath!;
+                throw new InvalidOperationException("This project does not have a template path associated with it");
+            }
+        }
+
         #endregion
 
-        #region Build Manager
+        #region EnvDTE.Project
 
-        public abstract BuildManagerBase BuildManager { get; }
+        /// <summary>
+        /// The Projects collection of the solution, or null while the project is not part of one.
+        /// </summary>
+        public Projects Collection => ownerSolution?.Projects!;
+
+        /// <summary>
+        /// The items at the top of the project.
+        /// </summary>
+        public ProjectItems ProjectItems => rootItems;
+
+        /// <summary>
+        /// The project properties. Created on first use by <see cref="CreateProperties"/>.
+        /// </summary>
+        public EnvDTE.Properties Properties => properties ??= CreateProperties();
+
+        /// <summary>
+        /// Creates the object behind <see cref="Properties"/>. The default is a <see cref="ProjectProperties"/>.
+        /// </summary>
+        /// <returns>The properties.</returns>
+        protected virtual EnvDTE.Properties CreateProperties() => new ProjectProperties();
+
+        /// <summary>
+        /// The VSLangProj.VSProject of the project: the project itself.
+        /// </summary>
+        public object Object => this;
+
+        public override object get_Extender(string ExtenderName) => null!;
+        public override object ExtenderNames => Array.Empty<object>();
+        public override string ExtenderCATID => string.Empty;
+
+        /// <summary>
+        /// The globals of the project. Persisted ones are kept in <see cref="ProjectModel.Globals"/>.
+        /// </summary>
+        public Globals Globals => globals ??= new ProjectGlobals(this);
+
+        /// <summary>
+        /// The item that stands for the project inside its solution folder, or null at the top of the solution.
+        /// </summary>
+        public ProjectItem ParentProjectItem => solutionNode?.Parent is SolutionItemNode && ownerSolution is not null ? ownerSolution.GetParentProjectItem(solutionNode) : null!;
+
+        /// <summary>
+        /// The code model of the project. Created on first use by <see cref="CreateCodeModel"/>.
+        /// </summary>
+        public CodeModel CodeModel => codeModel ??= CreateCodeModel();
+
+        /// <summary>
+        /// Creates the code model. The default has no code (<see cref="NullCodeModel"/>).
+        /// </summary>
+        /// <returns>The code model.</returns>
+        protected virtual CodeModel CreateCodeModel() => new NullCodeModel(DTE, this, string.Empty);
+
+        /// <summary>
+        /// Removes the project from its solution. The files stay on disk.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">The project was deleted already.</exception>
+        public virtual void Delete() {
+            if (gone) {
+                throw new InvalidOperationException("This project was already deleted, or is no longer part of the current solution.");
+            }
+
+            ownerSolution?.Remove(this);
+            gone = true;
+            DeleteCore();
+        }
+
+        /// <summary>
+        /// Called by <see cref="Delete"/> after the project left the solution.
+        /// </summary>
+        protected virtual void DeleteCore() {
+        }
+
+        #endregion
+
+        #region Build manager
+
+        /// <summary>
+        /// The design-time build manager. The default builds temporary outputs in the obj folder.
+        /// </summary>
+        public virtual BuildManagerBase BuildManager => buildManager ??= new BuildManagerObjFolder(this, Array.Empty<string>(), ProjectDirectory.ToString(), true);
 
         BuildManager VSProject4.BuildManager => BuildManager;
 
@@ -412,5 +479,30 @@ namespace RuntimeSpy.ProjectSystem.Core {
         BuildManager VSProject.BuildManager => BuildManager;
 
         #endregion
+
+        #region VSLangProj duplicate properties
+
+        EnvDTE.Project VSProject.Project => this;
+
+        EnvDTE.Project VSProject2.Project => this;
+
+        EnvDTE.Project VSProject3.Project => this;
+
+        EnvDTE.Project VSProject4.Project => this;
+
+        #endregion
+
+        /// <summary>
+        /// The hierarchy of a project. It tells the project when the solution closes it.
+        /// </summary>
+        sealed class ProjectHierarchy : VSHierarchy {
+            readonly Project owner;
+
+            public ProjectHierarchy(Project owner, string name) : base(name) => this.owner = owner;
+
+            protected override void OnClosing() => owner.DetachFromSolution();
+        }
+
+        static void ThrowIfFailed(int hr) => Marshal.ThrowExceptionForHR(hr);
     }
 }

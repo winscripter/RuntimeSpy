@@ -183,6 +183,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
             node.NestedItemID = VSItemID.Root;
             node.NestedHierarchy = hierarchy;
             node.ExternalObject = automationObject;
+            (automationObject as Project ?? project as Project)?.AttachToSolution(this, node);
         }
 
         /// <summary>

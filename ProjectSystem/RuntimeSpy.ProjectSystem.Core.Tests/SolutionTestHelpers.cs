@@ -420,6 +420,13 @@ namespace RuntimeSpy.ProjectSystem.Core.Tests {
             LastAddItemOptions = options;
             LastOnAdd = onAdd;
         }
+
+        public List<string> OpenedDocuments { get; } = new();
+
+        public IVsWindowFrame? OpenDocument(string path, Guid editorType, string? physicalView, Guid logicalView) {
+            OpenedDocuments.Add(path);
+            return null;
+        }
     }
 
     sealed class EventRecorder : IVsSolutionEvents {

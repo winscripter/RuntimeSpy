@@ -240,6 +240,25 @@
 .cui-resize-sw { left: -4px; bottom: -4px; width: 12px; height: 12px; cursor: sw-resize; }
 
 /* ---------- Desktop ---------- */
+.cui-desktop-no-background {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    z-index: 200;
+    pointer-events: none;
+    height: 100vh;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+/* The overlay lets clicks through to the page; the windows on it must take them back
+   (pointer-events is inherited, so without this the windows are click-through too). */
+.cui-desktop-no-background .cui-window,
+.cui-desktop-no-background .cui-menu {
+    pointer-events: auto;
+}
+
 .cui-desktop {
     position: relative;
     overflow: hidden;

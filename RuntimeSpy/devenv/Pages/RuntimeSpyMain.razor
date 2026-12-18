@@ -53,7 +53,7 @@
 
             ToolBarItem example = new("🗂️", "Example", false);
             example.OnClick += async (sender, e) => Classic.Add(
-@<ClassicWindow Title="Example window">
+@<ClassicWindow Title="Example window" Floating="true" Width="320" Height="200">
 Hello, world!</ClassicWindow>
             );
             app.ToolBarService.GetOrAddGroup(3).Add(example);

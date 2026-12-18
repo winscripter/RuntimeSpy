@@ -118,6 +118,11 @@ namespace RuntimeSpy.ProjectSystem.Core {
             return solutionConfigurations.Remove(dTE);
         }
 
+        /// <summary>
+        /// Removes every configuration, without the deletion events. Used when another solution is loaded.
+        /// </summary>
+        internal void Clear() => solutionConfigurations.Clear();
+
         internal void RaiseConfigurationDeleted(SolutionConfigurationDeletionEventArgs e) => ConfigurationDeleted?.Invoke(this, e);
         internal void RaiseActiveConfigurationChanged(SolutionConfigurationActivationEventArgs e) => ActiveConfigurationChanged?.Invoke(this, e);
 

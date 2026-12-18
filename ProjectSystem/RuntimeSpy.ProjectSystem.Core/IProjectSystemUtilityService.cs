@@ -16,6 +16,7 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
+using Microsoft.VisualStudio.Shell.Interop;
 using System;
 using System.Collections.Generic;
 
@@ -56,5 +57,110 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <param name="preferredProjectType">The project type to filter on first, or <see cref="Guid.Empty"/>.</param>
         /// <param name="onSelected">Called with the chosen project file.</param>
         void ShowBrowseForProject(string? title, string? startDirectory, Guid preferredProjectType, Action<string> onSelected);
+
+        /// <summary>
+        /// Shows the Add New Item / Add Existing Item window.
+        /// </summary>
+        /// <param name="options">What to show, and which project the items go to.</param>
+        /// <param name="onAdd">Called with what the user chose; the dialog then adds it to the project.</param>
+        void ShowAddProjectItemDialog(AddProjectItemDialogOptions options, Action<AddProjectItemDialogResult> onAdd);
+    }
+
+    /// <summary>
+    /// What the Add Item window shows, and where the chosen items go.
+    /// </summary>
+    public sealed class AddProjectItemDialogOptions {
+        public AddProjectItemDialogOptions(IVsProject project, uint itemID) {
+            Project = project;
+            ItemID = itemID;
+        }
+
+        /// <summary>
+        /// The project the items are added to.
+        /// </summary>
+        public IVsProject Project { get; }
+
+        /// <summary>
+        /// The folder item of the project the items are added to.
+        /// </summary>
+        public uint ItemID { get; }
+
+        /// <summary>
+        /// The project type, for choosing which templates to show.
+        /// </summary>
+        public Guid ProjectType { get; init; }
+
+        /// <summary>
+        /// __VSADDITEMFLAGS: whether to add new or existing items, multi-select, the name field...
+        /// </summary>
+        public uint Flags { get; init; }
+
+        public string? Title { get; init; }
+        public string? TreeViewTitle { get; init; }
+        public string? HelpTopic { get; init; }
+
+        /// <summary>
+        /// The template tree node to expand, or null.
+        /// </summary>
+        public string? Expand { get; init; }
+
+        /// <summary>
+        /// The template (or tree node) to select, or null.
+        /// </summary>
+        public string? Select { get; init; }
+
+        /// <summary>
+        /// The folder to start in, for existing items.
+        /// </summary>
+        public string? Location { get; init; }
+
+        /// <summary>
+        /// The file filter, for existing items.
+        /// </summary>
+        public string? FileFilter { get; init; }
+
+        /// <summary>
+        /// The language of the templates to show (web items), or null.
+        /// </summary>
+        public string? Language { get; init; }
+
+        /// <summary>
+        /// Lets the project hide templates and categories. The window asks it about each one.
+        /// </summary>
+        public IVsFilterAddProjectItemDlg? ItemFilter { get; init; }
+    }
+
+    /// <summary>
+    /// What the user chose in the Add Item window.
+    /// </summary>
+    public sealed class AddProjectItemDialogResult {
+        AddProjectItemDialogResult(string? templateFile, string? itemName, IReadOnlyList<string> files, bool linkToFiles) {
+            TemplateFile = templateFile;
+            ItemName = itemName;
+            Files = files;
+            LinkToFiles = linkToFiles;
+        }
+
+        /// <summary>
+        /// A new item made from a template.
+        /// </summary>
+        /// <param name="templateFile">The template (.vstemplate, .zip or a plain file to copy).</param>
+        /// <param name="itemName">The name of the new item.</param>
+        /// <returns>The result.</returns>
+        public static AddProjectItemDialogResult NewItem(string templateFile, string itemName) => new(templateFile, itemName, Array.Empty<string>(), false);
+
+        /// <summary>
+        /// Existing files, copied into the project or linked.
+        /// </summary>
+        /// <param name="files">The files.</param>
+        /// <param name="linkToFiles">True to link to them instead of copying them.</param>
+        /// <returns>The result.</returns>
+        public static AddProjectItemDialogResult ExistingItems(IReadOnlyList<string> files, bool linkToFiles = false) => new(null, null, files, linkToFiles);
+
+        public string? TemplateFile { get; }
+        public string? ItemName { get; }
+        public IReadOnlyList<string> Files { get; }
+        public bool LinkToFiles { get; }
+        public bool IsNewItem => TemplateFile is not null;
     }
 }

@@ -40,7 +40,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Tests {
         public static readonly Guid LibId = Guid.Parse("22222222-2222-2222-2222-222222222222");
         public static readonly Guid LibsFolderId = Guid.Parse("33333333-3333-3333-3333-333333333333");
 
-        public SolutionFixture(string? extraProjects = null, string? extraNesting = null) {
+        public SolutionFixture(string? extraProjects = null, string? extraNesting = null, bool appDependsOnLib = false) {
             FileSystem.CreateDirectory("/src/App");
             FileSystem.CreateDirectory("/src/Lib");
             FileSystem.CreateDirectory("/templates");
@@ -48,7 +48,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Tests {
             FileSystem.WriteAllText("/src/Lib/Lib.csproj", "<Project />");
             FileSystem.WriteAllText("/src/readme.md", "hello");
             FileSystem.WriteAllText("/templates/Console.csproj", "<Project Template=\"true\" />");
-            FileSystem.WriteAllText("/src/Demo.sln", BuildSln(extraProjects, extraNesting));
+            FileSystem.WriteAllText("/src/Demo.sln", BuildSln(extraProjects, extraNesting, appDependsOnLib));
 
             Factory = new FakeProjectFactory(FileSystem);
             ProjectFactoryCatalog catalog = new(new[] {
@@ -69,8 +69,8 @@ namespace RuntimeSpy.ProjectSystem.Core.Tests {
         /// <summary>
         /// Creates the fixture and opens /src/Demo.sln.
         /// </summary>
-        public static SolutionFixture Opened(string? extraProjects = null, string? extraNesting = null) {
-            SolutionFixture fixture = new(extraProjects, extraNesting);
+        public static SolutionFixture Opened(string? extraProjects = null, string? extraNesting = null, bool appDependsOnLib = false) {
+            SolutionFixture fixture = new(extraProjects, extraNesting, appDependsOnLib);
             fixture.Solution.Open("/src/Demo.sln");
             return fixture;
         }
@@ -79,12 +79,21 @@ namespace RuntimeSpy.ProjectSystem.Core.Tests {
             return $"Project(\"{typeGuid}\") = \"{name}\", \"{path}\", \"{id.ToString("B").ToUpperInvariant()}\"\r\nEndProject\r\n";
         }
 
-        static string BuildSln(string? extraProjects, string? extraNesting) {
+        static string AppEntryDependingOnLib() {
+            string lib = LibId.ToString("B").ToUpperInvariant();
+            return $"Project(\"{CSharp}\") = \"App\", \"App\\App.csproj\", \"{AppId.ToString("B").ToUpperInvariant()}\"\r\n"
+                + "\tProjectSection(ProjectDependencies) = postProject\r\n"
+                + $"\t\t{lib} = {lib}\r\n"
+                + "\tEndProjectSection\r\n"
+                + "EndProject\r\n";
+        }
+
+        static string BuildSln(string? extraProjects, string? extraNesting, bool appDependsOnLib) {
             return "Microsoft Visual Studio Solution File, Format Version 12.00\r\n"
                 + "# Visual Studio Version 16\r\n"
                 + "VisualStudioVersion = 16.0.30000.0\r\n"
                 + "MinimumVisualStudioVersion = 10.0.40219.1\r\n"
-                + ProjectEntry(CSharp, "App", "App\\App.csproj", AppId)
+                + (appDependsOnLib ? AppEntryDependingOnLib() : ProjectEntry(CSharp, "App", "App\\App.csproj", AppId))
                 + $"Project(\"{SolutionFolderType}\") = \"Libs\", \"Libs\", \"{LibsFolderId.ToString("B").ToUpperInvariant()}\"\r\n"
                 + "\tProjectSection(SolutionItems) = preProject\r\n"
                 + "\t\treadme.md = readme.md\r\n"
@@ -95,6 +104,7 @@ namespace RuntimeSpy.ProjectSystem.Core.Tests {
                 + "Global\r\n"
                 + "\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\r\n"
                 + "\t\tDebug|Any CPU = Debug|Any CPU\r\n"
+                + "\t\tRelease|Any CPU = Release|Any CPU\r\n"
                 + "\tEndGlobalSection\r\n"
                 + "\tGlobalSection(NestedProjects) = preSolution\r\n"
                 + $"\t\t{LibId.ToString("B").ToUpperInvariant()} = {LibsFolderId.ToString("B").ToUpperInvariant()}\r\n"
@@ -131,10 +141,25 @@ namespace RuntimeSpy.ProjectSystem.Core.Tests {
     /// The project hierarchy the fake factory makes. It implements IVsProject so the solution can ask
     /// it for its project file, as it does with real projects.
     /// </summary>
-    sealed class FakeProject : VSHierarchy, IVsProject {
-        public FakeProject(string name, string file) : base(name) => File = file;
+    sealed class FakeProject : VSHierarchy, IVsProject, IVsGetCfgProvider {
+        readonly FakeCfgProvider configurations;
+
+        public FakeProject(string name, string file, BuildLog log) : base(name) {
+            File = file;
+            configurations = new FakeCfgProvider(name, log);
+        }
 
         public string File { get; }
+
+        /// <summary>
+        /// Every IVsProject.AddItem call: the operation, the new name, and the files.
+        /// </summary>
+        public List<(VSADDITEMOPERATION Operation, string? Name, string[] Files)> AddedItems { get; } = new();
+
+        public int GetCfgProvider(out IVsCfgProvider ppCfgProvider) {
+            ppCfgProvider = configurations;
+            return 0;
+        }
 
         public int GetMkDocument(uint itemid, out string pbstrMkDocument) {
             pbstrMkDocument = File;
@@ -162,7 +187,10 @@ namespace RuntimeSpy.ProjectSystem.Core.Tests {
             return 0;
         }
 
-        public int AddItem(uint itemidLoc, VSADDITEMOPERATION dwAddItemOperation, string pszItemName, uint cFilesToOpen, string[] rgpszFilesToOpen, nint hwndDlgOwner, VSADDRESULT[] pResult) => 0;
+        public int AddItem(uint itemidLoc, VSADDITEMOPERATION dwAddItemOperation, string pszItemName, uint cFilesToOpen, string[] rgpszFilesToOpen, nint hwndDlgOwner, VSADDRESULT[] pResult) {
+            AddedItems.Add((dwAddItemOperation, pszItemName, rgpszFilesToOpen.Take((int)cFilesToOpen).ToArray()));
+            return 0;
+        }
     }
 
     sealed class FakeProjectFactory : VSProjectFactory {
@@ -171,10 +199,201 @@ namespace RuntimeSpy.ProjectSystem.Core.Tests {
 
         public int Opened { get; private set; }
 
+        /// <summary>
+        /// What the projects of this factory do when asked to build, clean, deploy or launch.
+        /// </summary>
+        public BuildLog Log { get; } = new();
+
         protected override object OpenProject(UPath projectFile, string projectName, uint createFlags) {
             Opened++;
-            return new FakeProject(projectName, projectFile.ToString());
+            return new FakeProject(projectName, projectFile.ToString(), Log);
         }
+    }
+
+    /// <summary>
+    /// What fake project configurations were asked to do, and how they should answer.
+    /// </summary>
+    sealed class BuildLog {
+        public List<string> Entries { get; } = new();
+
+        /// <summary>
+        /// Projects whose build fails.
+        /// </summary>
+        public HashSet<string> Failing { get; } = new();
+
+        /// <summary>
+        /// When true, builds report BuildEnd only when <see cref="CompletePending"/> is called, as a build
+        /// running in the virtual machine would.
+        /// </summary>
+        public bool Deferred { get; set; }
+
+        public Queue<Action> Pending { get; } = new();
+
+        public void CompletePending() => Pending.Dequeue()();
+    }
+
+    /// <summary>
+    /// The configurations of a fake project: Debug|AnyCPU and Release|AnyCPU.
+    /// </summary>
+    sealed class FakeCfgProvider : IVsCfgProvider2 {
+        readonly string project;
+        readonly BuildLog log;
+
+        public FakeCfgProvider(string project, BuildLog log) {
+            this.project = project;
+            this.log = log;
+        }
+
+        public int GetCfgOfName(string pszCfgName, string pszPlatformName, out IVsCfg ppCfg) {
+            ppCfg = null!;
+            if (pszPlatformName != "AnyCPU" || (pszCfgName != "Debug" && pszCfgName != "Release")) {
+                return unchecked((int)0x80004005);
+            }
+            ppCfg = new FakeProjectCfg(project, pszCfgName, log);
+            return 0;
+        }
+
+        public int GetCfgs(uint celt, IVsCfg[] rgpcfg, uint[] pcActual, uint[] prgfFlags) => throw new NotSupportedException();
+        public int GetCfgNames(uint celt, string[] rgbstr, uint[] pcActual) => throw new NotSupportedException();
+        public int GetPlatformNames(uint celt, string[] rgbstr, uint[] pcActual) => throw new NotSupportedException();
+        public int AddCfgsOfCfgName(string pszCfgName, string pszCloneCfgName, int fPrivate) => throw new NotSupportedException();
+        public int DeleteCfgsOfCfgName(string pszCfgName) => throw new NotSupportedException();
+        public int RenameCfgsOfCfgName(string pszOldName, string pszNewName) => throw new NotSupportedException();
+        public int AddCfgsOfPlatformName(string pszPlatformName, string pszClonePlatformName) => throw new NotSupportedException();
+        public int DeleteCfgsOfPlatformName(string pszPlatformName) => throw new NotSupportedException();
+        public int GetSupportedPlatformNames(uint celt, string[] rgbstr, uint[] pcActual) => throw new NotSupportedException();
+        public int GetCfgProviderProperty(int propid, out object pvar) => throw new NotSupportedException();
+        public int AdviseCfgProviderEvents(IVsCfgProviderEvents pCPE, out uint pdwCookie) => throw new NotSupportedException();
+        public int UnadviseCfgProviderEvents(uint dwCookie) => throw new NotSupportedException();
+    }
+
+    /// <summary>
+    /// A project configuration that logs "build:App:Debug", "clean:App:Debug", "deploy:App",
+    /// "launch:App:4"... and answers as the <see cref="BuildLog"/> says.
+    /// </summary>
+    sealed class FakeProjectCfg : IVsProjectCfg2, IVsBuildableProjectCfg, IVsDebuggableProjectCfg, IVsDeployableProjectCfg {
+        readonly string project;
+        readonly string name;
+        readonly BuildLog log;
+        IVsBuildStatusCallback? buildCallback;
+        IVsDeployStatusCallback? deployCallback;
+
+        public FakeProjectCfg(string project, string name, BuildLog log) {
+            this.project = project;
+            this.name = name;
+            this.log = log;
+        }
+
+        public int get_BuildableProjectCfg(out IVsBuildableProjectCfg ppIVsBuildableProjectCfg) {
+            ppIVsBuildableProjectCfg = this;
+            return 0;
+        }
+
+        public int AdviseBuildStatusCallback(IVsBuildStatusCallback pIVsBuildStatusCallback, out uint pdwCookie) {
+            buildCallback = pIVsBuildStatusCallback;
+            pdwCookie = 1;
+            return 0;
+        }
+
+        public int UnadviseBuildStatusCallback(uint dwCookie) {
+            buildCallback = null;
+            return 0;
+        }
+
+        public int StartBuild(IVsOutputWindowPane pIVsOutputWindowPane, uint dwOptions) => Run($"build:{project}:{name}" + (dwOptions != 0 ? ":rebuild" : string.Empty), !log.Failing.Contains(project));
+
+        public int StartClean(IVsOutputWindowPane pIVsOutputWindowPane, uint dwOptions) => Run($"clean:{project}:{name}", true);
+
+        int Run(string entry, bool success) {
+            log.Entries.Add(entry);
+            IVsBuildStatusCallback callback = buildCallback!;
+            void Finish() {
+                int go = 1;
+                callback.BuildBegin(ref go);
+                callback.BuildEnd(success ? 1 : 0);
+            }
+            if (log.Deferred) {
+                log.Pending.Enqueue(Finish);
+            } else {
+                Finish();
+            }
+            return 0;
+        }
+
+        public int Stop(int fSync) {
+            log.Entries.Add($"stop:{project}");
+            return 0;
+        }
+
+        public int DebugLaunch(uint grfLaunch) {
+            log.Entries.Add($"launch:{project}:{grfLaunch}");
+            return 0;
+        }
+
+        public int QueryDebugLaunch(uint grfLaunch, out int pfCanLaunch) {
+            pfCanLaunch = 1;
+            return 0;
+        }
+
+        public int get_CanonicalName(out string pbstrCanonicalName) {
+            pbstrCanonicalName = name + "|AnyCPU";
+            return 0;
+        }
+
+        public int get_DisplayName(out string pbstrDisplayName) {
+            pbstrDisplayName = name + "|AnyCPU";
+            return 0;
+        }
+
+        public int AdviseDeployStatusCallback(IVsDeployStatusCallback pIVsDeployStatusCallback, out uint pdwCookie) {
+            deployCallback = pIVsDeployStatusCallback;
+            pdwCookie = 1;
+            return 0;
+        }
+
+        public int UnadviseDeployStatusCallback(uint dwCookie) {
+            deployCallback = null;
+            return 0;
+        }
+
+        public int StartDeploy(IVsOutputWindowPane pIVsOutputWindowPane, uint dwOptions) {
+            log.Entries.Add($"deploy:{project}");
+            int go = 1;
+            deployCallback!.OnStartDeploy(ref go);
+            deployCallback.OnEndDeploy(1);
+            return 0;
+        }
+
+        public int get_IsDebugOnly(out int pfIsDebugOnly) { pfIsDebugOnly = name == "Debug" ? 1 : 0; return 0; }
+        public int get_IsReleaseOnly(out int pfIsReleaseOnly) { pfIsReleaseOnly = name == "Release" ? 1 : 0; return 0; }
+        public int get_ProjectCfg(out IVsProjectCfg ppIVsProjectCfg) { ppIVsProjectCfg = this; return 0; }
+        public int QueryStatus(out int pfBuildDone) { pfBuildDone = 1; return 0; }
+        public int StartUpToDateCheck(IVsOutputWindowPane pIVsOutputWindowPane, uint dwOptions) => throw new NotSupportedException();
+        public int Wait(uint dwMilliseconds, int fTickWhenMessageQNotEmpty) => throw new NotSupportedException();
+        public int QueryStartBuild(uint dwOptions, int[] pfSupported, int[] pfReady) => throw new NotSupportedException();
+        public int QueryStartClean(uint dwOptions, int[] pfSupported, int[] pfReady) => throw new NotSupportedException();
+        public int QueryStartUpToDateCheck(uint dwOptions, int[] pfSupported, int[] pfReady) => throw new NotSupportedException();
+        public int EnumOutputs(out IVsEnumOutputs ppIVsEnumOutputs) => throw new NotSupportedException();
+        public int OpenOutput(string szOutputCanonicalName, out IVsOutput ppIVsOutput) => throw new NotSupportedException();
+        public int get_ProjectCfgProvider(out IVsProjectCfgProvider ppIVsProjectCfgProvider) => throw new NotSupportedException();
+        public int get_Platform(out Guid pguidPlatform) => throw new NotSupportedException();
+        public int get_IsPackaged(out int pfIsPackaged) => throw new NotSupportedException();
+        public int get_IsSpecifyingOutputSupported(out int pfIsSpecifyingOutputSupported) => throw new NotSupportedException();
+        public int get_TargetCodePage(out uint puiTargetCodePage) => throw new NotSupportedException();
+        public int get_UpdateSequenceNumber(Microsoft.VisualStudio.OLE.Interop.ULARGE_INTEGER[] puliUSN) => throw new NotSupportedException();
+        public int get_RootURL(out string pbstrRootURL) => throw new NotSupportedException();
+        public int get_CfgType(ref Guid iidCfg, out nint ppCfg) => throw new NotSupportedException();
+        public int get_OutputGroups(uint celt, IVsOutputGroup[] rgpcfg, uint[] pcActual) => throw new NotSupportedException();
+        public int OpenOutputGroup(string szCanonicalName, out IVsOutputGroup ppIVsOutputGroup) => throw new NotSupportedException();
+        public int OutputsRequireAppRoot(out int pfRequiresAppRoot) => throw new NotSupportedException();
+        public int get_VirtualRoot(out string pbstrVRoot) => throw new NotSupportedException();
+        public int get_IsPrivate(out int pfPrivate) => throw new NotSupportedException();
+        public int QueryStatusDeploy(out int pfDeployDone) => throw new NotSupportedException();
+        public int StopDeploy(int fSync) => throw new NotSupportedException();
+        public int WaitDeploy(uint dwMilliseconds, int fTickWhenMessageQNotEmpty) => throw new NotSupportedException();
+        public int QueryStartDeploy(uint dwOptions, int[] pfSupported, int[] pfReady) => throw new NotSupportedException();
+        public int Commit(uint dwReserved) => throw new NotSupportedException();
+        public int Rollback(uint dwReserved) => throw new NotSupportedException();
     }
 
     sealed class RecordingUi : IProjectSystemUtilityService {
@@ -192,6 +411,14 @@ namespace RuntimeSpy.ProjectSystem.Core.Tests {
         }
 
         public void ShowBrowseForProject(string? title, string? startDirectory, Guid preferredProjectType, Action<string> onSelected) {
+        }
+
+        public AddProjectItemDialogOptions? LastAddItemOptions { get; private set; }
+        public Action<AddProjectItemDialogResult>? LastOnAdd { get; private set; }
+
+        public void ShowAddProjectItemDialog(AddProjectItemDialogOptions options, Action<AddProjectItemDialogResult> onAdd) {
+            LastAddItemOptions = options;
+            LastOnAdd = onAdd;
         }
     }
 

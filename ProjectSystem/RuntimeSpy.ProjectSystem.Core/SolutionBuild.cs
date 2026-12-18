@@ -20,29 +20,39 @@ using EnvDTE;
 using EnvDTE80;
 using Microsoft;
 using Microsoft.VisualStudio.Shell.Interop;
+using Microsoft.VisualStudio.SolutionPersistence.Model;
 using RuntimeSpy.ProjectSystem.Core.Utils;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using VSLangProj;
 using VSLangProj150;
 
 namespace RuntimeSpy.ProjectSystem.Core {
-    public class SolutionBuild : NotifyPropertyChanges,
-                                 EnvDTE.SolutionBuild,
-                                 SolutionBuild2,
-                                 IVsSolutionBuildManager,
-                                 IVsSolutionBuildManager2,
-                                 IVsSolutionBuildManager3,
-                                 IVsSolutionBuildManager4,
-                                 IVsSolutionBuildManager5,
-                                 IVsSolutionBuildManager6,
-                                 IVsSolutionBuildManager7 {
+    /// <summary>
+    /// <para>
+    ///   The solution build manager: EnvDTE.SolutionBuild and IVsSolutionBuildManager. It keeps the solution
+    ///   configurations, the startup project and the build state, and runs builds, cleans, deploys and
+    ///   launches through the projects' configuration objects (see SolutionBuild.Update.cs).
+    /// </para>
+    /// </summary>
+    public partial class SolutionBuild : NotifyPropertyChanges,
+                                         EnvDTE.SolutionBuild,
+                                         SolutionBuild2,
+                                         IVsSolutionBuildManager,
+                                         IVsSolutionBuildManager2,
+                                         IVsSolutionBuildManager3,
+                                         IVsSolutionBuildManager4,
+                                         IVsSolutionBuildManager5,
+                                         IVsSolutionBuildManager6,
+                                         IVsSolutionBuildManager7 {
         static readonly object syncRoot = new();
 
         readonly SolutionConfigurations configurations;
         readonly EnvDTE.Solution parent;
+        readonly List<object?> sinks = new();      // every advised update event sink; the cookie is the index plus one
         SolutionConfigurationDTE activeConfiguration = null!;
         VSHierarchyNode? startupProject;
         vsPublishState publishState;
@@ -50,15 +60,17 @@ namespace RuntimeSpy.ProjectSystem.Core {
         int numProjsFailedToBuild;
         int numProjsFailedToPublish;
         bool buildIDHostInUse;
-        readonly List<IVsUpdateSolutionEvents?> updateSolutionEvents = new();
-        readonly List<IVsUpdateSolutionEvents3?> updateSolutionEvents3 = new();
-        readonly List<IVsUpdateSolutionEvents4?> updateSolutionEvents4 = new();
-        readonly List<IVsUpdateSolutionEventsAsync?> updateSolutionEventsAsync = new();
+        uint codePage = 65001;      // UTF-8
+        bool hierarchyChangedSinceLaunch;
+        SolutionBuildDependencies? buildDependencies;
 
         public SolutionBuild(EnvDTE.Solution parent) {
             this.parent = parent;
             configurations = new(this);
             InitializeConfigurations();
+            if (parent is Solution solution) {
+                solution.VSHierarchy.AdviseHierarchyEvents(new HierarchyChangeTracker(this), out _);
+            }
         }
 
         /// <summary>
@@ -67,7 +79,8 @@ namespace RuntimeSpy.ProjectSystem.Core {
         ///   <item>Debug|Any CPU</item>
         ///   <item>Release|Any CPU</item>
         /// </list>
-        /// Then sets Debug|Any CPU as the active configuration.
+        /// Then sets Debug|Any CPU as the active configuration. When a solution file is opened, the
+        /// configurations are replaced by the ones it lists.
         /// </summary>
         void InitializeConfigurations() {
             SolutionConfigurationDTE defaultConfig = new(configurations, "Debug", "Any CPU");
@@ -78,7 +91,21 @@ namespace RuntimeSpy.ProjectSystem.Core {
             // When EnvDTE.SolutionContext.Activate() is called, we want the active configuration
             // to change too. We can do this using the event provided in SolutionConfigurations.
             configurations.ActiveConfigurationChanged += (sender, e) => {
+                SolutionConfigurationDTE previous = activeConfiguration;
+                foreach (IVsUpdateSolutionEvents3 sink in Sinks<IVsUpdateSolutionEvents3>()) {
+                    sink.OnBeforeActiveSolutionCfgChange(previous, e.CurrentActiveConfiguration);
+                }
                 activeConfiguration = e.CurrentActiveConfiguration;
+                foreach (SolutionItemNode node in Solution.ProjectNodes) {
+                    if (node.NestedHierarchy is { } hierarchy) {
+                        foreach (IVsUpdateSolutionEvents sink in Sinks<IVsUpdateSolutionEvents>()) {
+                            sink.OnActiveProjectCfgChange(hierarchy);
+                        }
+                    }
+                }
+                foreach (IVsUpdateSolutionEvents3 sink in Sinks<IVsUpdateSolutionEvents3>()) {
+                    sink.OnAfterActiveSolutionCfgChange(previous, activeConfiguration);
+                }
             };
         }
 
@@ -100,20 +127,16 @@ namespace RuntimeSpy.ProjectSystem.Core {
         }
 
         /// <summary>
-        /// The current startup project. Pressing F5 or Ctrl+F5 runs this project.
+        /// The current startup project: a project node of the solution hierarchy. Pressing F5 or Ctrl+F5 runs this project.
         /// </summary>
+        /// <exception cref="InvalidOperationException">The node is not a project of the solution.</exception>
         public VSHierarchyNode? StartupProject {
             get {
                 return startupProject;
             }
             set {
-                if (value is not null) {
-                    if (value.ExternalObject is null)
-                        throw new InvalidOperationException("Unable to set startup project.  It cannot be identified.");
-                    if (value.ExternalObject is not EnvDTE.Project prj)
-                        throw new InvalidOperationException("Unable to set startup project.  It's must implement EnvDTE.Project.");
-                    if (prj is not Project)
-                        throw new InvalidOperationException("Unable to set startup project.  It must inherit from the Project class.");
+                if (value is not null && value is not SolutionItemNode { IsProject: true }) {
+                    throw new InvalidOperationException("Unable to set startup project.  It must be a project node of the solution.");
                 }
 
                 if (startupProject != value) {
@@ -126,9 +149,11 @@ namespace RuntimeSpy.ProjectSystem.Core {
 
         /// <summary>
         /// Boxed array of startup projects.  Only one is supported, and this is mostly a binding for <see cref="StartupProject"/>.
+        /// The setter also takes the unique name of the project, as EnvDTE does.
         /// </summary>
+        /// <exception cref="InvalidOperationException">The value is not a one-element array of a project node or unique name.</exception>
         public object StartupProjects {
-            get => new[] { StartupProject };
+            get => StartupProject is null ? Array.Empty<VSHierarchyNode>() : new[] { StartupProject };
             set {
                 if (value is not Array array)
                     throw new InvalidOperationException("Value must be an array");
@@ -136,64 +161,395 @@ namespace RuntimeSpy.ProjectSystem.Core {
                     throw new InvalidOperationException("Array is empty");
                 if (array.Length > 1)
                     throw new InvalidOperationException("Too many startup projects. Only one is supported.");
-                if (array.GetValue(0) is not VSHierarchyNode node)
-                    throw new InvalidOperationException("Startup project must be a VSHierarchyNode.");
-                StartupProject = node;
+                switch (array.GetValue(0)) {
+                    case VSHierarchyNode node:
+                        StartupProject = node;
+                        break;
+                    case string uniqueName:
+                        StartupProject = Solution.ProjectNodes.FirstOrDefault(x => string.Equals(Solution.GetUniqueNameOf(x), uniqueName, StringComparison.OrdinalIgnoreCase))
+                            ?? throw new InvalidOperationException($"The solution has no project '{uniqueName}'.");
+                        break;
+                    default:
+                        throw new InvalidOperationException("Startup project must be a VSHierarchyNode or a project unique name.");
+                }
             }
         }
 
-        public void Build(bool WaitForBuildToFinish = false) => throw new NotImplementedException();
-        public void Debug() => throw new NotImplementedException();
-        public void Deploy(bool WaitForDeployToFinish = false) => throw new NotImplementedException();
-        public void Clean(bool WaitForCleanToFinish = false) => throw new NotImplementedException();
-        public void Run() => throw new NotImplementedException();
-        public void BuildProject(string SolutionConfiguration, string ProjectUniqueName, bool WaitForBuildToFinish = false) => throw new NotImplementedException();
-
-        public EnvDTE.BuildDependencies BuildDependencies => throw new NotImplementedException();
-
-        public void Publish(bool WaitForPublishToFinish = false) => throw new NotImplementedException();
-        public void PublishProject(string SolutionConfiguration, string ProjectUniqueName, bool WaitForPublishToFinish = false) => throw new NotImplementedException();
-        public void DeployProject(string SolutionConfiguration, string ProjectUniqueName, bool WaitForDeployToFinish = false) => throw new NotImplementedException();
-        public int DebugLaunch(uint grfLaunch) => throw new NotImplementedException();
-        public int StartSimpleUpdateSolutionConfiguration(uint dwFlags, uint dwDefQueryResults, int fSuppressUI) => throw new NotImplementedException();
-        public int UpdateSolutionConfigurationIsActive(out int pfIsActive) => throw new NotImplementedException();
-        public int QueryDebugLaunch(uint grfLaunch, out int pfCanLaunch) => throw new NotImplementedException();
-        public int QueryBuildManagerBusy(out int pfBuildManagerBusy) => throw new NotImplementedException();
-        public int FindActiveProjectCfg(nint pvReserved1, nint pvReserved2, IVsHierarchy pIVsHierarchy_RequestedProject, IVsProjectCfg[] ppIVsProjectCfg_Active) => throw new NotImplementedException();
-        public int StartSimpleUpdateProjectConfiguration(IVsHierarchy pIVsHierarchyToBuild, IVsHierarchy pIVsHierarchyDependent, string pszDependentConfigurationCanonicalName, uint dwFlags, uint dwDefQueryResults, int fSuppressUI) => throw new NotImplementedException();
-        public int GetProjectDependencies(IVsHierarchy pHier, uint celt, IVsHierarchy[] rgpHier, uint[] pcActual) => throw new NotImplementedException();
-        public int StartUpdateProjectConfigurations(uint cProjs, IVsHierarchy[] rgpHierProjs, uint dwFlags, int fSuppressUI) => throw new NotImplementedException();
-        public int QueryProjectDependency(IVsHierarchy pHier, IVsHierarchy pHierDependentOn, out int pfIsDependentOn) => throw new NotImplementedException();
-        public int SaveDocumentsBeforeBuild(IVsHierarchy pHier, uint itemid, uint docCookie) => throw new NotImplementedException();
-        public int StartUpdateSpecificProjectConfigurations(uint cProjs, IVsHierarchy[] rgpHier, IVsCfg[] rgpcfg, uint[] rgdwCleanFlags, uint[] rgdwBuildFlags, uint[] rgdwDeployFlags, uint dwFlags, int fSuppressUI) => throw new NotImplementedException();
-        public int HasHierarchyChangedSinceLastDTEE() => throw new NotImplementedException();
-        public int QueryBuildManagerBusyEx(out uint pdwBuildManagerOperation) => throw new NotImplementedException();
-        public int UpdateProjectDependencies(IVsHierarchy pHier) => throw new NotImplementedException();
-        public int FindActiveProjectCfgName(ref Guid rguidProjectID, out string pbstrProjectCfgCanonicalName) => throw new NotImplementedException();
-
-        #region Unsupported
-
-        public void AdviseUpdateSolutionEventsEx(ref Guid guidActivityId, object pSink, out uint pdwCookie) => throw new NotImplementedException();
+        #region EnvDTE: build, clean, deploy, run
 
         /// <summary>
-        /// This isn't supported.  There cannot be a background solution configuration process, single the Blazor WebAssembly environment is single-threaded.
+        /// Builds the solution with the active configuration.
         /// </summary>
-        /// <param name="pfCanCancel">A 0 is moved here.</param>
-        /// <returns>S_OK</returns>
-        public virtual int CanCancelUpdateSolutionConfiguration(out int pfCanCancel) {
-            pfCanCancel = 0;
+        /// <param name="WaitForBuildToFinish">Wait for the build (not possible in the browser; see <see cref="BuildAsync"/>).</param>
+        public void Build(bool WaitForBuildToFinish = false) => StartAndWait(StartSimpleUpdateSolutionConfiguration(OperationBuild, 0, 1), WaitForBuildToFinish);
+
+        /// <summary>
+        /// Builds, then starts the startup project with the debugger.
+        /// </summary>
+        public void Debug() => StartAndWait(StartSimpleUpdateSolutionConfiguration(OperationBuild | OperationLaunchDebug, 0, 1), false);
+
+        /// <summary>
+        /// Builds, then starts the startup project without the debugger.
+        /// </summary>
+        public void Run() => StartAndWait(StartSimpleUpdateSolutionConfiguration(OperationBuild | OperationLaunch, 0, 1), false);
+
+        public void Deploy(bool WaitForDeployToFinish = false) => StartAndWait(StartSimpleUpdateSolutionConfiguration(OperationDeploy, 0, 1), WaitForDeployToFinish);
+
+        public void Clean(bool WaitForCleanToFinish = false) => StartAndWait(StartSimpleUpdateSolutionConfiguration(OperationClean, 0, 1), WaitForCleanToFinish);
+
+        public void Publish(bool WaitForPublishToFinish = false) => StartAndWait(StartSimpleUpdateSolutionConfiguration(OperationPublish, 0, 1), WaitForPublishToFinish);
+
+        public void BuildProject(string SolutionConfiguration, string ProjectUniqueName, bool WaitForBuildToFinish = false) {
+            StartAndWait(StartProject(SolutionConfiguration, ProjectUniqueName, OperationBuild), WaitForBuildToFinish);
+        }
+
+        public void DeployProject(string SolutionConfiguration, string ProjectUniqueName, bool WaitForDeployToFinish = false) {
+            StartAndWait(StartProject(SolutionConfiguration, ProjectUniqueName, OperationDeploy), WaitForDeployToFinish);
+        }
+
+        public void PublishProject(string SolutionConfiguration, string ProjectUniqueName, bool WaitForPublishToFinish = false) {
+            StartAndWait(StartProject(SolutionConfiguration, ProjectUniqueName, OperationPublish), WaitForPublishToFinish);
+        }
+
+        /// <summary>
+        /// Starts an operation on one project (and, for a build, the projects it depends on) with a named
+        /// solution configuration ("Debug", or "Debug|Any CPU").
+        /// </summary>
+        /// <exception cref="ArgumentException">The configuration or the project does not exist.</exception>
+        int StartProject(string solutionConfiguration, string projectUniqueName, uint operation) {
+            SolutionConfigurationDTE configuration = FindSolutionConfiguration(solutionConfiguration);
+            SolutionItemNode node = Solution.ProjectNodes.FirstOrDefault(x => string.Equals(Solution.GetUniqueNameOf(x), projectUniqueName, StringComparison.OrdinalIgnoreCase))
+                ?? throw new ArgumentException($"The solution has no project '{projectUniqueName}'", nameof(projectUniqueName));
+            return StartUpdate(new[] { node }, operation == OperationBuild, operation, 0, configuration);
+        }
+
+        SolutionConfigurationDTE FindSolutionConfiguration(string name) {
+            if (string.IsNullOrEmpty(name)) {
+                return activeConfiguration;
+            }
+            string configurationName = name;
+            string? platform = null;
+            if (SolutionConfiguration.TryParse(name, out SolutionConfiguration? parsed)) {
+                configurationName = parsed.BuildConfiguration;
+                platform = parsed.PlatformTarget;
+            }
+            foreach (SolutionConfigurationDTE candidate in configurations) {
+                if (string.Equals(candidate.Name, configurationName, StringComparison.OrdinalIgnoreCase)
+                    && (platform is null || string.Equals(candidate.PlatformName, platform, StringComparison.OrdinalIgnoreCase))) {
+                    return candidate;
+                }
+            }
+            throw new ArgumentException($"There is no solution configuration '{name}'", nameof(name));
+        }
+
+        void StartAndWait(int hr, bool wait) {
+            System.Runtime.InteropServices.Marshal.ThrowExceptionForHR(hr);
+            WaitIfAsked(wait);
+        }
+
+        /// <summary>
+        /// The build dependencies of every project, from the ProjectDependencies of the solution file.
+        /// </summary>
+        public EnvDTE.BuildDependencies BuildDependencies => buildDependencies ??= new SolutionBuildDependencies(this, Solution);
+
+        #endregion
+
+        #region IVsSolutionBuildManager: updates
+
+        /// <summary>
+        /// Updates every project the active configuration builds (or deploys).
+        /// </summary>
+        /// <param name="dwFlags">VSSOLNBUILDUPDATEFLAGS: the operations, and the questions not to ask.</param>
+        /// <param name="dwDefQueryResults">VSSOLNBUILDQUERYRESULTS: the answers to use, since no question is ever asked.</param>
+        /// <param name="fSuppressUI">Not used: there is no UI to suppress.</param>
+        /// <returns>S_OK, E_FAIL if an update is running, or E_ABORT if it was cancelled before starting.</returns>
+        public int StartSimpleUpdateSolutionConfiguration(uint dwFlags, uint dwDefQueryResults, int fSuppressUI) {
+            return StartUpdate(null, false, dwFlags, dwDefQueryResults);
+        }
+
+        /// <summary>
+        /// Updates one project and the projects it depends on.
+        /// </summary>
+        /// <param name="pIVsHierarchyToBuild">The project.</param>
+        /// <param name="pIVsHierarchyDependent">Not used.</param>
+        /// <param name="pszDependentConfigurationCanonicalName">Not used.</param>
+        /// <param name="dwFlags">VSSOLNBUILDUPDATEFLAGS.</param>
+        /// <param name="dwDefQueryResults">VSSOLNBUILDQUERYRESULTS.</param>
+        /// <param name="fSuppressUI">Not used.</param>
+        /// <returns>S_OK, E_INVALIDARG for an unknown project, E_FAIL if an update is running, or E_ABORT.</returns>
+        public int StartSimpleUpdateProjectConfiguration(IVsHierarchy pIVsHierarchyToBuild, IVsHierarchy pIVsHierarchyDependent, string pszDependentConfigurationCanonicalName, uint dwFlags, uint dwDefQueryResults, int fSuppressUI) {
+            SolutionItemNode? node = Solution.FindProjectNode(pIVsHierarchyToBuild);
+            return node is null ? HResult.E_INVALIDARG : StartUpdate(new[] { node }, true, dwFlags, dwDefQueryResults);
+        }
+
+        /// <summary>
+        /// Updates the given projects (not the projects they depend on), in dependency order.
+        /// </summary>
+        public int StartUpdateProjectConfigurations(uint cProjs, IVsHierarchy[] rgpHierProjs, uint dwFlags, int fSuppressUI) {
+            List<SolutionItemNode> nodes = new();
+            for (int i = 0; i < cProjs && i < rgpHierProjs.Length; i++) {
+                SolutionItemNode? node = Solution.FindProjectNode(rgpHierProjs[i]);
+                if (node is null) {
+                    return HResult.E_INVALIDARG;
+                }
+                nodes.Add(node);
+            }
+            return StartUpdate(nodes, false, dwFlags, 0);
+        }
+
+        /// <summary>
+        /// Updates given projects with given project configurations, choosing per project whether to clean,
+        /// build and deploy (non-zero entries of the flag arrays).
+        /// </summary>
+        public int StartUpdateSpecificProjectConfigurations(uint cProjs, IVsHierarchy[] rgpHier, IVsCfg[] rgpcfg, uint[] rgdwCleanFlags, uint[] rgdwBuildFlags, uint[] rgdwDeployFlags, uint dwFlags, int fSuppressUI) {
+            List<UpdateStep> steps = new();
+            for (int i = 0; i < cProjs && i < rgpHier.Length; i++) {
+                SolutionItemNode? node = Solution.FindProjectNode(rgpHier[i]);
+                if (node is null) {
+                    return HResult.E_INVALIDARG;
+                }
+                IVsProjectCfg? cfg = rgpcfg is not null && i < rgpcfg.Length ? rgpcfg[i] as IVsProjectCfg : GetProjectCfg(node, activeConfiguration);
+                if (rgdwCleanFlags is not null && i < rgdwCleanFlags.Length && rgdwCleanFlags[i] != 0) {
+                    steps.Add(new UpdateStep(node, cfg, OperationClean));
+                }
+                if (rgdwBuildFlags is not null && i < rgdwBuildFlags.Length && rgdwBuildFlags[i] != 0) {
+                    steps.Add(new UpdateStep(node, cfg, OperationBuild));
+                }
+                if (rgdwDeployFlags is not null && i < rgdwDeployFlags.Length && rgdwDeployFlags[i] != 0) {
+                    steps.Add(new UpdateStep(node, cfg, OperationDeploy));
+                }
+            }
+            return StartUpdate(steps, dwFlags, 0, activeConfiguration);
+        }
+
+        public int QueryBuildManagerBusy(out int pfBuildManagerBusy) {
+            pfBuildManagerBusy = currentUpdate is null ? 0 : 1;
             return HResult.S_OK;
         }
 
         /// <summary>
-        /// This isn't supported.  There cannot be a background solution configuration process, single the Blazor WebAssembly environment is single-threaded.
+        /// The operations (VSSOLNBUILDUPDATEFLAGS) of the running update, or 0.
+        /// </summary>
+        public int QueryBuildManagerBusyEx(out uint pdwBuildManagerOperation) {
+            pdwBuildManagerOperation = currentUpdate?.Flags ?? 0;
+            return HResult.S_OK;
+        }
+
+        public int UpdateSolutionConfigurationIsActive(out int pfIsActive) => QueryBuildManagerBusy(out pfIsActive);
+
+        /// <summary>
+        /// Builds run in the browser's single thread, step by step; a running update can be cancelled.
+        /// </summary>
+        /// <param name="pfCanCancel">1 while an update runs.</param>
+        /// <returns>S_OK</returns>
+        public virtual int CanCancelUpdateSolutionConfiguration(out int pfCanCancel) {
+            pfCanCancel = currentUpdate is null ? 0 : 1;
+            return HResult.S_OK;
+        }
+
+        /// <summary>
+        /// Cancels the running update: the project building now is told to stop, and no other project starts.
         /// </summary>
         /// <returns>S_OK</returns>
-        public int CancelUpdateSolutionConfiguration() => HResult.S_OK;
+        public int CancelUpdateSolutionConfiguration() {
+            currentUpdate?.Cancel();
+            return HResult.S_OK;
+        }
+
+        /// <summary>
+        /// Saves the open documents and the projects with unsaved changes before a build.
+        /// </summary>
+        /// <param name="pHier">A project to save, or null for all.</param>
+        /// <param name="itemid">Not used.</param>
+        /// <param name="docCookie">Not used.</param>
+        /// <returns>S_OK</returns>
+        public int SaveDocumentsBeforeBuild(IVsHierarchy pHier, uint itemid, uint docCookie) {
+            DTE?.Documents?.SaveAll();
+            IEnumerable<SolutionItemNode> projects = pHier is null ? Solution.ProjectNodes : Solution.ProjectNodes.Where(x => x.NestedHierarchy == pHier);
+            foreach (SolutionItemNode node in projects) {
+                if (node.ExternalObject is EnvDTE.Project project && !node.IsVirtualProject && project.IsDirty) {
+                    project.Save();
+                }
+            }
+            return HResult.S_OK;
+        }
 
         #endregion
 
-        #region Advising solution events
+        #region IVsSolutionBuildManager: launching
+
+        /// <summary>
+        /// Starts the startup project, without building it first.
+        /// </summary>
+        /// <param name="grfLaunch">__VSDBGLAUNCHFLAGS; DBGLAUNCH_NoDebug runs it without the debugger.</param>
+        /// <returns>S_OK, E_FAIL without a startup project or debuggable configuration, or the project's HRESULT.</returns>
+        public int DebugLaunch(uint grfLaunch) {
+            if (GetStartupDebuggableCfg() is not { } debuggable) {
+                return HResult.E_FAIL;
+            }
+            hierarchyChangedSinceLaunch = false;
+            return debuggable.DebugLaunch(grfLaunch);
+        }
+
+        public int QueryDebugLaunch(uint grfLaunch, out int pfCanLaunch) {
+            pfCanLaunch = 0;
+            if (GetStartupDebuggableCfg() is not { } debuggable) {
+                return HResult.S_OK;
+            }
+            return debuggable.QueryDebugLaunch(grfLaunch, out pfCanLaunch);
+        }
+
+        IVsDebuggableProjectCfg? GetStartupDebuggableCfg() {
+            return startupProject is SolutionItemNode node ? GetProjectCfg(node, activeConfiguration) as IVsDebuggableProjectCfg : null;
+        }
+
+        /// <summary>
+        /// Whether projects were added to or removed from the solution since the last launch.
+        /// </summary>
+        /// <returns>S_OK if it changed, S_FALSE if not.</returns>
+        public int HasHierarchyChangedSinceLastDTEE() => hierarchyChangedSinceLaunch ? HResult.S_OK : HResult.S_FALSE;
+
+        sealed class HierarchyChangeTracker : VSHierarchyEvents {
+            readonly SolutionBuild owner;
+
+            public HierarchyChangeTracker(SolutionBuild owner) => this.owner = owner;
+
+            public override int OnItemAdded(uint itemidParent, uint itemidSiblingPrev, uint itemidAdded) {
+                owner.hierarchyChangedSinceLaunch = true;
+                return HResult.S_OK;
+            }
+
+            public override int OnItemDeleted(uint itemid) {
+                owner.hierarchyChangedSinceLaunch = true;
+                if (owner.startupProject?.ItemID == itemid) {
+                    owner.StartupProject = null;
+                }
+                return HResult.S_OK;
+            }
+        }
+
+        #endregion
+
+        #region IVsSolutionBuildManager: configurations and dependencies
+
+        /// <summary>
+        /// The active configuration of a project.
+        /// </summary>
+        /// <param name="pvReserved1">Reserved.</param>
+        /// <param name="pvReserved2">Reserved.</param>
+        /// <param name="pIVsHierarchy_RequestedProject">The project.</param>
+        /// <param name="ppIVsProjectCfg_Active">One element, receiving the configuration.</param>
+        /// <returns>S_OK, E_INVALIDARG for an unknown project, or E_FAIL if it has no configurations.</returns>
+        public int FindActiveProjectCfg(nint pvReserved1, nint pvReserved2, IVsHierarchy pIVsHierarchy_RequestedProject, IVsProjectCfg[] ppIVsProjectCfg_Active) {
+            SolutionItemNode? node = Solution.FindProjectNode(pIVsHierarchy_RequestedProject);
+            if (node is null || ppIVsProjectCfg_Active is not { Length: > 0 }) {
+                return HResult.E_INVALIDARG;
+            }
+            IVsProjectCfg? cfg = GetProjectCfg(node, activeConfiguration);
+            ppIVsProjectCfg_Active[0] = cfg!;
+            return cfg is null ? HResult.E_FAIL : HResult.S_OK;
+        }
+
+        /// <summary>
+        /// The canonical name ("Debug|AnyCPU") of the active configuration of a project.
+        /// </summary>
+        public int FindActiveProjectCfgName(ref Guid rguidProjectID, out string pbstrProjectCfgCanonicalName) {
+            pbstrProjectCfgCanonicalName = string.Empty;
+            SolutionItemNode? node = Solution.FindProjectNode(rguidProjectID);
+            if (node is null) {
+                return HResult.E_INVALIDARG;
+            }
+            if (GetProjectCfg(node, activeConfiguration) is IVsProjectCfg cfg && cfg.get_CanonicalName(out string canonicalName) >= 0) {
+                pbstrProjectCfgCanonicalName = canonicalName;
+            } else {
+                (string name, string platform, _, _) = GetProjectContext(node, activeConfiguration);
+                pbstrProjectCfgCanonicalName = name + "|" + platform;
+            }
+            return HResult.S_OK;
+        }
+
+        /// <summary>
+        /// The projects a project depends on directly. Call it with <paramref name="celt"/> 0 to get the count.
+        /// </summary>
+        public int GetProjectDependencies(IVsHierarchy pHier, uint celt, IVsHierarchy[] rgpHier, uint[] pcActual) {
+            SolutionItemNode? node = Solution.FindProjectNode(pHier);
+            if (node is null) {
+                return HResult.E_INVALIDARG;
+            }
+            IVsHierarchy[] dependencies = DirectDependencies(node).Select(x => x.NestedHierarchy).OfType<IVsHierarchy>().ToArray();
+            int count = celt == 0 || rgpHier is null ? dependencies.Length : (int)Math.Min(celt, (uint)Math.Min(dependencies.Length, rgpHier.Length));
+            for (int i = 0; i < count && rgpHier is not null && celt > 0; i++) {
+                rgpHier[i] = dependencies[i];
+            }
+            if (pcActual is { Length: > 0 }) {
+                pcActual[0] = (uint)count;
+            }
+            return HResult.S_OK;
+        }
+
+        /// <summary>
+        /// Whether <paramref name="pHier"/> depends on <paramref name="pHierDependentOn"/>, directly or through other projects.
+        /// </summary>
+        public int QueryProjectDependency(IVsHierarchy pHier, IVsHierarchy pHierDependentOn, out int pfIsDependentOn) {
+            pfIsDependentOn = 0;
+            SolutionItemNode? node = Solution.FindProjectNode(pHier);
+            SolutionItemNode? other = Solution.FindProjectNode(pHierDependentOn);
+            if (node is null || other is null) {
+                return HResult.E_INVALIDARG;
+            }
+            pfIsDependentOn = InBuildOrder(new[] { node }, true).Contains(other) && node != other ? 1 : 0;
+            return HResult.S_OK;
+        }
+
+        /// <summary>
+        /// Dependencies come from the solution file, so there is nothing to recompute.
+        /// </summary>
+        public int UpdateProjectDependencies(IVsHierarchy pHier) => HResult.S_OK;
+
+        internal void AddDependency(SolutionItemNode project, SolutionItemNode dependency) {
+            if (project.Model is SolutionProjectModel model && dependency.Model is SolutionProjectModel required && project != dependency) {
+                model.AddDependency(required);
+                Solution.IsDirty = true;
+            }
+        }
+
+        internal void RemoveDependency(SolutionItemNode project, SolutionItemNode dependency) {
+            if (project.Model is SolutionProjectModel model && dependency.Model is SolutionProjectModel required && model.RemoveDependency(required)) {
+                Solution.IsDirty = true;
+            }
+        }
+
+        internal IEnumerable<SolutionItemNode> GetDirectDependencies(SolutionItemNode project) => DirectDependencies(project);
+
+        #endregion
+
+        #region Advising solution update events
+
+        // Every kind of sink shares one list, so each cookie is unique whichever Advise* method gave it, and
+        // AdviseUpdateSolutionEventsEx can take a sink that implements several of the interfaces.
+
+        internal IEnumerable<T> Sinks<T>() where T : class {
+            lock (syncRoot) {
+                return sinks.OfType<T>().ToArray();
+            }
+        }
+
+        uint AddSink(object sink) {
+            lock (syncRoot) {
+                sinks.Add(sink);
+                return (uint)sinks.Count;
+            }
+        }
+
+        bool RemoveSink(uint cookie) {
+            lock (syncRoot) {
+                if (cookie == 0 || cookie > sinks.Count || sinks[(int)cookie - 1] is null) {
+                    return false;
+                }
+                sinks[(int)cookie - 1] = null;
+                return true;
+            }
+        }
 
         /// <summary>
         /// Adds a custom <see cref="IVsUpdateSolutionEvents"/>, which implements an interface that handles receiving notifications when the solution
@@ -204,32 +560,21 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <param name="pdwCookie">Cookie for this specific instance.</param>
         /// <returns>S_OK if everything went smoothly, or E_INVALIDARG if <paramref name="pIVsUpdateSolutionEvents"/> is null.</returns>
         public int AdviseUpdateSolutionEvents([DisallowNull] IVsUpdateSolutionEvents pIVsUpdateSolutionEvents, out uint pdwCookie) {
-            lock (syncRoot) {
-                if (pIVsUpdateSolutionEvents is null) {
-                    pdwCookie = uint.MaxValue;
-                    return HResult.E_INVALIDARG;
-                }
-
-                updateSolutionEvents.Add(pIVsUpdateSolutionEvents);
-                pdwCookie = (uint)updateSolutionEvents.Count - 1;
-                return HResult.S_OK;
+            if (pIVsUpdateSolutionEvents is null) {
+                pdwCookie = 0;
+                return HResult.E_INVALIDARG;
             }
+            pdwCookie = AddSink(pIVsUpdateSolutionEvents);
+            return HResult.S_OK;
         }
-        
+
         /// <summary>
         /// Removes a custom <see cref="IVsUpdateSolutionEvents"/>, using a cookie for an instance that was previously obtained for
         /// the corresponding advise method.
         /// </summary>
         /// <param name="dwCookie">The target cookie.</param>
         /// <returns>E_INVALIDARG if cookie out of range, otherwise S_OK.</returns>
-        public int UnadviseUpdateSolutionEvents(uint dwCookie) {
-            lock (syncRoot) {
-                if (dwCookie >= updateSolutionEvents.Count)
-                    return HResult.E_INVALIDARG;
-                updateSolutionEvents[(int)dwCookie] = null;
-                return HResult.S_OK;
-            }
-        }
+        public int UnadviseUpdateSolutionEvents(uint dwCookie) => RemoveSink(dwCookie) ? HResult.S_OK : HResult.E_INVALIDARG;
 
         /// <summary>
         /// Adds a custom <see cref="IVsUpdateSolutionEvents4"/>, which implements an interface that handles receiving notifications when the solution
@@ -239,11 +584,8 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <param name="pIVsUpdateSolutionEvents4">The custom events instance that will be added.</param>
         /// <param name="pdwCookie">Cookie for this specific instance.</param>
         public void AdviseUpdateSolutionEvents4(IVsUpdateSolutionEvents4 pIVsUpdateSolutionEvents4, out uint pdwCookie) {
-            lock (syncRoot) {
-                Requires.NotNull(pIVsUpdateSolutionEvents4, nameof(pIVsUpdateSolutionEvents4));
-                updateSolutionEvents4.Add(pIVsUpdateSolutionEvents4);
-                pdwCookie = (uint)updateSolutionEvents4.Count - 1;
-            }
+            Requires.NotNull(pIVsUpdateSolutionEvents4, nameof(pIVsUpdateSolutionEvents4));
+            pdwCookie = AddSink(pIVsUpdateSolutionEvents4);
         }
 
         /// <summary>
@@ -251,13 +593,10 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// the corresponding advise method.
         /// </summary>
         /// <param name="dwCookie">The target cookie.</param>
+        /// <exception cref="ArgumentException">The cookie is not advised.</exception>
         public void UnadviseUpdateSolutionEvents4(uint dwCookie) {
-            lock (syncRoot) {
-                if (dwCookie >= updateSolutionEvents.Count) {
-                    throw new ArgumentException("Argument out of range");
-                }
-
-                updateSolutionEvents4[(int)dwCookie] = null;
+            if (!RemoveSink(dwCookie)) {
+                throw new ArgumentException("Argument out of range", nameof(dwCookie));
             }
         }
 
@@ -269,11 +608,8 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <param name="pIVsUpdateSolutionEventsAsync">The custom events instance that will be added.</param>
         /// <param name="pdwCookie">Cookie for this specific instance.</param>
         public void AdviseUpdateSolutionEventsAsync(IVsUpdateSolutionEventsAsync pIVsUpdateSolutionEventsAsync, out uint pdwCookie) {
-            lock (syncRoot) {
-                Requires.NotNull(pIVsUpdateSolutionEventsAsync, nameof(pIVsUpdateSolutionEventsAsync));
-                updateSolutionEventsAsync.Add(pIVsUpdateSolutionEventsAsync);
-                pdwCookie = (uint)updateSolutionEventsAsync.Count - 1;
-            }
+            Requires.NotNull(pIVsUpdateSolutionEventsAsync, nameof(pIVsUpdateSolutionEventsAsync));
+            pdwCookie = AddSink(pIVsUpdateSolutionEventsAsync);
         }
 
         /// <summary>
@@ -281,13 +617,10 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// the corresponding advise method.
         /// </summary>
         /// <param name="dwCookie">The target cookie.</param>
+        /// <exception cref="ArgumentException">The cookie is not advised.</exception>
         public void UnadviseUpdateSolutionEventsAsync(uint dwCookie) {
-            lock (syncRoot) {
-                if (dwCookie >= updateSolutionEvents.Count) {
-                    throw new ArgumentException("Argument out of range");
-                }
-
-                updateSolutionEventsAsync[(int)dwCookie] = null;
+            if (!RemoveSink(dwCookie)) {
+                throw new ArgumentException("Argument out of range", nameof(dwCookie));
             }
         }
 
@@ -300,16 +633,12 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <param name="pdwCookie">Cookie for this specific instance.</param>
         /// <returns>S_OK if everything went smoothly, or E_INVALIDARG if <paramref name="pIVsUpdateSolutionEvents3"/> is null.</returns>
         public int AdviseUpdateSolutionEvents3([DisallowNull] IVsUpdateSolutionEvents3 pIVsUpdateSolutionEvents3, out uint pdwCookie) {
-            lock (syncRoot) {
-                if (pIVsUpdateSolutionEvents3 is null) {
-                    pdwCookie = uint.MaxValue;
-                    return HResult.E_INVALIDARG;
-                }
-
-                updateSolutionEvents3.Add(pIVsUpdateSolutionEvents3);
-                pdwCookie = (uint)updateSolutionEvents3.Count - 1;
-                return HResult.S_OK;
+            if (pIVsUpdateSolutionEvents3 is null) {
+                pdwCookie = 0;
+                return HResult.E_INVALIDARG;
             }
+            pdwCookie = AddSink(pIVsUpdateSolutionEvents3);
+            return HResult.S_OK;
         }
 
         /// <summary>
@@ -318,13 +647,21 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// </summary>
         /// <param name="dwCookie">The target cookie.</param>
         /// <returns>E_INVALIDARG if cookie out of range, otherwise S_OK.</returns>
-        public int UnadviseUpdateSolutionEvents3(uint dwCookie) {
-            lock (syncRoot) {
-                if (dwCookie >= updateSolutionEvents.Count)
-                    return HResult.E_INVALIDARG;
-                updateSolutionEvents3[(int)dwCookie] = null;
-                return HResult.S_OK;
+        public int UnadviseUpdateSolutionEvents3(uint dwCookie) => RemoveSink(dwCookie) ? HResult.S_OK : HResult.E_INVALIDARG;
+
+        /// <summary>
+        /// Adds a sink that implements any of the IVsUpdateSolutionEvents interfaces; it gets every event of
+        /// each one it implements. <paramref name="guidActivityId"/> is not used.
+        /// </summary>
+        /// <param name="guidActivityId">The activity ID.</param>
+        /// <param name="pSink">The sink.</param>
+        /// <param name="pdwCookie">The cookie, for <see cref="UnadviseUpdateSolutionEvents(uint)"/>.</param>
+        /// <exception cref="ArgumentException">The sink implements none of the interfaces.</exception>
+        public void AdviseUpdateSolutionEventsEx(ref Guid guidActivityId, object pSink, out uint pdwCookie) {
+            if (pSink is not (IVsUpdateSolutionEvents or IVsUpdateSolutionEvents3 or IVsUpdateSolutionEvents4 or IVsUpdateSolutionEventsAsync)) {
+                throw new ArgumentException("The sink implements no IVsUpdateSolutionEvents interface", nameof(pSink));
             }
+            pdwCookie = AddSink(pSink);
         }
 
         #endregion
@@ -333,8 +670,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
 
         /// <summary>
         /// Gets the hierarchy of the startup project: the hierarchy nested at <see cref="StartupProject"/>
-        /// (a project node in the solution hierarchy), or else the hierarchy that node belongs to (the root of
-        /// a project hierarchy).
+        /// (a project node in the solution hierarchy).
         /// </summary>
         /// <param name="ppHierarchy">The hierarchy of the startup project, or null if there is none.</param>
         /// <returns>S_OK, or S_FALSE when there is no startup project.</returns>
@@ -346,24 +682,20 @@ namespace RuntimeSpy.ProjectSystem.Core {
         }
 
         /// <summary>
-        /// Sets the startup project from its hierarchy. Only <see cref="VSHierarchy"/> instances are accepted;
-        /// the root item stands for the project and must have a <see cref="Project"/> as its VSHPROPID_ExtObject.
+        /// Sets the startup project from its hierarchy.
         /// </summary>
         /// <param name="pHierarchy">The hierarchy of the new startup project, or null to clear it.</param>
-        /// <returns>S_OK, or E_INVALIDARG if the hierarchy cannot be used as a startup project.</returns>
+        /// <returns>S_OK, or E_INVALIDARG if the hierarchy is not a project of the solution.</returns>
         public int set_StartupProject(IVsHierarchy pHierarchy) {
             if (pHierarchy is null) {
                 StartupProject = null;
                 return HResult.S_OK;
             }
-            if (pHierarchy is not VSHierarchy hierarchy) {
+            SolutionItemNode? node = Solution.FindProjectNode(pHierarchy);
+            if (node is null) {
                 return HResult.E_INVALIDARG;
             }
-            try {
-                StartupProject = hierarchy.Root;
-            } catch (InvalidOperationException) {
-                return HResult.E_INVALIDARG;
-            }
+            StartupProject = node;
             return HResult.S_OK;
         }
 
@@ -408,8 +740,18 @@ namespace RuntimeSpy.ProjectSystem.Core {
             return HResult.S_OK;
         }
 
-        public int get_CodePage(out uint puiCodePage) => throw new NotImplementedException();
-        public int put_CodePage(uint uiCodePage) => throw new NotImplementedException();
+        /// <summary>
+        /// The code page of build output. UTF-8 (65001) by default.
+        /// </summary>
+        public int get_CodePage(out uint puiCodePage) {
+            puiCodePage = codePage;
+            return HResult.S_OK;
+        }
+
+        public int put_CodePage(uint uiCodePage) {
+            codePage = uiCodePage;
+            return HResult.S_OK;
+        }
 
         #endregion
 
@@ -518,6 +860,13 @@ namespace RuntimeSpy.ProjectSystem.Core {
             }
         }
 
+        void ReleaseBuildID() {
+            lock (syncRoot) {
+                BuildId = 0;
+                buildIDHostInUse = false;
+            }
+        }
+
         #endregion
 
         #region Other stuff
@@ -528,18 +877,8 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <param name="dwOptions">The options, they are ignored.</param>
         /// <returns>S_FALSE when at least one project isn't up to date.  Otherwise S_OK.</returns>
         public int AreProjectsUpToDate(uint dwOptions) {
-            return HaveAny(((Solution)parent).VSHierarchy.Root) ? HResult.S_OK : HResult.S_FALSE;
-
-            static bool HaveAny(VSHierarchyNode node) {
-                if (node is IProjectEx pEx && !pEx.IsUpToDate)
-                    return false;
-
-                foreach (VSHierarchyNode child in node.Children)
-                    if (!HaveAny(child))
-                        return false;
-
-                return true;
-            }
+            bool allUpToDate = Solution.ProjectNodes.All(x => x.ExternalObject is not IProjectEx project || project.IsUpToDate);
+            return allUpToDate ? HResult.S_OK : HResult.S_FALSE;
         }
 
         /// <summary>
@@ -610,7 +949,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
             public void Dispose() {
                 if (disposed)
                     return;
-                host.BuildId = 0;
+                host.ReleaseBuildID();
                 disposed = true;
             }
         }

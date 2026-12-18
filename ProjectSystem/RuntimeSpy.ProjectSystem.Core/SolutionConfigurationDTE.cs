@@ -29,6 +29,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
                                             SolutionConfiguration2,
                                             IVsCfg {
         readonly SolutionConfigurations parent;
+        readonly List<EnvDTE.SolutionContext> contextList = new();
         readonly SolutionContexts contexts;
         string configurationName;
         string platformName;
@@ -36,9 +37,32 @@ namespace RuntimeSpy.ProjectSystem.Core {
 
         public SolutionConfigurationDTE(SolutionConfigurations parent, string? configurationName, string? platformName) {
             this.parent = parent;
-            contexts = new(new List<EnvDTE.SolutionContext>(), this);
+            contexts = new(contextList, this);
             this.configurationName = configurationName ?? string.Empty;
             this.platformName = platformName ?? string.Empty;
+        }
+
+        /// <summary>
+        /// Replaces the per-project contexts. Used when the configurations are read from the solution file.
+        /// </summary>
+        /// <param name="newContexts">The contexts, one per project.</param>
+        internal void SetContexts(IEnumerable<EnvDTE.SolutionContext> newContexts) {
+            contextList.Clear();
+            contextList.AddRange(newContexts);
+        }
+
+        /// <summary>
+        /// The context of a project, or null if this configuration has none for it.
+        /// </summary>
+        /// <param name="projectName">The unique name of the project.</param>
+        /// <returns>The context, or null.</returns>
+        public SolutionContext? FindContext(string projectName) {
+            foreach (EnvDTE.SolutionContext context in contextList) {
+                if (context is SolutionContext ours && string.Equals(ours.ProjectName, projectName, StringComparison.OrdinalIgnoreCase)) {
+                    return ours;
+                }
+            }
+            return null;
         }
 
         void EnsureNotDeleted() {

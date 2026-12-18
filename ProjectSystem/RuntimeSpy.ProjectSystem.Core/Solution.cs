@@ -332,6 +332,8 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// The unique name of a project: the one its automation object gives, or else the path of its
         /// project file relative to the solution folder (which is what Visual Studio uses).
         /// </summary>
+        internal string GetUniqueNameOf(SolutionItemNode node) => GetUniqueName(node);
+
         string GetUniqueName(SolutionItemNode node) {
             if (node.ExternalObject is EnvDTE.Project project && !string.IsNullOrEmpty(project.UniqueName)) {
                 return project.UniqueName;

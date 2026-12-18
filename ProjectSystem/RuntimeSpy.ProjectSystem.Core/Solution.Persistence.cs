@@ -49,6 +49,11 @@ namespace RuntimeSpy.ProjectSystem.Core {
         internal SolutionModel? Model => model;
 
         /// <summary>
+        /// The build manager, as its concrete type; null if a subclass replaced it with another implementation.
+        /// </summary>
+        internal SolutionBuild? SolutionBuildManager => SolutionBuild as SolutionBuild;
+
+        /// <summary>
         /// The file system the solution lives in.
         /// </summary>
         public IFileSystem FileSystem => slnFile.FileSystem;
@@ -146,6 +151,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
             model = loaded;
             isTemporary = false;
             BuildHierarchyFromModel(loaded);
+            SolutionBuildManager?.LoadConfigurations(loaded);
             IsDirty = false;
 
             dte2.NotifySolutionOpen();
@@ -298,6 +304,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
             slnFile = new FileEntry(FileSystem, path);
             vsHierarchy.Root.Name = slnFile.NameWithoutExtension;
             model = new SolutionModel();
+            SolutionBuildManager?.LoadConfigurations(model);
             isTemporary = temporary;
             if (temporary) {
                 IsDirty = true;
@@ -573,6 +580,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
             }
             vsHierarchy.RemoveChildren(vsHierarchy.Root);
             model = null;
+            SolutionBuildManager?.LoadConfigurations(null);
             isTemporary = false;
             globals.ClearTransient();
             IsDirty = false;

@@ -79,12 +79,9 @@ namespace RuntimeSpy.UI.Razor.Menus {
             IMenu window = menus.Register(KnownMenuIds.Window, "Window", 4);
             Add(window.GetOrAddGroup(0), "New Floating Window", null, null, Command("newFloatingWindow"));
             Add(window.GetOrAddGroup(10), "Close All Documents", null, null, Command("closeAllDocuments"));
-
-            IMenu help = menus.Register(KnownMenuIds.Help, "Help", 5);
-            Add(help.GetOrAddGroup(0), "About Iron", "🐤", null, Command("about"));
         }
 
-        private static void Add(IMenuGroup group, string text, string? icon, string? shortcut, Func<Task> action) {
+        static void Add(IMenuGroup group, string text, string? icon, string? shortcut, Func<Task> action) {
             IMenuItem item = group.CreateNewClickableMenu(group.Items.Count, text);
             item.Icon = icon;
             if (shortcut != null) {

@@ -112,6 +112,37 @@ export function disposeWindow(el) {
     bound.delete(el);
 }
 
+// Centers a floating window in the visible part of its containing block and returns [left, top],
+// or null when the window cannot be measured yet (not connected or display:none).
+export function centerWindow(el) {
+    if (!el || !el.isConnected) return null;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    if (!w && !h) return null;
+
+    const parent = el.offsetParent;
+    let areaW, areaH, scrollX, scrollY;
+    if (!parent || parent === document.body || parent === document.documentElement) {
+        const root = document.documentElement;
+        areaW = root.clientWidth;
+        areaH = root.clientHeight;
+        scrollX = window.scrollX;
+        scrollY = window.scrollY;
+    } else {
+        areaW = parent.clientWidth;
+        areaH = parent.clientHeight;
+        scrollX = parent.scrollLeft;
+        scrollY = parent.scrollTop;
+    }
+
+    // Never push the title bar above or left of the area, even when the window is larger than it.
+    const left = Math.round(scrollX + Math.max(0, (areaW - w) / 2));
+    const top = Math.round(scrollY + Math.max(0, (areaH - h) / 2));
+    el.style.left = left + 'px';
+    el.style.top = top + 'px';
+    return [left, top];
+}
+
 // Plays the window's close animation (.cui-closing) and resolves when it ends.
 // Resolves at once when the theme has no close animation or motion is reduced.
 export function playCloseAnimation(el) {

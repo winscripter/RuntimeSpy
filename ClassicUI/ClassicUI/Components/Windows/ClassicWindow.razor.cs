@@ -47,7 +47,12 @@ namespace ClassicUI {
         bool closeAnimationPending;
         bool rendered;
 
+        // Set when a centered window is (re)shown; the window stays hidden until JS has measured and placed it.
+        bool centerPending;
+        bool lastIsCentered;
+
         [CascadingParameter] public ClassicUIContext? Context { get; set; }
+        [Parameter] public bool IsCentered { get; set; } = false;
         [Parameter] public string? Title { get; set; }
         [Parameter] public string? Icon { get; set; }
         [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -127,6 +132,12 @@ namespace ClassicUI {
 
             UpdateShown();
 
+            if (IsCentered && !lastIsCentered && shown && !closing)
+                centerPending = true;
+            else if (!IsCentered)
+                centerPending = false;
+            lastIsCentered = IsCentered;
+
             Handle.Title = Title;
             Handle.Icon = Icon;
             Handle.ShowInTaskbar = ShowInTaskbar;
@@ -161,6 +172,8 @@ namespace ClassicUI {
         void UpdateShown() {
             if (Visible) {
                 // Opening, or reopened while the close animation was still playing.
+                if (!shown && IsCentered)
+                    centerPending = true;
                 shown = true;
                 closing = false;
                 closeAnimationPending = false;
@@ -202,6 +215,9 @@ namespace ClassicUI {
             if (closing)
                 return;
 
+            if (CanCenterNow)
+                await CenterAsync();
+
             var wantJs = Floating && (Movable || Resizable);
             if (wantJs && !jsBound) {
                 module ??= await ClassicJs.TryImportAsync(JS);
@@ -224,10 +240,31 @@ namespace ClassicUI {
             movable = Movable,
             resizable = CanResize,
             minWidth = MinWidth,
-            minHeight = MinHeight,
+            minHeight = MinHeight
         };
 
         string JsOptionsSignature => $"{Movable}|{CanResize}|{MinWidth}|{MinHeight}";
+
+        // A maximized or minimized window has no meaningful size to center by; wait until it is restored.
+        bool CanCenterNow => centerPending && Floating && !IsMaximized && !IsMinimized;
+
+        async Task CenterAsync() {
+            module ??= await ClassicJs.TryImportAsync(JS);
+            var position = await ClassicJs.TryInvokeAsync<double[]?>(module, "centerWindow", element);
+
+            // Give up on failure too, so a window whose JS never loads is not left hidden forever.
+            centerPending = false;
+            if (position is null || position.Length != 2) {
+                StateHasChanged();
+                return;
+            }
+
+            double newLeft = position[0], newTop = position[1];
+            left = newLeft;
+            top = newTop;
+            StateHasChanged();
+            await BoundsChanged.InvokeAsync(new ClassicWindowBounds(newLeft, newTop, width, height));
+        }
 
         [JSInvokable]
         public async Task OnBoundsChanged(double left, double top, double? width, double? height) {
@@ -337,6 +374,8 @@ namespace ClassicUI {
                 if (Floating) {
                     Append(sb, "left", left ?? 40);
                     Append(sb, "top", top ?? 40);
+                    if (CanCenterNow)
+                        _ = sb.Append("visibility:hidden;");
                 }
                 if (Floating || IsMaximized)
                     _ = sb.Append("z-index:").Append(Handle.ZIndex.ToString(CultureInfo.InvariantCulture)).Append(';');

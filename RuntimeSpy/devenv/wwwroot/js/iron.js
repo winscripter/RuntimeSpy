@@ -463,19 +463,6 @@ function FeCreateWindow(o) {
     return api;
 }
 
-function FeShowAbout(o) {
-    var c = Fepel("div", "fe-about");
-    c.appendChild(Fepel("h1", "", o.name));
-    c.appendChild(Fepel("p", "", "Version " + o.version));
-    c.appendChild(Fepel("p", "", o.text));
-    var ok = Fepel("div", "fe-ok", "OK");
-    var win = FeCreateWindow({ title: "About " + o.name, content: c, width: 420, height: 230, modal: true });
-    ok.addEventListener("click", win.FeClose);
-    win.body.style.position = "relative";
-    win.body.appendChild(ok);
-    return win;
-}
-
 function FeCreateTabs(o) {
     o = o || {};
     var el = Fepel("div", "fe-tabs" + (o.bottom ? " bottom" : ""));
@@ -1332,9 +1319,6 @@ function FeMain() {
         newFloatingWindow: function () {
             var c = Fepel("div", "fe-out", "A floating tool window.");
             FeCreateWindow({ title: "Floating Window", content: c, width: 320, height: 160 });
-        },
-        about: function () {
-            FeShowAbout({ name: "Iron", version: "0.1", text: "A tiny front-end framework for building IDE-style UIs. Fe = Front-End = Iron. 🐤" });
         }
     };
     shell.main.appendChild(dock.el);

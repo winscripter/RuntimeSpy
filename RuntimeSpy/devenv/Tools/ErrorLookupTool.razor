@@ -1,0 +1,65 @@
+﻿@using System.Globalization
+@using ClassicUI
+@using ClassicUI.Core
+@using RuntimeSpy.UI.Razor.Iron
+
+<span>Value: </span>
+<input type="text" style="outline: none" @bind="theText" />
+<br />
+
+<div style="height: 80px; width: 100%; overflow: auto; white-space: pre">@Result</div>
+
+<button @onclick="DoLookup">Look up</button>
+
+@code {
+    string theText = string.Empty;
+
+    string Result { get; set; } = string.Empty;
+
+    void DoLookup()
+    {
+        long parsed;
+        try
+        {
+            parsed = ParseNumber(theText);
+        }
+        catch
+        {
+            IronMessageBox.ShowAsync("The input is incorrect.  Please provide a correct decimal or hexadecimal number and try again.", "RuntimeSpy", IronMessageBoxButtons.OK, IronMessageBoxIcon.Warning);
+            return;
+        }
+
+        ErrorMap? error = ErrorMap.All.FirstOrDefault(x => x.Code == parsed);
+        if (error is null)
+        {
+            IronMessageBox.ShowAsync("Value not found.", "RuntimeSpy", IronMessageBoxButtons.OK, IronMessageBoxIcon.Warning);
+        }
+        else
+        {
+            Result =
+                $"""
+                {error.Title}
+                {error.Message}
+                """;
+            StateHasChanged();
+        }
+    }
+
+    static long ParseNumber(string value)
+    {
+        return value.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+            ? long.Parse(value.AsSpan(2), NumberStyles.HexNumber)
+            : long.Parse(value, NumberStyles.Integer);
+    }
+
+    public static void ShowWindow(IScopedClassicUIComponents components)
+    {
+        components.Add(
+            @<ClassicWindow Floating="true" Title="Error Lookup" Width="250" Height="180" IsCentered="true">
+                <ChildContent>
+                    <ErrorLookupTool />
+                </ChildContent>
+            </ClassicWindow>
+        );
+    }
+}

@@ -1,5 +1,4 @@
 ﻿@page "/"
-@using ClassicUI
 @using ClassicUI.Core
 @using RuntimeSpy
 @using RuntimeSpy.Contracts.Application.Extensibility
@@ -12,6 +11,8 @@
 @using RuntimeSpy.UI.Razor.Iron
 @using RuntimeSpy.VirtualMachine
 @using Zio
+@using devenv.Boot
+@using devenv.Tools
 @inject IJSRuntime JSR
 @inject HttpClient Http
 @inject IToolBarService ToolBarService
@@ -66,6 +67,8 @@
                     StatusBarText: "Getting ready"))) {
                 await app.Iron.Shell.SetCursorAsync("wait");
 
+                Task errorMapInitTask = ErrorMap.LoadAllAsync(Http);
+
                 Console.WriteLine($"VM has {VM.Instance.RAM} bytes of RAM");
 
                 wait.Report(wait.Progress with { ProgressText = "Warming up", StatusBarText = "Warming up" });
@@ -92,6 +95,8 @@
                 }
 
                 vmIsStable = procvminit32.ExitCode == 123456789 && procvminit64.ExitCode == 123456789;
+
+                await errorMapInitTask;
             }
 
             await app.Iron.Shell.ResetCursorAsync();
@@ -118,6 +123,9 @@
                 MainLayout.Instance.Update();
                 return Task.CompletedTask;
             };
+
+            BuiltInToolsInitter.InstallAll(Classic);
+            About.RegisterAboutDlg(Classic);
         }
     }
 }

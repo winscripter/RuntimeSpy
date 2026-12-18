@@ -17,13 +17,11 @@
 //
 
 using RuntimeSpy.Contracts.Application.ToolBars;
-using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Linq;
 using System.Text.Json.Nodes;
 
 namespace devenv.ToolBars {
-    internal static class ToolBarBuilder {
+    static class ToolBarBuilder {
         public static JsonArray ConvertToolBarTreeToJson(Dictionary<int, ToolBarGroup> byGroupToolBarItems) {
             ImmutableSortedDictionary<int, ToolBarGroup> sorted = byGroupToolBarItems.ToImmutableSortedDictionary();
             JsonArray root = [];

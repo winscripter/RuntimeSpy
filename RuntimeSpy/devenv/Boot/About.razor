@@ -1,0 +1,30 @@
+﻿@using ClassicUI
+@using ClassicUI.Core
+@using RuntimeSpy.Contracts.Application.Menus
+
+<h1>RuntimeSpy 1.0</h1>
+
+<p>
+    Development started: August 2, 2023
+</p>
+<p>
+    Release Date: ??? <!-- TODO: Planning to release this by March 2027 -->
+</p>
+
+@code {
+    public static void RegisterAboutDlg(IScopedClassicUIComponents components) {
+        IMenuGroup g = KnownMenus.Help.GetOrAddGroup(12);
+        IMenuItem i = g.CreateNewClickableMenu(64, "About...");
+        i.Clicked += (menu) =>
+        {
+            components.Add(
+                @<ClassicWindow Floating="true" Title="About RuntimeSpy" Width="400" Height="200">
+                    <ChildContent>
+                        <About />
+                    </ChildContent>
+                </ClassicWindow>
+            );
+            return Task.CompletedTask;
+        };
+    }
+}

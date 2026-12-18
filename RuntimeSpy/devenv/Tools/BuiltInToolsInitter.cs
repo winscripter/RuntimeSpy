@@ -1,0 +1,46 @@
+﻿// Copyright (C) 2023-2026, RuntimeSpy
+//
+//  This file is part of RuntimeSpy.
+//
+//  RuntimeSpy is free software: you can redistribute it and/or modify
+//  it under the terms of the GNU General Public License as published by
+//  the Free Software Foundation, either version 3 of the License, or
+//  (at your option) any later version.
+//
+//  RuntimeSpy is distributed in the hope that it will be useful,
+//  but WITHOUT ANY WARRANTY, without even the implied warranty of
+//  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+//  GNU General Public License for more details.
+//
+//  You should have received a copy of the GNU General Public License
+//  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
+//
+
+using ClassicUI.Core;
+using RuntimeSpy.Contracts.Application.Menus;
+
+namespace devenv.Tools {
+    /// <summary>
+    /// Sets up built in tools.
+    /// </summary>
+    static class BuiltInToolsInitter {
+        public static void InstallAll(IScopedClassicUIComponents components) {
+            IMenu menu = KnownMenus.Tools;
+            IMenuGroup group = menu.GetOrAddGroup(6);
+
+            // Create GUID
+            IMenuItem createGuidTool = group.CreateNewClickableMenu(0, "Create GUID...");
+            createGuidTool.Clicked += (s) => {
+                CreateGUIDTool.ShowWindow(components);
+                return Task.CompletedTask;
+            };
+
+            // Error Lookup
+            IMenuItem errlookTool = group.CreateNewClickableMenu(1, "Error Lookup...");
+            errlookTool.Clicked += (s) => {
+                ErrorLookupTool.ShowWindow(components);
+                return Task.CompletedTask;
+            };
+        }
+    }
+}

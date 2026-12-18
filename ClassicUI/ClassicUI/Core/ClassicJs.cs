@@ -44,6 +44,18 @@ namespace ClassicUI {
             }
         }
 
+        public static async ValueTask<T?> TryInvokeAsync<T>(IJSObjectReference? module, string identifier, params object?[] args) {
+            if (module is null)
+                return default;
+            try {
+                return await module.InvokeAsync<T>(identifier, args);
+            } catch (JSDisconnectedException) {
+            } catch (JSException) {
+            } catch (TaskCanceledException) {
+            }
+            return default;
+        }
+
         public static async ValueTask TryDisposeAsync(IJSObjectReference? module) {
             if (module is null)
                 return;

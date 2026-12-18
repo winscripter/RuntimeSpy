@@ -1,0 +1,284 @@
+﻿@using ClassicUI
+@using ClassicUI.Core
+<!-- Encoding and Conversion tool -->
+
+<div class="EaC-tool">
+    <div class="EaC-Page @PageClass(0)">
+        <!-- Welcome -->
+
+        <h1>Welcome to the Encoding &amp; Conversion Tool</h1>
+
+        <button class="EaC-ButtonWithGap" @onclick="(() => SetPage(1))">Hashing</button>
+        <button class="EaC-ButtonWithGap" @onclick="(() => SetPage(2))">Base64</button>
+        <button class="EaC-ButtonWithGap" @onclick="(() => SetPage(3))">Number Format conversion</button>
+        <button class="EaC-ButtonWithGap" @onclick="(() => SetPage(4))">URL Coding</button>
+        <button class="EaC-ButtonWithGap" @onclick="(() => SetPage(5))">Unicode Lookup</button>
+        <button class="EaC-ButtonWithGap" @onclick="(() => SetPage(6))">Unix Timestamp Conversion</button>
+        <button class="EaC-ButtonWithGap" @onclick="(() => SetPage(7))">JSON string escaping/unescaping</button>
+        <button class="EaC-ButtonWithGap" @onclick="(() => SetPage(8))">XML/HTML String escaping/unescaping</button>
+    </div>
+    <div class="EaC-Page @PageClass(1)">
+        <!-- Hashing -->
+
+        <h1>Hashing</h1>
+
+        <fieldset>
+            <legend>Data</legend>
+
+            <p>Input text</p>
+            <input @bind="hashingCurrentText"/>
+            <br />
+
+            <p>Output text</p>
+            <input readonly @bind="hashingOutputText" />
+            <br />
+        </fieldset>
+
+        <fieldset>
+            <legend>Options</legend>
+
+            <p>Encoding:</p>
+            <select @bind="hashingSelectedEncodingIndex">
+                @for (int i = 0; i < ENCODINGS.Length; i++)
+                {
+                    <option value="@i">@ENCODINGS[i].WebName</option>
+                }
+            </select>
+            <br />
+
+            <p>Hash Algorithm:</p>
+            <select @bind="hashingAlgorithmSelectedIndex">
+                @for (int i = 0; i < HASH_ALGORITHMS.Length; i++)
+                {
+                    <option value="@i">@GetHashAlgorithmName(HASH_ALGORITHMS[i])</option>
+                }
+            </select>
+
+            <button @onclick="() => {
+                byte[] hash = HASH_ALGORITHMS[hashingAlgorithmSelectedIndex].ComputeHash(ENCODINGS[hashingSelectedEncodingIndex].GetBytes(hashingCurrentText));
+                hashingOutputText = Convert.ToBase64String(hash);
+                StateHasChanged();
+            }">Compute Hash</button>
+            <button @onclick="(() => SetPage(0))">Back</button>
+        </fieldset>
+    </div>
+    <div class="EaC-Page @PageClass(2)">
+        <!-- Base64 -->
+
+        <h1>Base64</h1>
+
+        <fieldset>
+            <legend>Data</legend>
+
+            <p>Input text</p>
+            <input @bind="base64CurrentText" />
+            <br />
+
+            <p>Output text</p>
+            <input readonly @bind="base64OutputText" />
+            <br />
+        </fieldset>
+
+        <fieldset>
+            <legend>Options</legend>
+
+            <p>Encoding:</p>
+            <select @bind="base64SelectedEncodingIndex">
+                @for (int i = 0; i < ENCODINGS.Length; i++)
+                {
+                    <option value="@i">@ENCODINGS[i].WebName</option>
+                }
+            </select>
+            <br />
+
+            <button>Compute Base64</button>
+            <button @onclick="(() => SetPage(0))">Back</button>
+        </fieldset>
+    </div>
+    <div class="EaC-Page @PageClass(3)">
+        <!-- Number Format Conversion -->
+
+        <h1>Number Format Conversion</h1>
+
+        <p>Input number</p>
+        <input @bind="nfCurrentNumber" />
+        <br />
+
+        <fieldset>
+            <legend>Options</legend>
+
+            <button>DEC</button>
+            <button>HEX</button>
+            <button>OCT</button>
+            <button>BIN</button>
+
+            <button @onclick="(() => SetPage(0))">Back</button>
+        </fieldset>
+    </div>
+    <div class="EaC-Page @PageClass(4)">
+        <!-- URL Coding -->
+
+        <h1>URL-Safe Coder</h1>
+
+        <fieldset>
+            <legend>Data</legend>
+
+            <p>Input text</p>
+            <input @bind="uscCurrentText" />
+            <br />
+
+            <p>Output safe text</p>
+            <input readonly @bind="uscOutputText" />
+            <br />
+        </fieldset>
+
+        <fieldset>
+            <legend>Options</legend>
+
+            <button>Compute</button>
+            <button @onclick="(() => SetPage(0))">Back</button>
+        </fieldset>
+    </div>
+    <div class="EaC-Page @PageClass(5)">
+        <!-- Unicode -->
+
+        <h1>Unicode Lookup</h1>
+
+        <fieldset>
+            <legend>Data</legend>
+
+            <p>Input character</p>
+            <input @bind="ulCurrentChar" />
+            <br />
+
+            <p>Info string</p>
+            <input readonly @bind="ulInfo" />
+            <br />
+        </fieldset>
+
+        <fieldset>
+            <legend>Options</legend>
+
+            <button>Compute</button>
+            <button @onclick="(() => SetPage(0))">Back</button>
+        </fieldset>
+    </div>
+    <div class="EaC-Page @PageClass(6)">
+        <!-- Unix Timestamp Conversion -->
+
+        <h1>Unix Timestamp Conversion</h1>
+
+        <fieldset>
+            <legend>Timestamp to Date</legend>
+
+            <p>Input timestamp</p>
+            <input @bind="utcInputTimestamp" />
+            <br />
+
+            <p>Output date</p>
+            <input readonly type="date" @bind="utcOutputTimestamp" />
+            <br />
+
+            <button>Compute</button>
+        </fieldset>
+
+        <fieldset>
+            <legend>Date to Timestamp</legend>
+
+            <p>Input date</p>
+            <input readonly type="date" @bind="utc2InputTimestamp" />
+            <br />
+
+            <p>Output timestamp</p>
+            <input @bind="utc2OutputTimestamp" />
+            <br />
+
+            <button>Compute</button>
+        </fieldset>
+
+        <button @onclick="(() => SetPage(0))">Back</button>
+    </div>
+    <div class="EaC-Page @PageClass(7)">
+        <!-- JSON string escaping -->
+
+        <h1>JSON String Escaping</h1>
+
+        <fieldset>
+            <legend>Escape</legend>
+
+            <p>Input string</p>
+            <input @bind="jseInput" />
+            <br />
+
+            <p>Output escaped strning</p>
+            <input readonly @bind="jseOutput" />
+            <br />
+
+            <button>Compute</button>
+        </fieldset>
+
+        <fieldset>
+            <legend>Unescape</legend>
+
+            <p>Input string</p>
+            <input @bind="jsueInput" />
+            <br />
+
+            <p>Output unescaped strning</p>
+            <input readonly @bind="jsueOutput" />
+            <br />
+
+            <button>Compute</button>
+        </fieldset>
+
+        <button @onclick="(() => SetPage(0))">Back</button>
+    </div>
+    <div class="EaC-Page @PageClass(8)">
+        <!-- HTML/XML string escaping -->
+
+        <h1>HTML/XML String Escaping</h1>
+
+        <fieldset>
+            <legend>Escape</legend>
+
+            <p>Input string</p>
+            <input @bind="hxeInput" />
+            <br />
+
+            <p>Output escaped strning</p>
+            <input readonly @bind="hxeOutput" />
+            <br />
+
+            <button>Compute</button>
+        </fieldset>
+
+        <fieldset>
+            <legend>Unescape</legend>
+
+            <p>Input string</p>
+            <input @bind="hxueInput" />
+            <br />
+
+            <p>Output unescaped strning</p>
+            <input readonly @bind="hxueOutput" />
+            <br />
+
+            <button>Compute</button>
+        </fieldset>
+
+        <button @onclick="(() => SetPage(0))">Back</button>
+    </div>
+</div>
+
+@code {
+    public static void ShowWindow(IScopedClassicUIComponents components)
+    {
+        components.Add(
+            @<ClassicWindow Floating="true" Title="Encoding and Conversion Tool" Width="450" Height="450" IsCentered="true">
+                <ChildContent>
+                    <EaCTool />
+                </ChildContent>
+            </ClassicWindow>
+        );
+    }
+}

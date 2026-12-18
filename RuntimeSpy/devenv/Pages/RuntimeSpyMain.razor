@@ -68,6 +68,7 @@
                 await app.Iron.Shell.SetCursorAsync("wait");
 
                 Task errorMapInitTask = ErrorMap.LoadAllAsync(Http);
+                Task unicodeInitTask = UnicodeCharacter.InitAllAsync(Http);
 
                 Console.WriteLine($"VM has {VM.Instance.RAM} bytes of RAM");
 
@@ -97,6 +98,7 @@
                 vmIsStable = procvminit32.ExitCode == 123456789 && procvminit64.ExitCode == 123456789;
 
                 await errorMapInitTask;
+                await unicodeInitTask;
             }
 
             await app.Iron.Shell.ResetCursorAsync();

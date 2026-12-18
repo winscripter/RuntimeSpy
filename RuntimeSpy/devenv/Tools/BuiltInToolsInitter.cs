@@ -41,6 +41,13 @@ namespace devenv.Tools {
                 ErrorLookupTool.ShowWindow(components);
                 return Task.CompletedTask;
             };
+
+            // Encoding and Conversion
+            IMenuItem eacTool = group.CreateNewClickableMenu(2, "Encoding and Conversion...");
+            eacTool.Clicked += (s) => {
+                EaCTool.ShowWindow(components);
+                return Task.CompletedTask;
+            };
         }
     }
 }

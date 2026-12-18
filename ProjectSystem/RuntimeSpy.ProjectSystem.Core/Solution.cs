@@ -759,13 +759,13 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// </summary>
         /// <param name="FileName">The full path of the file.</param>
         /// <returns>The item, or null if no project has the file (as in Visual Studio).</returns>
-        public ProjectItem FindProjectItem(string FileName) {
+        public EnvDTE.ProjectItem FindProjectItem(string FileName) {
             foreach (VSHierarchyNode node in vsHierarchy.Items) {
-                if (node.ExternalObject is ProjectItem item && Matches(item)) {
+                if (node.ExternalObject is EnvDTE.ProjectItem item && Matches(item)) {
                     return item;
                 }
                 if (node.ExternalObject is EnvDTE.Project project && node is SolutionItemNode { IsProject: true } && project.ProjectItems is { } items) {
-                    ProjectItem? found = Search(items);
+                    EnvDTE.ProjectItem? found = Search(items);
                     if (found is not null) {
                         return found;
                     }
@@ -773,13 +773,13 @@ namespace RuntimeSpy.ProjectSystem.Core {
             }
             return null!;
 
-            ProjectItem? Search(ProjectItems items) {
-                foreach (ProjectItem item in DTEEnumHelpers.Enumerate(items)) {
+            EnvDTE.ProjectItem? Search(ProjectItems items) {
+                foreach (EnvDTE.ProjectItem item in DTEEnumHelpers.Enumerate(items)) {
                     if (Matches(item)) {
                         return item;
                     }
                     if (item.ProjectItems is { } children) {
-                        ProjectItem? found = Search(children);
+                        EnvDTE.ProjectItem? found = Search(children);
                         if (found is not null) {
                             return found;
                         }
@@ -788,7 +788,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
                 return null;
             }
 
-            bool Matches(ProjectItem item) => item.FileCount > 0 && SolutionPaths.AreSame(item.FileNames[1], FileName);
+            bool Matches(EnvDTE.ProjectItem item) => item.FileCount > 0 && SolutionPaths.AreSame(item.FileNames[1], FileName);
         }
 
         #endregion

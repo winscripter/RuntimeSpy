@@ -326,15 +326,63 @@ namespace RuntimeSpy.ProjectSystem.Core.Tests {
             ProjectFixture fixture = new();
             ProjectItems root = fixture.Project.ProjectItems;
 
-            ProjectItem user = root.Item("Models").ProjectItems.Item("User.cs");
-            ProjectItem services = root.AddFolder("Services");
-            ProjectItem copy = services.ProjectItems.AddFromFileCopy("/p/Shared/Common.cs");
+            EnvDTE.ProjectItem user = root.Item("Models").ProjectItems.Item("User.cs");
+            EnvDTE.ProjectItem services = root.AddFolder("Services");
+            EnvDTE.ProjectItem copy = services.ProjectItems.AddFromFileCopy("/p/Shared/Common.cs");
 
             Assert.Equal("/p/App/Models/User.cs", user.get_FileNames(1));
             Assert.Equal(EnvDTE.Constants.vsProjectItemKindPhysicalFolder, services.Kind);
             Assert.True(fixture.FileSystem.FileExists("/p/App/Services/Common.cs"));
             Assert.Equal("/p/App/Services/Common.cs", copy.get_FileNames(1));
             Assert.Same(fixture.Project, copy.ContainingProject);
+        }
+
+        [Fact]
+        public void IsDirtyAndSaved_RaiseChangingAndChangedForBoth() {
+            ProjectFixture fixture = new();
+            ProjectFileItem program = fixture.Node("/p/App/Program.cs").Automation;
+            List<string> events = new();
+            program.PropertyChanging += (_, e) => events.Add("changing:" + e.PropertyName);
+            program.PropertyChanged += (_, e) => events.Add("changed:" + e.PropertyName);
+
+            program.IsDirty = true;
+            program.IsDirty = true;
+
+            Assert.Equal(new[] { "changing:IsDirty", "changing:Saved", "changed:IsDirty", "changed:Saved" }, events);
+            Assert.False(program.Saved);
+
+            events.Clear();
+            program.Save();
+
+            Assert.True(program.Saved);
+            Assert.Equal(new[] { "changing:IsDirty", "changing:Saved", "changed:IsDirty", "changed:Saved" }, events);
+        }
+
+        [Fact]
+        public void Renaming_RaisesNameChanges_AlsoThroughTheHierarchy() {
+            ProjectFixture fixture = new();
+            ProjectItemNode node = fixture.Node("/p/App/Program.cs");
+            List<string> events = new();
+            node.Automation.PropertyChanged += (_, e) => events.Add(e.PropertyName!);
+
+            node.Automation.Name = "Main.cs";
+            fixture.Project.Hierarchy.SetProperty(node.ItemID, (int)__VSHPROPID.VSHPROPID_EditLabel, "Entry.cs");
+
+            Assert.Equal(new[] { "Name", "Name" }, events);
+            Assert.True(fixture.FileSystem.FileExists("/p/App/Entry.cs"));
+            Assert.Equal("Entry.cs", node.Automation.Name);
+        }
+
+        [Fact]
+        public void FileNames_IsOneBased_AndAcceptsZero() {
+            ProjectFixture fixture = new();
+            ProjectFileItem folder = fixture.Node("/p/App/Models").Automation;
+
+            Assert.Equal(1, folder.FileCount);
+            Assert.Equal("/p/App/Models/", folder.get_FileNames(1));
+            Assert.Equal("/p/App/Models/", folder.get_FileNames(0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => folder.get_FileNames(2));
+            Assert.Null(folder.Open());
         }
 
         [Fact]

@@ -106,7 +106,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <summary>
         /// The item that stands for this folder in its parent folder, or null for a top-level folder.
         /// </summary>
-        public ProjectItem ParentProjectItem => node.Parent is SolutionItemNode ? solution.GetParentProjectItem(node) : null!;
+        public EnvDTE.ProjectItem ParentProjectItem => node.Parent is SolutionItemNode ? solution.GetParentProjectItem(node) : null!;
 
         public CodeModel CodeModel => null!;
 
@@ -168,17 +168,17 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <param name="index">An int, or a string compared without case.</param>
         /// <returns>The item.</returns>
         /// <exception cref="ArgumentException">No item matches <paramref name="index"/>.</exception>
-        public ProjectItem Item(object index) {
+        public EnvDTE.ProjectItem Item(object index) {
             switch (index) {
                 case int i: {
-                    ProjectItem[] items = Items.ToArray();
+                    EnvDTE.ProjectItem[] items = Items.ToArray();
                     if (i >= 1 && i <= items.Length) {
                         return items[i - 1];
                     }
                     break;
                 }
                 case string name: {
-                    ProjectItem? found = Items.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+                    EnvDTE.ProjectItem? found = Items.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
                     if (found is not null) {
                         return found;
                     }
@@ -195,32 +195,32 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// </summary>
         /// <param name="FileName">The full path of the file.</param>
         /// <returns>The new item.</returns>
-        public ProjectItem AddFromFile(string FileName) => solution.AddSolutionItem(folder.Node, FileName, copy: false);
+        public EnvDTE.ProjectItem AddFromFile(string FileName) => solution.AddSolutionItem(folder.Node, FileName, copy: false);
 
         /// <summary>
         /// Copies a file next to the solution file and adds the copy to the folder as a solution item.
         /// </summary>
         /// <param name="FilePath">The full path of the file to copy.</param>
         /// <returns>The new item.</returns>
-        public ProjectItem AddFromFileCopy(string FilePath) => solution.AddSolutionItem(folder.Node, FilePath, copy: true);
+        public EnvDTE.ProjectItem AddFromFileCopy(string FilePath) => solution.AddSolutionItem(folder.Node, FilePath, copy: true);
 
         /// <summary>
         /// Not supported by solution folders, as in Visual Studio.
         /// </summary>
         /// <exception cref="NotSupportedException">Always.</exception>
-        public ProjectItem AddFromTemplate(string FileName, string Name) => throw new NotSupportedException("Solution folders cannot add items from templates");
+        public EnvDTE.ProjectItem AddFromTemplate(string FileName, string Name) => throw new NotSupportedException("Solution folders cannot add items from templates");
 
         /// <summary>
         /// Not supported by solution folders, as in Visual Studio.
         /// </summary>
         /// <exception cref="NotSupportedException">Always.</exception>
-        public ProjectItem AddFromDirectory(string Directory) => throw new NotSupportedException("Solution folders cannot add directories");
+        public EnvDTE.ProjectItem AddFromDirectory(string Directory) => throw new NotSupportedException("Solution folders cannot add directories");
 
         /// <summary>
         /// Not supported: use <see cref="SolutionFolder.AddSolutionFolder(string)"/> instead.
         /// </summary>
         /// <exception cref="NotSupportedException">Always.</exception>
-        public ProjectItem AddFolder(string Name, string Kind = "{6BB5F8EF-4483-11D3-8BCF-00C04F8EC28C}") => throw new NotSupportedException("Use SolutionFolder.AddSolutionFolder to add a folder to a solution folder");
+        public EnvDTE.ProjectItem AddFolder(string Name, string Kind = "{6BB5F8EF-4483-11D3-8BCF-00C04F8EC28C}") => throw new NotSupportedException("Use SolutionFolder.AddSolutionFolder to add a folder to a solution folder");
 
         public object Parent => folder;
         public int Count => Items.Count();

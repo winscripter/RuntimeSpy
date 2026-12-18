@@ -103,14 +103,15 @@ namespace RuntimeSpy.ProjectSystem.Core {
         public override string GetCanonicalName() => FullPath.ToString();
 
         /// <summary>
-        /// Renaming the item through the hierarchy renames the file or folder.
+        /// Renaming the item through the hierarchy renames the file or folder, through
+        /// <see cref="ProjectItem.Name"/> so the change is notified.
         /// </summary>
         public override bool TrySetProperty(int propID, object? value) {
             if (propID == (int)__VSHPROPID.VSHPROPID_EditLabel || propID == (int)__VSHPROPID.VSHPROPID_Name || propID == (int)__VSHPROPID.VSHPROPID_SaveName) {
                 if (value is not string newName) {
                     return false;
                 }
-                project.RenameNode(this, newName);
+                Automation.Name = newName;
                 return true;
             }
             return base.TrySetProperty(propID, value);
@@ -127,65 +128,46 @@ namespace RuntimeSpy.ProjectSystem.Core {
     /// <summary>
     /// The automation object of a file or folder of a project.
     /// </summary>
-    public sealed class ProjectFileItem : IProjectItemEx {
+    public sealed class ProjectFileItem : ProjectItem {
         readonly Project project;
         readonly ProjectItemNode node;
         ProjectFileItems? children;
         DTEPropertyCollection? properties;
         FileCodeModel? fileCodeModel;
 
-        internal ProjectFileItem(Project project, ProjectItemNode node) {
+        internal ProjectFileItem(Project project, ProjectItemNode node) : base(node) {
             this.project = project;
             this.node = node;
         }
 
         public ProjectItemNode Node => node;
-        public uint ItemID => node.ItemID;
-        public IVsHierarchy Hierarchy => project.Hierarchy;
 
         /// <summary>
-        /// The file or folder name. Setting it renames the file or folder on disk.
+        /// Renames the file or folder on disk and in the project.
         /// </summary>
-        public string Name {
-            get => node.Name;
-            set => project.RenameNode(node, value);
-        }
-
-        public short FileCount => 1;
+        protected override void RenameCore(string newName) => project.RenameNode(node, newName);
 
         /// <summary>
-        /// The full path. Index 0 and 1 are accepted, since callers use both.
+        /// The full path of the file or folder; a folder path ends with a slash.
         /// </summary>
-        /// <param name="index">The file index.</param>
-        /// <returns>The full path; a folder path ends with a slash.</returns>
-        /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is not 0 or 1.</exception>
-        public string get_FileNames(short index) {
-            if (index != 0 && index != 1) {
-                throw new ArgumentOutOfRangeException(nameof(index));
-            }
-            string path = node.FullPath.ToString();
-            return node.IsFolder ? path + "/" : path;
-        }
+        protected override IReadOnlyList<string> Files => new[] { node.IsFolder ? node.FullPath + "/" : node.FullPath.ToString() };
 
         /// <summary>
-        /// Whether the open document of the file has unsaved changes.
+        /// A folder has no document.
         /// </summary>
-        public bool IsDirty {
-            get => Document is { Saved: false };
-            set { }
-        }
+        protected override bool IsDocumentDirty => !node.IsFolder && base.IsDocumentDirty;
 
-        public bool Saved {
-            get => !IsDirty;
-            set { }
-        }
+        /// <summary>
+        /// Copies the file to a new path and points the item at it.
+        /// </summary>
+        protected override void SaveAsCore(string newFileName) => project.SaveItemAs(node, SolutionPaths.ToUPath(newFileName));
 
-        public ProjectItems Collection => node.Parent is ProjectItemNode parent ? parent.Automation.ProjectItems : project.ProjectItems;
+        public override ProjectItems Collection => node.Parent is ProjectItemNode parent ? parent.Automation.ProjectItems : project.ProjectItems;
 
         /// <summary>
         /// FileName, FullPath, Extension, ItemType (the build action, settable), Link and IsLink.
         /// </summary>
-        public EnvDTE.Properties Properties => properties ??= new DTEPropertyCollection(project.DTE, this)
+        public override EnvDTE.Properties Properties => properties ??= new DTEPropertyCollection(project.DTE, this)
             .Add("FileName", () => Name, value => Name = Convert.ToString(value) ?? string.Empty)
             .Add("FullPath", () => get_FileNames(1))
             .Add("Extension", () => node.IsFolder ? string.Empty : node.FullPath.GetExtensionWithDot() ?? string.Empty)
@@ -193,95 +175,35 @@ namespace RuntimeSpy.ProjectSystem.Core {
             .Add("Link", () => node.Item?.GetMetadata("Link") ?? string.Empty)
             .Add("IsLink", () => node.IsLink);
 
-        public DTE DTE => project.DTE;
-        public string Kind => node.IsFolder ? EnvDTE.Constants.vsProjectItemKindPhysicalFolder : EnvDTE.Constants.vsProjectItemKindPhysicalFile;
+        public override DTE DTE => project.DTE;
+        public override string Kind => node.IsFolder ? EnvDTE.Constants.vsProjectItemKindPhysicalFolder : EnvDTE.Constants.vsProjectItemKindPhysicalFile;
 
         /// <summary>
         /// The children: the contents of a folder, or the files that depend on this file.
         /// </summary>
-        public ProjectItems ProjectItems => children ??= new ProjectFileItems(project, node);
-
-        public bool get_IsOpen(string ViewKind = "{FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF}") {
-            return !node.IsFolder && project.DTE?.ItemOperations is { } operations && operations.IsFileOpen(node.FullPath.ToString(), ViewKind);
-        }
-
-        public object Object => this;
-        public object get_Extender(string ExtenderName) => null!;
-        public object ExtenderNames => Array.Empty<object>();
-        public string ExtenderCATID => string.Empty;
-        public ConfigurationManager ConfigurationManager => null!;
+        public override ProjectItems ProjectItems => children ??= new ProjectFileItems(project, node);
 
         /// <summary>
         /// The code model of the file, from the project's <see cref="Project.CreateFileCodeModel"/>; null by default.
         /// </summary>
-        public FileCodeModel FileCodeModel => node.IsFolder ? null! : (fileCodeModel ??= project.GetFileCodeModel(node)!);
+        public override FileCodeModel FileCodeModel => node.IsFolder ? null! : (fileCodeModel ??= project.GetFileCodeModel(node)!);
 
-        public Document Document {
-            get {
-                if (node.IsFolder || project.DTE?.Documents is not { } documents) {
-                    return null!;
-                }
-                string path = node.FullPath.ToString();
-                foreach (Document document in documents) {
-                    if (SolutionPaths.AreSame(document.FullName, path)) {
-                        return document;
-                    }
-                }
-                return null!;
-            }
-        }
-
-        public EnvDTE.Project SubProject => null!;
-        public EnvDTE.Project ContainingProject => project;
+        public override EnvDTE.Project ContainingProject => project;
 
         /// <summary>
-        /// Saves the open document of the file, if any.
+        /// A folder opens nothing.
         /// </summary>
-        /// <param name="FileName">A new file name, or empty to save in place.</param>
-        public void Save(string FileName = "") {
-            if (!string.IsNullOrEmpty(FileName)) {
-                SaveAs(FileName);
-                return;
-            }
-            Document?.Save();
-        }
-
-        /// <summary>
-        /// Saves the file under a new name in the same project folder, and points the item at it.
-        /// </summary>
-        /// <param name="NewFileName">The new full path.</param>
-        /// <returns>True.</returns>
-        public bool SaveAs(string NewFileName) {
-            Document?.Save();
-            project.SaveItemAs(node, SolutionPaths.ToUPath(NewFileName));
-            return true;
-        }
-
-        /// <summary>
-        /// Opens the file through DTE.ItemOperations.
-        /// </summary>
-        /// <param name="ViewKind">The view to open.</param>
-        /// <returns>The window, or null for a folder.</returns>
-        /// <exception cref="InvalidOperationException">The DTE has no ItemOperations.</exception>
-        public Window Open(string ViewKind = "{00000000-0000-0000-0000-000000000000}") {
-            if (node.IsFolder) {
-                return null!;
-            }
-            ItemOperations operations = project.DTE?.ItemOperations ?? throw new InvalidOperationException("The DTE has no ItemOperations to open files with");
-            return operations.OpenFile(node.FullPath.ToString(), ViewKind);
-        }
+        public override Window Open(string ViewKind = "{00000000-0000-0000-0000-000000000000}") => node.IsFolder ? null! : base.Open(ViewKind);
 
         /// <summary>
         /// Removes the item from the project (excludes it); the file stays on disk.
         /// </summary>
-        public void Remove() => project.RemoveNode(node, deleteFromStorage: false);
+        public override void Remove() => project.RemoveNode(node, deleteFromStorage: false);
 
         /// <summary>
         /// Removes the item from the project and deletes the file or folder (a link only loses its link).
         /// </summary>
-        public void Delete() => project.RemoveNode(node, deleteFromStorage: true);
-
-        public void ExpandView() => node.IsExpanded = true;
+        public override void Delete() => project.RemoveNode(node, deleteFromStorage: true);
 
         public override string ToString() => node.DisplayPath;
     }
@@ -311,7 +233,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <param name="index">An int, or a string compared without case.</param>
         /// <returns>The item.</returns>
         /// <exception cref="ArgumentException">No item matches <paramref name="index"/>.</exception>
-        public ProjectItem Item(object index) {
+        public EnvDTE.ProjectItem Item(object index) {
             switch (index) {
                 case int i: {
                     ProjectFileItem[] items = Items.ToArray();
@@ -339,21 +261,21 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// </summary>
         /// <param name="FileName">The full path of the file.</param>
         /// <returns>The new item.</returns>
-        public ProjectItem AddFromFile(string FileName) => project.AddExistingFile(TargetFolder, SolutionPaths.ToUPath(FileName), copy: false).Automation;
+        public EnvDTE.ProjectItem AddFromFile(string FileName) => project.AddExistingFile(TargetFolder, SolutionPaths.ToUPath(FileName), copy: false).Automation;
 
         /// <summary>
         /// Copies a file into this folder and adds the copy.
         /// </summary>
         /// <param name="FilePath">The full path of the file to copy.</param>
         /// <returns>The new item.</returns>
-        public ProjectItem AddFromFileCopy(string FilePath) => project.AddExistingFile(TargetFolder, SolutionPaths.ToUPath(FilePath), copy: true).Automation;
+        public EnvDTE.ProjectItem AddFromFileCopy(string FilePath) => project.AddExistingFile(TargetFolder, SolutionPaths.ToUPath(FilePath), copy: true).Automation;
 
         /// <summary>
         /// Adds a folder and every file below it. A folder outside the project is copied into this folder first.
         /// </summary>
         /// <param name="Directory">The full path of the folder.</param>
         /// <returns>The item of the folder.</returns>
-        public ProjectItem AddFromDirectory(string Directory) => project.AddExistingDirectory(TargetFolder, SolutionPaths.ToUPath(Directory)).Automation;
+        public EnvDTE.ProjectItem AddFromDirectory(string Directory) => project.AddExistingDirectory(TargetFolder, SolutionPaths.ToUPath(Directory)).Automation;
 
         /// <summary>
         /// Creates a new item from a template (run through the template wizard for .vstemplate and .zip
@@ -362,7 +284,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <param name="FileName">The template.</param>
         /// <param name="Name">The name of the new item.</param>
         /// <returns>The new item, or null if the template made no item.</returns>
-        public ProjectItem AddFromTemplate(string FileName, string Name) => project.AddFromTemplate(TargetFolder, SolutionPaths.ToUPath(FileName), Name)?.Automation!;
+        public EnvDTE.ProjectItem AddFromTemplate(string FileName, string Name) => project.AddFromTemplate(TargetFolder, SolutionPaths.ToUPath(FileName), Name)?.Automation!;
 
         /// <summary>
         /// Creates a folder on disk and adds it.
@@ -371,7 +293,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <param name="Kind">Must be the physical folder kind; virtual folders do not exist in these projects.</param>
         /// <returns>The new folder.</returns>
         /// <exception cref="NotSupportedException"><paramref name="Kind"/> is not the physical folder kind.</exception>
-        public ProjectItem AddFolder(string Name, string Kind = "{6BB5F8EF-4483-11D3-8BCF-00C04F8EC28C}") {
+        public EnvDTE.ProjectItem AddFolder(string Name, string Kind = "{6BB5F8EF-4483-11D3-8BCF-00C04F8EC28C}") {
             if (!string.IsNullOrEmpty(Kind) && !string.Equals(Kind, EnvDTE.Constants.vsProjectItemKindPhysicalFolder, StringComparison.OrdinalIgnoreCase)) {
                 throw new NotSupportedException("Only physical folders can be added to this project");
             }

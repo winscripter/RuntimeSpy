@@ -428,7 +428,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <summary>
         /// The item that stands for the project inside its solution folder, or null at the top of the solution.
         /// </summary>
-        public ProjectItem ParentProjectItem => solutionNode?.Parent is SolutionItemNode && ownerSolution is not null ? ownerSolution.GetParentProjectItem(solutionNode) : null!;
+        public EnvDTE.ProjectItem ParentProjectItem => solutionNode?.Parent is SolutionItemNode && ownerSolution is not null ? ownerSolution.GetParentProjectItem(solutionNode) : null!;
 
         /// <summary>
         /// The code model of the project. Created on first use by <see cref="CreateCodeModel"/>.

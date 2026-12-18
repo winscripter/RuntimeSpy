@@ -19,27 +19,22 @@
 using EnvDTE;
 using Microsoft.VisualStudio.Shell.Interop;
 using System;
-using System.IO;
+using System.Collections.Generic;
 
 namespace RuntimeSpy.ProjectSystem.Core {
     /// <summary>
     /// <para>
-    ///   An item of a solution folder's <see cref="ProjectItems"/>. It is either a solution item (a file
-    ///   listed in the folder) or the stand-in of a nested project or folder, reached through
+    ///   An item of a solution folder's <see cref="EnvDTE.ProjectItems"/>. It is either a solution item (a
+    ///   file listed in the folder) or the stand-in of a nested project or folder, reached through
     ///   <see cref="SubProject"/>.
-    /// </para>
-    /// <para>
-    ///   Opening a file and finding its document go through the DTE (ItemOperations and Documents), so
-    ///   they work once the host's DTE implements them.
     /// </para>
     /// </summary>
     public sealed class SolutionFolderItem : ProjectItem {
         readonly Solution solution;
         readonly SolutionItemNode node;
         DTEPropertyCollection? properties;
-        bool dirty;
 
-        internal SolutionFolderItem(Solution solution, SolutionItemNode node) {
+        internal SolutionFolderItem(Solution solution, SolutionItemNode node) : base(node) {
             this.solution = solution;
             this.node = node;
         }
@@ -52,157 +47,85 @@ namespace RuntimeSpy.ProjectSystem.Core {
         string FullPath => node.FilePath ?? string.Empty;
 
         /// <summary>
-        /// The name of the file or of the nested project. Setting it renames the file, or the project.
+        /// Renames the file, or the nested project.
         /// </summary>
-        public string Name {
-            get => node.Name;
-            set {
-                if (node.IsFile) {
-                    solution.RenameSolutionItem(node, value);
-                } else if (SubProject is { } project) {
-                    project.Name = value;
-                }
-            }
-        }
-
-        public short FileCount => node.IsFile ? (short)1 : (short)0;
-
-        /// <summary>
-        /// The full path of the file. Index 0 and 1 are accepted, since callers use both.
-        /// </summary>
-        /// <param name="index">The file index.</param>
-        /// <returns>The full path.</returns>
-        /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is not 0 or 1, or the item has no file.</exception>
-        public string get_FileNames(short index) {
-            if ((index != 0 && index != 1) || !node.IsFile) {
-                throw new ArgumentOutOfRangeException(nameof(index));
-            }
-            return FullPath;
-        }
-
-        public bool IsDirty {
-            get => dirty;
-            set => dirty = value;
-        }
-
-        public bool Saved {
-            get => !dirty;
-            set => dirty = !value;
-        }
-
-        public ProjectItems Collection => ContainingProject.ProjectItems;
-
-        public EnvDTE.Properties Properties => properties ??= new DTEPropertyCollection(solution.DTE, this)
-            .Add("FileName", () => node.Name)
-            .Add("FullPath", () => FullPath);
-
-        public DTE DTE => solution.DTE;
-        public string Kind => EnvDTE.Constants.vsProjectItemKindSolutionItems;
-
-        /// <summary>
-        /// Solution items have no children; nested projects are reached through <see cref="SubProject"/>.
-        /// </summary>
-        public ProjectItems ProjectItems => null!;
-
-        public bool get_IsOpen(string ViewKind = "{FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF}") {
-            return node.IsFile && solution.DTE.ItemOperations is { } operations && operations.IsFileOpen(FullPath, ViewKind);
-        }
-
-        public object Object => SubProject ?? (object)this;
-        public object get_Extender(string ExtenderName) => null!;
-        public object ExtenderNames => Array.Empty<object>();
-        public string ExtenderCATID => string.Empty;
-        public ConfigurationManager ConfigurationManager => null!;
-        public FileCodeModel FileCodeModel => null!;
-
-        /// <summary>
-        /// The open document of the file, or null if it is not open.
-        /// </summary>
-        public Document Document {
-            get {
-                if (!node.IsFile || solution.DTE.Documents is not { } documents) {
-                    return null!;
-                }
-                foreach (Document document in documents) {
-                    if (string.Equals(document.FullName, FullPath, StringComparison.OrdinalIgnoreCase)) {
-                        return document;
-                    }
-                }
-                return null!;
+        protected override void RenameCore(string newName) {
+            if (node.IsFile) {
+                solution.RenameSolutionItem(node, newName);
+            } else if (SubProject is { } project) {
+                project.Name = newName;
             }
         }
 
         /// <summary>
-        /// The nested project or folder, or null for a solution item.
+        /// The file of a solution item; none for a nested project or folder.
         /// </summary>
-        public EnvDTE.Project SubProject => node.IsFile ? null! : (node.ExternalObject as EnvDTE.Project)!;
+        protected override IReadOnlyList<string> Files => node.IsFile ? new[] { FullPath } : Array.Empty<string>();
 
-        public EnvDTE.Project ContainingProject => (EnvDTE.Project)node.Parent!.ExternalObject!;
+        protected override void SaveAsCore(string newFileName) => solution.SaveSolutionItemAs(node, newFileName);
 
         /// <summary>
         /// Saves the open document of the file, or the nested project.
         /// </summary>
         /// <param name="FileName">A new file name, or empty to save in place.</param>
-        public void Save(string FileName = "") {
-            if (!node.IsFile) {
+        public override void Save(string FileName = "") {
+            if (node.IsFile) {
+                base.Save(FileName);
+            } else {
                 SubProject?.Save(FileName);
-                return;
             }
-            if (!string.IsNullOrEmpty(FileName)) {
-                SaveAs(FileName);
-                return;
-            }
-            Document?.Save();
-            dirty = false;
         }
 
         /// <summary>
-        /// Copies the file to a new path and points the solution item at the copy.
+        /// Copies the file to a new path and points the solution item at the copy; for a nested project,
+        /// saves the project under the new name.
         /// </summary>
         /// <param name="NewFileName">The new full path.</param>
         /// <returns>True when saved.</returns>
-        public bool SaveAs(string NewFileName) {
-            if (!node.IsFile) {
-                SubProject?.SaveAs(NewFileName);
-                return true;
+        public override bool SaveAs(string NewFileName) {
+            if (node.IsFile) {
+                return base.SaveAs(NewFileName);
             }
-            solution.SaveSolutionItemAs(node, NewFileName);
-            dirty = false;
+            SubProject?.SaveAs(NewFileName);
             return true;
         }
 
+        public override ProjectItems Collection => ContainingProject.ProjectItems;
+
+        public override EnvDTE.Properties Properties => properties ??= new DTEPropertyCollection(solution.DTE, this)
+            .Add("FileName", () => node.Name)
+            .Add("FullPath", () => FullPath);
+
+        public override DTE DTE => solution.DTE;
+        public override string Kind => EnvDTE.Constants.vsProjectItemKindSolutionItems;
+
         /// <summary>
-        /// Opens the file through DTE.ItemOperations.
+        /// Solution items have no children; nested projects are reached through <see cref="SubProject"/>.
         /// </summary>
-        /// <param name="ViewKind">The view to open, as an EnvDTE.Constants.vsViewKind* GUID.</param>
-        /// <returns>The window, or null for a nested project.</returns>
-        /// <exception cref="InvalidOperationException">The DTE has no ItemOperations.</exception>
-        public Window Open(string ViewKind = "{00000000-0000-0000-0000-000000000000}") {
-            if (!node.IsFile) {
-                return null!;
-            }
-            EnvDTE.ItemOperations operations = solution.DTE.ItemOperations
-                ?? throw new InvalidOperationException("The DTE has no ItemOperations to open files with");
-            return operations.OpenFile(FullPath, ViewKind);
-        }
+        public override ProjectItems ProjectItems => null!;
+
+        public override object Object => SubProject ?? (object)this;
+
+        /// <summary>
+        /// The nested project or folder, or null for a solution item.
+        /// </summary>
+        public override EnvDTE.Project SubProject => node.IsFile ? null! : (node.ExternalObject as EnvDTE.Project)!;
+
+        public override EnvDTE.Project ContainingProject => (EnvDTE.Project)node.Parent!.ExternalObject!;
 
         /// <summary>
         /// Removes the item from the solution, keeping the file.
         /// </summary>
-        public void Remove() => solution.RemoveNode(node, (uint)__VSDELETEITEMOPERATION.DELITEMOP_RemoveFromProject);
+        public override void Remove() => solution.RemoveNode(node, (uint)__VSDELETEITEMOPERATION.DELITEMOP_RemoveFromProject);
 
         /// <summary>
         /// Removes the item from the solution; for a solution item, the file is deleted too.
         /// </summary>
-        public void Delete() {
+        public override void Delete() {
             uint operation = node.IsFile
                 ? (uint)__VSDELETEITEMOPERATION.DELITEMOP_DeleteFromStorage
                 : (uint)__VSDELETEITEMOPERATION.DELITEMOP_RemoveFromProject;
             solution.RemoveNode(node, operation);
         }
-
-        public void ExpandView() => node.IsExpanded = true;
-
-        public override string ToString() => node.IsFile ? Path.GetFileName(FullPath) : node.Name;
     }
 }

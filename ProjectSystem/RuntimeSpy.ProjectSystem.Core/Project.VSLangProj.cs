@@ -59,13 +59,13 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <summary>
         /// The "Web References" folder, or null if the project has none.
         /// </summary>
-        public ProjectItem WebReferencesFolder => hierarchy.Root.Children.OfType<ProjectItemNode>().FirstOrDefault(x => x.IsFolder && x.Name == "Web References")?.Automation!;
+        public EnvDTE.ProjectItem WebReferencesFolder => hierarchy.Root.Children.OfType<ProjectItemNode>().FirstOrDefault(x => x.IsFolder && x.Name == "Web References")?.Automation!;
 
         /// <summary>
         /// Creates the "Web References" folder if it is missing.
         /// </summary>
         /// <returns>The folder.</returns>
-        public ProjectItem CreateWebReferencesFolder() => WebReferencesFolder ?? AddFolder(hierarchy.Root, "Web References").Automation;
+        public EnvDTE.ProjectItem CreateWebReferencesFolder() => WebReferencesFolder ?? AddFolder(hierarchy.Root, "Web References").Automation;
 
         /// <summary>
         /// Not supported: web references are discovered over the network, and RuntimeSpy works offline.
@@ -73,7 +73,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <param name="bstrUrl">The URL.</param>
         /// <returns>Never returns.</returns>
         /// <exception cref="NotSupportedException">Always.</exception>
-        public ProjectItem AddWebReference(string bstrUrl) => throw new NotSupportedException("Web references need the network, and RuntimeSpy works offline");
+        public EnvDTE.ProjectItem AddWebReference(string bstrUrl) => throw new NotSupportedException("Web references need the network, and RuntimeSpy works offline");
 
         /// <summary>
         /// Whether the project works without a server. Projects here always do; the value is kept for callers.

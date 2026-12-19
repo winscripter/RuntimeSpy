@@ -16,9 +16,11 @@
         --cui-accent-dark: #376f99;
         --cui-accent-fg: #000;
         --cui-taskbar-height: 40px;
-        --cui-window-anim-duration: 0.3s;
+        --cui-window-anim-duration: 0.5s;
         --cui-window-close-duration: 0.2s;
-        --cui-window-anim-scale: 0.94;
+        --cui-window-anim-scale: 0.90;
+        --cui-window-anim-tilt: -20deg;
+        --cui-window-anim-perspective: 1000px;
         --cui-desktop-bg: linear-gradient(160deg, #1b3a5c 0%, #22507e 45%, #2f6ea3 100%);
 
         --cui-glyph-w: 10px;

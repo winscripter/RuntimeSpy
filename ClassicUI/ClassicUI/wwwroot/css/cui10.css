@@ -48,10 +48,18 @@
     pointer-events: none;
 }
 
+/*
+    --cui-window-anim-tilt tips the window back around its horizontal axis
+    (negative = top toward the viewer, bottom away) and straightens it as it
+    opens, as Windows 8 does. 0deg (the default) means no tilt.
+*/
 @keyframes cui-window-show {
     from {
         opacity: 0;
-        transform: translateY(var(--cui-window-anim-offset, 0)) scale(var(--cui-window-anim-scale, 0.92));
+        transform: perspective(var(--cui-window-anim-perspective, 1000px))
+                   translateY(var(--cui-window-anim-offset, 0))
+                   rotateX(var(--cui-window-anim-tilt, 0deg))
+                   scale(var(--cui-window-anim-scale, 0.92));
     }
 }
 

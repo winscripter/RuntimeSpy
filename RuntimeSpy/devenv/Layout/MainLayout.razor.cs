@@ -33,6 +33,8 @@ namespace devenv.Layout {
             }
         }
 
+        #region ClassicUI
+
         //
         // ClassicUI
         //
@@ -45,6 +47,56 @@ namespace devenv.Layout {
         bool cuiAccentTitleBars = true;
         bool cuiAccentBorders = true;
         bool cuiAccentShell = true;
+
+        public ClassicTheme CuiTheme {
+            get => cuiTheme;
+            set {
+                cuiTheme = value;
+                StateHasChanged();
+            }
+        }
+
+        public string? CuiAccent {
+            get => cuiAccent;
+            set {
+                cuiAccent = value;
+                StateHasChanged();
+            }
+        }
+
+        public bool CuiDark {
+            get => cuiDark;
+            set {
+                cuiDark = value;
+                StateHasChanged();
+            }
+        }
+
+        public bool CuiAccentTitleBars {
+            get => cuiAccentTitleBars;
+            set {
+                cuiAccentTitleBars = value;
+                StateHasChanged();
+            }
+        }
+
+        public bool CuiAccentBorders {
+            get => cuiAccentBorders;
+            set {
+                cuiAccentBorders = value;
+                StateHasChanged();
+            }
+        }
+
+        public bool CuiAccentShell {
+            get => cuiAccentShell;
+            set {
+                cuiAccentShell = value;
+                StateHasChanged();
+            }
+        }
+
+        #endregion
 
         public bool ShowLockScreen { get; set; }
 

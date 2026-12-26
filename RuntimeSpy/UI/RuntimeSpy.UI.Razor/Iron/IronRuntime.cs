@@ -16,6 +16,7 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
+using ClassicUI;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using System;
@@ -62,6 +63,8 @@ namespace RuntimeSpy.UI.Razor.Iron {
             Dock = new IronDock(this);
             Documents = new IronDocumentWell(this);
         }
+
+        public ClassicTheme ClassicTheme { get; set; } = ClassicTheme.Windows8;
 
         /// <summary>
         /// Gets the IDE main window: title, menu bar, toolbar.
@@ -118,7 +121,7 @@ namespace RuntimeSpy.UI.Razor.Iron {
             IronMessageBoxButtons buttons = IronMessageBoxButtons.OK,
             IronMessageBoxIcon icon = IronMessageBoxIcon.None,
             IronMessageBoxDefaultButton defaultButton = IronMessageBoxDefaultButton.Button1) {
-            return IronMessageBox.ShowCoreAsync(this, text, caption, buttons, icon, defaultButton);
+            return IronMessageBox.ShowCoreAsync(this, text, caption, buttons, icon, defaultButton, ClassicTheme);
         }
 
         /// <summary>

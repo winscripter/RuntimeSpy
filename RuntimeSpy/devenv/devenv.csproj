@@ -9,6 +9,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The text editor finds its parts with MEF, by reflection: keep them when trimming. -->
+    <TrimmerRootAssembly Include="RuntimeSpy.Text" />
+    <TrimmerRootAssembly Include="RuntimeSpy.Text.Razor" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.15" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.15" PrivateAssets="all" />
   </ItemGroup>
@@ -19,9 +25,31 @@
     <ProjectReference Include="..\..\Extensions\HelpViewer\RuntimeSpy.Extensions.HelpViewer\RuntimeSpy.Extensions.HelpViewer.csproj" />
     <ProjectReference Include="..\..\Extensions\RubberDuck\RuntimeSpy.Extensions.RubberDuck\RuntimeSpy.Extensions.RubberDuck.csproj" />
     <ProjectReference Include="..\..\Impl\RuntimeSpy.VirtualMachine\RuntimeSpy.VirtualMachine.csproj" />
+    <ProjectReference Include="..\..\Impl\VS\RuntimeSpy.Text.Razor\RuntimeSpy.Text.Razor.csproj" />
+    <ProjectReference Include="..\..\ProjectSystem\RuntimeSpy.ProjectSystem.Core.UI.Razor\RuntimeSpy.ProjectSystem.Core.UI.Razor.csproj" />
+    <ProjectReference Include="..\..\SoundServer\SoundServer.Extension\SoundServer.Extension.csproj" />
     <ProjectReference Include="..\rsenvblazor\rsenvblazor.csproj" />
     <ProjectReference Include="..\rsenv\rsenv.csproj" />
     <ProjectReference Include="..\UI\RuntimeSpy.UI.Razor\RuntimeSpy.UI.Razor.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Resources\Strings.Designer.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Strings.resx</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\Strings.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Strings.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Scripting\" />
   </ItemGroup>
 
 </Project>

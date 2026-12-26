@@ -1,0 +1,96 @@
+/* Copyright (C) 2023-2026, RuntimeSpy. Licensed under the GNU General Public License, version 3 or later. */
+
+/* The editor of a CodeMirrorTextView. It fills its element. */
+.rs-text-view {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #1e1e1e;
+}
+
+.rs-text-view .CodeMirror {
+    height: 100%;
+}
+
+/* Outlining. */
+.rs-text-view .rs-fold-gutter {
+    width: 14px;
+}
+
+.rs-text-view .rs-fold-marker {
+    cursor: pointer;
+    color: #a5a5a5;
+    font-size: 11px;
+    line-height: inherit;
+    text-align: center;
+    user-select: none;
+}
+
+.rs-text-view .rs-fold-marker:hover {
+    color: #fff;
+}
+
+.rs-text-view .rs-fold-widget {
+    cursor: pointer;
+    padding: 0 3px;
+    margin: 0 2px;
+    border: 1px solid #5a5a5a;
+    color: #a5a5a5;
+    border-radius: 2px;
+}
+
+.rs-text-view .rs-fold-widget:hover {
+    color: #fff;
+    border-color: #a5a5a5;
+}
+
+/* Classifications: rs-c- and the name of the classification type, lowercased, other characters as -. */
+.rs-text-view .rs-c-keyword,
+.rs-text-view .rs-c-preprocessor-keyword {
+    color: #569cd6;
+}
+
+.rs-text-view .rs-c-comment {
+    color: #57a64a;
+}
+
+.rs-text-view .rs-c-excluded-code {
+    color: #9b9b9b;
+}
+
+.rs-text-view .rs-c-string,
+.rs-text-view .rs-c-character {
+    color: #d69d85;
+}
+
+.rs-text-view .rs-c-number,
+.rs-text-view .rs-c-literal {
+    color: #b5cea8;
+}
+
+.rs-text-view .rs-c-operator {
+    color: #b4b4b4;
+}
+
+.rs-text-view .rs-c-identifier,
+.rs-text-view .rs-c-symbol-reference {
+    color: #dcdcdc;
+}
+
+.rs-text-view .rs-c-symbol-definition {
+    color: #9cdcfe;
+}
+
+.rs-text-view .rs-c-type {
+    color: #4ec9b0;
+}
+
+.rs-text-view .rs-c-url {
+    color: #569cd6;
+    text-decoration: underline;
+}
+
+.rs-text-view .rs-c-natural-language {
+    color: #dcdcdc;
+}

@@ -667,6 +667,10 @@ namespace RuntimeSpy.ProjectSystem.Core {
                 throw new ArgumentException("The folder name is empty", nameof(newName));
             }
             if (node.Model is SolutionFolderModel folder) {
+                if (folder.Name != newName && string.Equals(folder.Name, newName, StringComparison.OrdinalIgnoreCase)) {
+                    // The model ignores case, so it takes a change of casing for a duplicate of the folder itself.
+                    folder.Name = newName + Guid.NewGuid().ToString("N");
+                }
                 folder.Name = newName;
             }
             node.Name = newName;
@@ -707,7 +711,11 @@ namespace RuntimeSpy.ProjectSystem.Core {
             UPath oldPath = SolutionPaths.ToUPath(node.FilePath!);
             UPath newPath = UPath.Combine(oldPath.GetDirectory(), newName);
             FileSystem.MoveFile(oldPath, newPath);
-            RepointSolutionItem(node, newPath);
+            // The same file may be listed in several solution folders.
+            string oldFile = node.FilePath!;
+            foreach (SolutionItemNode item in vsHierarchy.Items.OfType<SolutionItemNode>().Where(x => x.IsFile && SolutionPaths.AreSame(x.FilePath, oldFile)).ToArray()) {
+                RepointSolutionItem(item, newPath);
+            }
         }
 
         internal void SaveSolutionItemAs(SolutionItemNode node, string newFileName) {

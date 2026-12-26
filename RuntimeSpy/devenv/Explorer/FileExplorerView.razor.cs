@@ -86,6 +86,9 @@ namespace devenv.Explorer {
         IronRuntime Iron { get; set; } = default!;
 
         [Inject]
+        devenv.Editor.TextEditorService TextEditor { get; set; } = default!;
+
+        [Inject]
         IJSRuntime JS { get; set; } = default!;
 
         /// <summary>
@@ -638,6 +641,15 @@ namespace devenv.Explorer {
             }
         }
 
+        async Task EditAsync(ExplorerItem item) {
+            try {
+                await TextEditor.OpenFileAsync(item.Path);
+            } catch (Exception e) {
+                Console.WriteLine(e);
+                await IronMessageBox.ShowAsync(e.Message, "File Explorer", IronMessageBoxButtons.OK, IronMessageBoxIcon.Error);
+            }
+        }
+
         async Task OpenAsync(ExplorerItem item) {
             if (renaming != null) {
                 return;
@@ -1031,6 +1043,9 @@ namespace devenv.Explorer {
             List<IronMenuItem> menu = new() {
                 Item(item.IsDirectory ? "Open" : "Preview", () => OpenAsync(item))
             };
+            if (!item.IsDirectory && single) {
+                menu.Add(Item("Edit", () => EditAsync(item)));
+            }
             if (item.IsDirectory && single) {
                 menu.Add(Item("Open in new window", () => OpenInNewWindowAsync(item.Path)));
             }

@@ -16,6 +16,7 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
+using System;
 using System.Threading.Tasks;
 
 namespace RuntimeSpy.UI.Razor.Iron {
@@ -54,6 +55,25 @@ namespace RuntimeSpy.UI.Razor.Iron {
             if (!IsClosed) {
                 await Runtime.InvokeVoidAsync("setDocumentTitle", Id, title);
             }
+        }
+
+        /// <summary>
+        /// Raised when the user tried to close the tab while its close guard was on, so it stayed open.
+        /// Ask what to do, then call <see cref="CloseAsync"/> to close it.
+        /// </summary>
+        public event EventHandler? CloseRequested;
+
+        /// <summary>
+        /// Keeps the user from closing the tab, for example while it has unsaved changes: closing it raises
+        /// <see cref="CloseRequested"/> instead. <see cref="CloseAsync"/> closes it anyway.
+        /// </summary>
+        /// <param name="enabled">Whether the guard is on.</param>
+        public Task SetCloseGuardAsync(bool enabled) {
+            return IsClosed ? Task.CompletedTask : Runtime.InvokeVoidAsync("setDocumentCloseGuard", Id, enabled);
+        }
+
+        private protected override void OnCloseRequested() {
+            CloseRequested?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>

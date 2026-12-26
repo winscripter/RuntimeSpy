@@ -43,6 +43,21 @@ namespace RuntimeSpy.UI.Razor.Menus {
         /// </summary>
         public const int ViewToolWindowsGroup = 0;
 
+        /// <summary>
+        /// File &gt; Save All, for extensions that have something of their own to save. Null until the menus are registered.
+        /// </summary>
+        public static IMenuItem? SaveAll { get; private set; }
+
+        /// <summary>
+        /// File &gt; Save File, for extensions that open documents of their own. Null until the menus are registered.
+        /// The built-in command only knows the code editors of iron.js, and ignores other tabs; so do those below.
+        /// </summary>
+        public static IMenuItem? Save { get; private set; }
+
+        public static IMenuItem? Undo { get; private set; }
+        public static IMenuItem? Redo { get; private set; }
+        public static IMenuItem? SelectAll { get; private set; }
+
         public static void Register(IMenuService menus, IronRuntime iron) {
             Func<Task> Command(string name, params object?[] args) {
                 return () => iron.ExecuteCommandAsync(name, args);
@@ -51,15 +66,15 @@ namespace RuntimeSpy.UI.Razor.Menus {
             IMenu file = menus.Register(KnownMenuIds.File, "File", 0);
             Add(file.GetOrAddGroup(0), "New File", "📄", "Ctrl+N", Command("newFile"));
             Add(file.GetOrAddGroup(0), "Open File...", "📂", "Ctrl+O", Command("openFile"));
-            Add(file.GetOrAddGroup(10), "Save File", "💾", "Ctrl+S", Command("save"));
-            Add(file.GetOrAddGroup(10), "Save All", null, "Ctrl+Shift+S", Command("saveAll"));
+            Save = Add(file.GetOrAddGroup(10), "Save File", "💾", "Ctrl+S", Command("save"));
+            SaveAll = Add(file.GetOrAddGroup(10), "Save All", null, "Ctrl+Shift+S", Command("saveAll"));
             Add(file.GetOrAddGroup(20), "Close All Documents", null, null, Command("closeAllDocuments"));
             Add(file.GetOrAddGroup(20), "Exit", null, "Alt+F4", Command("exit"));
 
             IMenu edit = menus.Register(KnownMenuIds.Edit, "Edit", 1);
-            Add(edit.GetOrAddGroup(0), "Undo", "↶", "Ctrl+Z", Command("undo"));
-            Add(edit.GetOrAddGroup(0), "Redo", "↷", "Ctrl+Y", Command("redo"));
-            Add(edit.GetOrAddGroup(10), "Select All", null, "Ctrl+A", Command("selectAll"));
+            Undo = Add(edit.GetOrAddGroup(0), "Undo", "↶", "Ctrl+Z", Command("undo"));
+            Redo = Add(edit.GetOrAddGroup(0), "Redo", "↷", "Ctrl+Y", Command("redo"));
+            SelectAll = Add(edit.GetOrAddGroup(10), "Select All", null, "Ctrl+A", Command("selectAll"));
 
             IMenu view = menus.Register(KnownMenuIds.View, "View", 2);
             IMenuGroup toolWindows = view.GetOrAddGroup(ViewToolWindowsGroup);
@@ -81,13 +96,14 @@ namespace RuntimeSpy.UI.Razor.Menus {
             Add(window.GetOrAddGroup(10), "Close All Documents", null, null, Command("closeAllDocuments"));
         }
 
-        static void Add(IMenuGroup group, string text, string? icon, string? shortcut, Func<Task> action) {
+        static IMenuItem Add(IMenuGroup group, string text, string? icon, string? shortcut, Func<Task> action) {
             IMenuItem item = group.CreateNewClickableMenu(group.Items.Count, text);
             item.Icon = icon;
             if (shortcut != null) {
                 item.Shortcut = MenuShortcut.Parse(shortcut);
             }
             item.Clicked += _ => action();
+            return item;
         }
     }
 }

@@ -1,6 +1,7 @@
 @* Read-only preview of a file on the VM disk: text, or a hex dump for binary files. *@
 @using System.Text
 @using Zio
+@implements IDisposable
 
 <div class="preview">
     <div class="preview-bar">
@@ -28,6 +29,7 @@
     private string? error;
     private bool canShowText;
     private bool showHex;
+    private DateTime loadedWriteTime;
 
     [Parameter, EditorRequired]
     public IFileSystem FileSystem { get; set; } = default!;
@@ -37,11 +39,30 @@
 
     protected override void OnInitialized() {
         Load();
+        ExplorerOperations.DiskChanged += OnDiskChanged;
     }
+
+    public void Dispose() {
+        ExplorerOperations.DiskChanged -= OnDiskChanged;
+    }
+
+    // Follows the file, for example when it is saved in the text editor.
+    private void OnDiskChanged() => _ = InvokeAsync(() => {
+        if (FileSystem.FileExists(Path) && FileSystem.GetLastWriteTime(Path) == loadedWriteTime) {
+            return;
+        }
+        bool hex = showHex;
+        Load();
+        if (error == null && hex && !showHex) {
+            ToggleMode();
+        }
+        StateHasChanged();
+    });
 
     private void Load() {
         error = null;
         try {
+            loadedWriteTime = FileSystem.GetLastWriteTime(Path);
             long length = FileSystem.GetFileLength(Path);
             using Stream stream = FileSystem.OpenFile(Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             int toRead = (int)Math.Min(length, MaxTextBytes);

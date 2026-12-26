@@ -1,0 +1,83 @@
+.solution-explorer {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: #252526;
+    color: #f1f1f1;
+    user-select: none;
+}
+
+.solution-explorer-toolbar {
+    display: flex;
+    flex: none;
+    gap: 2px;
+    padding: 2px 4px;
+    background: #2d2d30;
+}
+
+    .solution-explorer-toolbar button {
+        width: 24px;
+        height: 22px;
+        padding: 0;
+        background: none;
+        border: 1px solid transparent;
+        color: #f1f1f1;
+        font: inherit;
+        cursor: default;
+    }
+
+        .solution-explorer-toolbar button:hover:not(:disabled) {
+            background: #3e3e40;
+            border-color: #555;
+        }
+
+        .solution-explorer-toolbar button:disabled {
+            opacity: .35;
+        }
+
+.solution-explorer-search {
+    flex: none;
+    height: 22px;
+    margin: 2px 4px;
+    padding: 0 6px;
+    background: #333337;
+    border: 1px solid #434346;
+    color: #f1f1f1;
+    font: inherit;
+    outline: none;
+}
+
+    .solution-explorer-search:focus {
+        border-color: #007acc;
+    }
+
+.solution-explorer-tree {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    outline: none;
+}
+
+.solution-explorer-empty {
+    padding: 10px 12px;
+}
+
+    .solution-explorer-empty p {
+        margin: 0 0 8px;
+        color: #999;
+    }
+
+.solution-explorer-link {
+    display: block;
+    padding: 3px 0;
+    background: none;
+    border: none;
+    color: #0097fb;
+    font: inherit;
+    cursor: pointer;
+}
+
+    .solution-explorer-link:hover {
+        text-decoration: underline;
+    }

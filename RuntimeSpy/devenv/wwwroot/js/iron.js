@@ -77,6 +77,10 @@ document.addEventListener("keydown", function (e) {
         return;
     }
     var k =(e.ctrlKey ? "Ctrl+" : "") + (e.altKey ? "Alt+" : "") + (e.shiftKey ? "Shift+" : "") + (e.key.length === 1 ? e.key.toUpperCase() : e.key);
+    // Text boxes undo and select their own text, not that of the active document.
+    if (/^Ctrl\+(Z|Y|A)$/.test(k) && e.target.matches && e.target.matches("input, textarea") && !e.target.closest(".CodeMirror")) {
+        return;
+    }
     var f = FepKeyMap[k];
     if (f) {
         e.preventDefault();
@@ -538,6 +542,10 @@ function FeCreateTabs(o) {
         if (!t) {
             return;
         }
+        // Not asked for silent closes, which only move the tab elsewhere.
+        if (!silent && o.onClosing && o.onClosing(t) === false) {
+            return;
+        }
         t.head.remove();
         t.content.remove();
         delete api.tabs[id];
@@ -860,6 +868,11 @@ function FeCreateDock(center, docTabs) {
             p.FeHideFly();
         }
     }
+    // Whether a document dragged out of the well refuses to close, as its tab could (see FeCloseTab).
+    function Fepkeepopen(d) {
+        var ask = d.doc && dock.docTabs && dock.docTabs.options.onClosing;
+        return !!ask && ask(d) === false;
+    }
     // A document dragged out of the well docks like a tool window, but closing it closes the
     // document: the well's onClose runs as if its tab had been closed.
     function Fepclosedoc(d) {
@@ -870,7 +883,7 @@ function FeCreateDock(center, docTabs) {
     }
     dock.FeHideToolWindow = function (id) {
         var d = dock.defs[id];
-        if (!d) {
+        if (!d || Fepkeepopen(d)) {
             return;
         }
         Fepdetach(d);
@@ -979,6 +992,9 @@ function FeCreateDock(center, docTabs) {
             onClose: function () {
                 // d.win is still set only when the user closed the window; docking clears it first.
                 var byUser = d.win !== null;
+                if (byUser && Fepkeepopen(d)) {
+                    return false;
+                }
                 d.win = null;
                 if (byUser && d.doc) {
                     Fepclosedoc(d);
@@ -1218,9 +1234,10 @@ function FeMain() {
         });
         inp.click();
     }
+    // Tabs opened from C# have no editor here; C# handles these commands for them (see BuiltInMenus.Save).
     function save() {
         var d = well.FeGetActiveDocument();
-        if (!d) {
+        if (!d || !d.editor) {
             return;
         }
         var a = document.createElement("a");
@@ -1238,7 +1255,7 @@ function FeMain() {
     function run() {
         var d = well.FeGetActiveDocument();
         dock.FeShowToolWindow("output");
-        if (!d || !/\.js$/.test(d.title)) {
+        if (!d || !d.editor || !/\.js$/.test(d.title)) {
             log("Active document is not a JavaScript file.");
             return;
         }
@@ -1256,19 +1273,19 @@ function FeMain() {
     }
     function undo() {
         var d = well.FeGetActiveDocument();
-        if (d) {
+        if (d && d.editor) {
             d.editor.cm.undo();
         }
     }
     function redo() {
         var d = well.FeGetActiveDocument();
-        if (d) {
+        if (d && d.editor) {
             d.editor.cm.redo();
         }
     }
     function selectAll() {
         var d = well.FeGetActiveDocument();
-        if (d) {
+        if (d && d.editor) {
             d.editor.cm.execCommand("selectAll");
         }
     }
@@ -1278,24 +1295,13 @@ function FeMain() {
         }
     }
 
-    var fileNodes = Object.keys(FeFiles).map(function (n) {
-        return {
-            label: n, icon: /js$/.test(n) ? "📜" : /html$/.test(n) ? "🌐" : "🎨", menu: [
-                { label: "Open", action: function () { openItem({ label: n }); } },
-                { separator: true },
-                { label: "Rename", disabled: true },
-                { label: "Delete", disabled: true }
-            ]
-        };
-    });
-    var solution = [{ label: "Solution 'Iron.Demo' (1 project)", icon: "📁", children: [{ label: "Iron.Demo", icon: "🧰", children: fileNodes }] }];
     var toolbox = [{
         label: "General", icon: "▸", children: [
             { label: "Pointer", icon: "↖" }, { label: "Button", icon: "▭" }, { label: "Label", icon: "A" }, { label: "TextBox", icon: "▤" }, { label: "CheckBox", icon: "☑" }
         ]
     }];
 
-    dock.FeAddToolWindow("solution", "Solution Explorer", FeCreateTree(solution, openItem), "right");
+    // Solution Explorer ("solution") is added from C#, by SolutionExplorerExtension.
     dock.FeAddToolWindow("toolbox", "Toolbox", FeCreateTree(toolbox), "left");
     dock.FeAddToolWindow("output", "Output", out, "bottom");
     dock.FeAddToolWindow("errors", "Error List", Fepel("div", "fe-out", "0 Errors   0 Warnings   0 Messages"), "bottom");

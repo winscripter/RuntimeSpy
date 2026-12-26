@@ -1,0 +1,91 @@
+@using RuntimeSpy.ProjectSystem.Core
+@using RuntimeSpy.UI.Razor.Iron
+@using Zio
+
+<div class="storage-picker" data-fe-local-keys @onkeydown="OnKeyDownAsync">
+    <div class="storage-picker-path">
+        <button class="fe-simple-btn" title="Up to parent folder" disabled="@(folder == StoragePaths.DriveRoot)" @onclick="() => Navigate(folder.GetDirectory())">↑</button>
+        <span>@StoragePaths.ToDisplay(folder)</span>
+    </div>
+    <div class="storage-picker-list">
+        @foreach (UPath path in folders)
+        {
+            <div @key="path.FullName" class="storage-picker-item" @ondblclick="() => Navigate(path)">📁 @path.GetName()</div>
+        }
+        @foreach (UPath path in files)
+        {
+            <div @key="path.FullName"
+                 class="storage-picker-item @(path == selected ? "selected" : "")"
+                 @onclick="() => selected = path"
+                 @ondblclick="() => AcceptAsync(path)">
+                📄 @path.GetName()
+            </div>
+        }
+        @if (folders.Count == 0 && files.Count == 0)
+        {
+            <p class="storage-picker-empty">@(PickFolder ? "There are no folders here." : "There are no matching files here.")</p>
+        }
+    </div>
+    <div class="storage-picker-buttons">
+        <button class="fe-simple-btn" disabled="@(Choice is null)" @onclick="() => AcceptAsync(Choice!.Value)">@(PickFolder ? "Select Folder" : "Open")</button>
+        <button class="fe-simple-btn" @onclick="CloseAsync">Cancel</button>
+    </div>
+</div>
+
+@code {
+    UPath folder;
+    UPath? selected;
+    List<UPath> folders = new();
+    List<UPath> files = new();
+
+    [Parameter, EditorRequired]
+    public required IFileSystem FileSystem { get; set; }
+
+    [Parameter]
+    public UPath StartFolder { get; set; }
+
+    /// <summary>
+    /// The extensions to show, with their dots, or null for every file.
+    /// </summary>
+    [Parameter]
+    public IReadOnlyList<string>? Extensions { get; set; }
+
+    [Parameter]
+    public bool PickFolder { get; set; }
+
+    [Parameter]
+    public Action<string>? OnResult { get; set; }
+
+    [CascadingParameter]
+    public IronWindow? Window { get; set; }
+
+    UPath? Choice => PickFolder ? folder : selected;
+
+    protected override void OnInitialized() => Navigate(StartFolder);
+
+    void Navigate(UPath target) {
+        // The folder may not exist (yet, or any more): start from the closest one that does.
+        while (target != StoragePaths.DriveRoot && target != UPath.Root && !FileSystem.DirectoryExists(target)) {
+            target = target.GetDirectory();
+        }
+        folder = target == UPath.Root ? StoragePaths.DriveRoot : target;
+        selected = null;
+        folders = List(SearchTarget.Directory);
+        files = PickFolder ? new() : List(SearchTarget.File)
+            .Where(x => Extensions is null || Extensions.Contains(x.GetExtensionWithDot() ?? "", StringComparer.OrdinalIgnoreCase))
+            .ToList();
+    }
+
+    List<UPath> List(SearchTarget kind) => FileSystem.EnumeratePaths(folder, "*", SearchOption.TopDirectoryOnly, kind)
+        .OrderBy(x => x.GetName(), StringComparer.CurrentCultureIgnoreCase)
+        .ToList();
+
+    async Task AcceptAsync(UPath path) {
+        OnResult?.Invoke(path.FullName);
+        await CloseAsync();
+    }
+
+    Task OnKeyDownAsync(KeyboardEventArgs e) => e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+
+    Task CloseAsync() => Window?.CloseAsync() ?? Task.CompletedTask;
+}

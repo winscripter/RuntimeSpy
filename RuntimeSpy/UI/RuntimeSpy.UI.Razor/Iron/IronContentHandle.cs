@@ -45,7 +45,7 @@ namespace RuntimeSpy.UI.Razor.Iron {
             Runtime = runtime;
             HostId = runtime.Registry.NewHostId();
             Title = title;
-            closedCallback = DotNetObjectReference.Create(new IronClosedCallback(MarkClosed));
+            closedCallback = DotNetObjectReference.Create(new IronClosedCallback(MarkClosed, OnCloseRequested));
         }
 
         internal IronRuntime Runtime { get; }
@@ -104,6 +104,12 @@ namespace RuntimeSpy.UI.Razor.Iron {
         /// Lets derived handles release their own state before <see cref="Closed"/> is raised.
         /// </summary>
         private protected virtual void OnClosed() {
+        }
+
+        /// <summary>
+        /// Called when the user tried to close a surface whose close guard is on, so it stayed open.
+        /// </summary>
+        private protected virtual void OnCloseRequested() {
         }
     }
 }

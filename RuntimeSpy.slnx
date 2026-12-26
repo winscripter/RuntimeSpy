@@ -1,7 +1,7 @@
 <Solution>
   <Folder Name="/ClassicUI/">
+    <Project Path="ClassicUI/ClassicUI.Demo/ClassicUI.Demo.csproj" />
     <Project Path="ClassicUI/ClassicUI/ClassicUI.csproj" />
-	<Project Path="ClassicUI/ClassicUI.Demo/ClassicUI.Demo.csproj" />
   </Folder>
   <Folder Name="/Extensions/" />
   <Folder Name="/Extensions/Decompilers/">
@@ -21,11 +21,16 @@
     <Project Path="Impl/RuntimeSpy.VirtualMachine.TestApp/RuntimeSpy.VirtualMachine.TestApp.csproj" Id="d2f5873d-b19a-49ef-adf7-1d9b1f54f665" />
     <Project Path="Impl/RuntimeSpy.VirtualMachine/RuntimeSpy.VirtualMachine.csproj" Id="c477777c-9dc0-44f5-aadb-4af08c9a1542" />
   </Folder>
+  <Folder Name="/Impl/VS/">
+    <Project Path="Impl/VS/RuntimeSpy.Text.Razor/RuntimeSpy.Text.Razor.csproj" Id="8deeb7c2-0344-413b-9fb3-313c221bee53" />
+    <Project Path="Impl/VS/RuntimeSpy.Text/RuntimeSpy.Text.csproj" Id="134d4e86-cc11-4a9e-aa83-48b906809ba8" />
+    <Project Path="Impl/VS/RuntimeSpy.Text.Tests/RuntimeSpy.Text.Tests.csproj" />
+  </Folder>
   <Folder Name="/ProjectSystem/">
     <Project Path="ProjectSystem/ProjectSystemDemo/ProjectSystemDemo.csproj" Id="69dcfcb8-b862-4cf7-9fc2-5d4701de08fd" />
+    <Project Path="ProjectSystem/RuntimeSpy.ProjectSystem.Core.Tests/RuntimeSpy.ProjectSystem.Core.Tests.csproj" />
     <Project Path="ProjectSystem/RuntimeSpy.ProjectSystem.Core.UI.Razor/RuntimeSpy.ProjectSystem.Core.UI.Razor.csproj" Id="b53266f9-9405-40ca-aede-07fdfd5c4a90" />
     <Project Path="ProjectSystem/RuntimeSpy.ProjectSystem.Core/RuntimeSpy.ProjectSystem.Core.csproj" Id="3f88825c-893a-4ef8-98f9-be19457ace6a" />
-    <Project Path="ProjectSystem/RuntimeSpy.ProjectSystem.Core.Tests/RuntimeSpy.ProjectSystem.Core.Tests.csproj" />
   </Folder>
   <Folder Name="/RuntimeSpy/">
     <Project Path="RuntimeSpy/devenv/devenv.csproj" Id="17b5e76e-1218-4570-b17c-2af51893c76f" />
@@ -44,5 +49,10 @@
     <File Path=".editorconfig" />
     <File Path="Directory.Build.props" />
     <File Path="LICENSE.txt" />
+  </Folder>
+  <Folder Name="/SoundServer/">
+    <Project Path="SoundServer/SoundServer.Binding/SoundServer.Binding.csproj" Id="b5bcea6a-1fe0-4d8d-90d3-04e6f6093154" />
+    <Project Path="SoundServer/SoundServer.Extension/SoundServer.Extension.csproj" Id="590f69ae-781d-4b54-a46f-c92c117d75f2" />
+    <Project Path="SoundServer/SoundServer/SoundServer.csproj" Id="0793b0ae-d590-4ecc-8180-1b7d551942a8" />
   </Folder>
 </Solution>

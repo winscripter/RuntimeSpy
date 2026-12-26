@@ -212,6 +212,15 @@ function hookWell() {
             notifyClosed(d.handle);
         }
     };
+    // iron.js asks this before the user closes a document, wherever it is; false keeps it open.
+    opts.onClosing = function (t) {
+        const d = documentMounts.get(t.id);
+        if (d && d.guarded) {
+            d.handle.invokeMethodAsync("OnCloseRequested").catch(report);
+            return false;
+        }
+        return true;
+    };
 }
 
 // A document dragged out of the well becomes a dock definition marked doc (see
@@ -247,7 +256,26 @@ export function selectDocument(id) {
     }
 }
 
+// The document that commands are meant for: one dragged out of the well if it had the focus last,
+// otherwise the well's active tab.
+export function getActiveDocumentId(lastFocusedId) {
+    const tabs = app().well.tabs;
+    if (lastFocusedId && documentMounts.has(lastFocusedId) && !tabs.tabs[lastFocusedId]) {
+        return lastFocusedId;
+    }
+    const t = tabs.FeGetActive();
+    return t ? t.id : null;
+}
+
+export function setDocumentCloseGuard(id, guarded) {
+    const d = documentMounts.get(id);
+    if (d) {
+        d.guarded = guarded;
+    }
+}
+
 export function closeDocument(id) {
+    setDocumentCloseGuard(id, false);
     const tabs = app().well.tabs;
     if (tabs.tabs[id]) {
         tabs.FeCloseTab(id);

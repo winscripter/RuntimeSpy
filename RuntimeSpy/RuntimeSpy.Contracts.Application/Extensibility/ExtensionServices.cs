@@ -30,6 +30,11 @@ namespace RuntimeSpy.Contracts.Application.Extensibility {
         }
 
         /// <summary>
+        /// Other services
+        /// </summary>
+        public MiscellaneousServices MiscellaneousServices { get; set; } = new();
+
+        /// <summary>
         /// Gets the toolbar.
         /// </summary>
         public IToolBarService ToolBarService { get; }

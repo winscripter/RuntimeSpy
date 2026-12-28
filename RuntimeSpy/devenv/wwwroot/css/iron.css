@@ -1,8 +1,12 @@
-﻿html, body {
+﻿:root {
+    --fe-background: #2d2d30;   /* of the IDE and its windows; the editor has its own */
+}
+
+html, body {
     margin: 0;
     height: 100%;
     overflow: hidden;
-    background: #1e1e1e;
+    background: var(--fe-background);
     font: 12px "Segoe UI", Tahoma, sans-serif;
     color: #f1f1f1;
 }
@@ -123,7 +127,7 @@
     height: 100vh;
     display: flex;
     flex-direction: column;
-    background: #2d2d30;
+    background: var(--fe-background);
     overflow: hidden;
 }
 
@@ -131,7 +135,7 @@
     display: flex;
     align-items: center;
     height: 30px;
-    background: #2d2d30;
+    background: var(--fe-background);
     flex: none;
 }
 
@@ -185,7 +189,7 @@
     position: relative;
     display: flex;
     height: 24px;
-    background: #2d2d30;
+    background: var(--fe-background);
     user-select: none;
 }
 
@@ -208,7 +212,7 @@
     display: flex;
     align-items: center;
     height: 28px;
-    background: #2d2d30;
+    background: var(--fe-background);
     border-top: 1px solid #3f3f46;
     border-bottom: 1px solid #3f3f46;
     padding: 0 4px;
@@ -239,7 +243,7 @@
     min-height: 0;
     display: flex;
     position: relative;
-    background: #2d2d30;
+    background: var(--fe-background);
     padding: 2px;
 }
 
@@ -413,8 +417,24 @@
     color: #fff;
 }
 
-.fe-panel-t {
+.fe-panel-t, .fe-win.tool .fe-win-t {
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The dots between the title and the buttons of a tool window */
+.fe-grip {
     flex: 1;
+    height: 5px;
+    margin: 0 6px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1H0zM2 2h1v1H2z' fill='%23fff' fill-opacity='.35'/%3E%3C/svg%3E");
+    opacity: .6;
+}
+
+.fe-panel.act > .fe-panel-h > .fe-grip, .fe-win.act > .fe-win-h > .fe-grip {
+    opacity: 1;
 }
 
 .fe-btn-s {
@@ -466,7 +486,7 @@
 
 .fe-tabstrip {
     display: flex;
-    background: #2d2d30;
+    background: var(--fe-background);
     flex: none;
     overflow: hidden;
 }
@@ -489,6 +509,23 @@
         background: #007acc;
         color: #fff;
     }
+
+/* The document well: the line below the tabs has the color of the active tab, blue while the well has the focus. */
+.fe-tabs:not(.bottom) > .fe-tabstrip:not(:empty) {
+    border-bottom: 2px solid #3f3f46;
+}
+
+.fe-tabs:not(.bottom) .fe-tab.on {
+    background: #3f3f46;
+}
+
+.fe-center.act .fe-tabs:not(.bottom) > .fe-tabstrip:not(:empty) {
+    border-bottom-color: #007acc;
+}
+
+.fe-center.act .fe-tabs:not(.bottom) .fe-tab.on {
+    background: #007acc;
+}
 
 .fe-tabs.bottom .fe-tab.on {
     background: #252526;
@@ -558,8 +595,12 @@
     background: #264f78;
 }
 
+/* As in Visual Studio 2012 to 2017. The borders are inside the line, so the text does not move. */
 .cm-s-vs .CodeMirror-activeline-background {
-    background: #282828;
+    box-sizing: border-box;
+    border: solid #464646;
+    background: #1e1e1e;
+    border-width: 2px;
 }
 
 .cm-s-vs .cm-keyword, .cm-s-vs .cm-atom, .cm-s-vs .cm-tag {
@@ -637,7 +678,7 @@
     position: absolute;
     display: flex;
     flex-direction: column;
-    background: #2d2d30;
+    background: var(--fe-background);
     border: 1px solid #007acc;
     box-shadow: 0 4px 16px rgba(0, 0, 0, .6);
     resize: both;
@@ -668,7 +709,7 @@
     display: flex;
     align-items: center;
     height: 28px;
-    background: #2d2d30;
+    background: var(--fe-background);
     padding-left: 8px;
     flex: none;
 }
@@ -805,7 +846,7 @@
     flex-direction: column;
     flex: none;
     width: 22px;
-    background: #2d2d30;
+    background: var(--fe-background);
     padding-top: 4px;
 }
 
@@ -989,7 +1030,7 @@
     justify-content: flex-end;
     gap: 8px;
     padding: 10px 14px;
-    background: #2d2d30;
+    background: var(--fe-background);
 }
 
 .fe-msgbox-btn {
@@ -1231,7 +1272,7 @@
     max-height: min(320px, calc(100vh - 8px));
     overflow: auto;
     padding: 6px 8px;
-    background: #2d2d30;
+    background: var(--fe-background);
     border: 1px solid #3f3f46;
     box-shadow: 2px 2px 6px rgba(0, 0, 0, .5);
     color: #f1f1f1;
@@ -1289,7 +1330,7 @@
     align-items: flex-start;
     gap: 10px;
     padding: 12px;
-    background: #2d2d30;
+    background: var(--fe-background);
     border: 1px solid #e51400;
     box-shadow: 0 4px 16px rgba(0, 0, 0, .5);
     color: #f1f1f1;

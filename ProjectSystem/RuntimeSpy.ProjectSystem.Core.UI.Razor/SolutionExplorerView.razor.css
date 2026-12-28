@@ -13,7 +13,7 @@
     flex: none;
     gap: 2px;
     padding: 2px 4px;
-    background: #2d2d30;
+    background: var(--fe-background);
 }
 
     .solution-explorer-toolbar button {

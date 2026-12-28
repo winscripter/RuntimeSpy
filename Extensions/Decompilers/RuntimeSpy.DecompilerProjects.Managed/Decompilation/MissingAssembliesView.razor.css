@@ -35,7 +35,7 @@ th, td {
 th {
     position: sticky;
     top: 0;
-    background: #2d2d30;
+    background: var(--fe-background);
     font-weight: normal;
     color: #999;
 }

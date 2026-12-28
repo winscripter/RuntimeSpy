@@ -1,0 +1,28 @@
+<center>
+	<h1>RuntimeSpy</h1>
+	<img src="media/QuickGlance.png">
+</center>
+
+<hr />
+
+RuntimeSpy is an C#/C++ IDE, reverse engineering tool, and debugger that runs fully client-side in your web-browser. Inspired by ILSpy, dnSpy,
+and Visual Studio.
+
+# Features
+- Visual Studio-like user interface
+- Decompiles to C# and IL
+- Colors members in the hierarchy according to their kind and accessibility
+- Create GUID, Error Lookup tools
+- Windows-inspired windowing &amp; controls
+- Docking system
+- File explorer
+- x86-64 emulator &amp; virtual machine where programs run
+- Rubber duck 🐤
+- Solution and project system built on top of the Visual Studio SDK
+- Help Viewer that can view CHM and HLP files (Compiled Help &amp; WinHelp, respectively)
+- Icons from Visual Studio 2017
+
+# Credits ❤️
+- Decompiler engine powered by [ILSpy](https://github.com/icsharpcode/ilspy)
+- Code editor powered by [CodeMirror](https://github.com/codemirror/codemirror)
+- Lots of things would've taken decades to build. [Claude Code](https://claude.ai) helped build components that were impossible for one person.

@@ -16,6 +16,7 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
+using ICSharpCode.Decompiler.Metadata;
 using Microsoft.VisualStudio.Shell.Interop;
 using RuntimeSpy.DecompilerProjects.Managed.Decompilation;
 using RuntimeSpy.ProjectSystem.Core;
@@ -62,7 +63,7 @@ namespace RuntimeSpy.DecompilerProjects.Managed {
         }
 
         /// <summary>
-        /// Adds an assembly to the project. Does nothing if it is there already.
+        /// Adds an assembly to the project, and the reference assemblies it needs. Does nothing if it is there already.
         /// </summary>
         /// <param name="path">The full path of the assembly on the VM disk.</param>
         public void AddAssembly(string path) {
@@ -88,6 +89,15 @@ namespace RuntimeSpy.DecompilerProjects.Managed {
             DecompilerModel.Assemblies.Add(path);
             IsDirty = true;
             AddAssemblyNode(path);
+
+            try {
+                foreach (UPath reference in AsmFiles.FindReferenceAssemblies(FileSystem, path, DecompilerModel.Assemblies.Select(x => new UPath(x)))) {
+                    DecompilerModel.Assemblies.Add(reference.FullName);
+                    AddAssemblyNode(reference.FullName);
+                }
+            } catch (Exception ex) when (ex is IOException or BadImageFormatException or MetadataFileNotSupportedException) {
+                // A damaged assembly. Opening it shows the error.
+            }
         }
 
         bool ContainsPEManagedMetadata(string filePath) {

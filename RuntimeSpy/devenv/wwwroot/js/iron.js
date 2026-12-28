@@ -16,7 +16,7 @@ function Fepel(tag, cls, text) {
     return e;
 }
 
-// The title bar icons, with the shapes of Visual Studio 2015, on a grid of 12 x 12 pixels.
+// The title bar icons, with the shapes of Visual Studio 2012-2019, on a grid of 12 x 12 pixels.
 var FepWndIcons = {
     minimize: "M1 7H10V10H1Z",
     maximize: "M1 1H10V10H1ZM2 4V9H9V4Z",
@@ -29,8 +29,9 @@ function Fepsetwndicon(el, name) {
         + '<path fill="currentColor" fill-rule="evenodd" d="' + FepWndIcons[name] + '"/></svg>';
 }
 
+// Marks the active part of the IDE: a tool window, a floating window, or the document well (.fe-center).
 function Fepsetfocus(el) {
-    var a = document.querySelectorAll(".fe-panel.act, .fe-win.act");
+    var a = document.querySelectorAll(".fe-panel.act, .fe-win.act, .fe-center.act");
     for (var i = 0; i < a.length; i++) {
         a[i].classList.remove("act");
     }
@@ -79,9 +80,16 @@ function Fepdrag(handle, start, move, end) {
     });
 }
 
-document.addEventListener("mousedown", function (e) {
-    Fepsetfocus(e.target.closest(".fe-panel, .fe-win"));
-});
+// The rest of the IDE, such as the menus, does not take the focus from the active part.
+function Fepfollowfocus(e) {
+    var el = e.target.closest && e.target.closest(".fe-panel, .fe-win, .fe-center");
+    if (el) {
+        Fepsetfocus(el);
+    }
+}
+
+document.addEventListener("focusin", Fepfollowfocus);
+document.addEventListener("mousedown", Fepfollowfocus);
 
 document.addEventListener("keydown", function (e) {
     // Components with their own keyboard handling (such as the file explorer) opt out of
@@ -424,6 +432,9 @@ function FeCreateWindow(o) {
         Fepbegin(dctx(e), dmove, dend);
     };
     h.appendChild(t);
+    if (o.tool) {
+        h.appendChild(Fepel("span", "fe-grip"));
+    }
     (o.buttons || []).forEach(function (b) {
         var el = wbtn(b.glyph, "", function (e) {
             e.stopPropagation();
@@ -726,6 +737,7 @@ function Fepmakepanel(dock, side, fly, strip) {
     p.FeHideFly = function () {
         if (fly) {
             el.style.display = "none";
+            el.classList.remove("act");     // or it would stay open the next time
         }
     };
     p.FeSchedHide = function () {
@@ -776,6 +788,7 @@ function Fepmakepanel(dock, side, fly, strip) {
         pin.style.display = "none";
     }
     hd.appendChild(ttl);
+    hd.appendChild(Fepel("span", "fe-grip"));
     hd.appendChild(chev);
     hd.appendChild(pin);
     hd.appendChild(x);
@@ -1218,13 +1231,7 @@ function FeMain() {
     FeGlobalShell = shell;
     var status = FeCreateStatusBar();
     var counter = 0;
-    status.FeSetPanel("vm.state", "VM: Not Configured");
-    var well = FeCreateDocumentWell({
-        onCursor: function (c) {
-            status.FeSetPanel("ln", "Ln " + (c.line + 1));
-            status.FeSetPanel("col", "Col " + (c.ch + 1));
-        }
-    });
+    var well = FeCreateDocumentWell({});
     var out = Fepel("pre", "fe-out");
     var dock = FeCreateDock(well.el, well.tabs);
     FeGlobalApp = { shell: shell, status: status, well: well, dock: dock };
@@ -1355,8 +1362,6 @@ function FeMain() {
     };
     shell.main.appendChild(dock.el);
     shell.statusHost.appendChild(status.el);
-    status.FeSetPanel("ln", "Ln 1");
-    status.FeSetPanel("col", "Col 1");
     //openItem({label: "Program.js"});
     //openItem({label: "index.html"});
     //well.tabs.FeSelectTab("Program.js");

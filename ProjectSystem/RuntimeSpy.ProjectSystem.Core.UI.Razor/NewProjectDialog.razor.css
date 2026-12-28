@@ -74,7 +74,7 @@
 
 .new-project-tag {
     padding: 1px 6px;
-    background: #2d2d30;
+    background: var(--fe-background);
     border: 1px solid #555;
     font-size: 11px;
 }

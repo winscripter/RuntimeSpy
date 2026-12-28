@@ -21,8 +21,8 @@ using Zio;
 
 namespace RuntimeSpy.DecompilerProjects.Managed {
     /// <summary>
-    /// The reference assemblies of .NET on the VM disk. Nearly every assembly refers to System.Runtime, so without
-    /// it, there would be something missing in every decompilation.
+    /// The reference assemblies of .NET on the VM disk. Nearly every assembly refers to some of them, so without
+    /// them, there would be something missing in every decompilation. Only System.Runtime comes with its documentation.
     /// </summary>
     public static class ReferenceAssemblies {
         const string ZIP = "_content/RuntimeSpy.DecompilerProjects.Managed/ReferenceAssemblies.net10.0.zip";

@@ -12,7 +12,7 @@
     flex: none;
     height: 24px;
     padding: 0 4px;
-    background: #2d2d30;
+    background: var(--fe-background);
     border-bottom: 1px solid #3f3f46;
     color: #f1f1f1;
     font-size: 12px;

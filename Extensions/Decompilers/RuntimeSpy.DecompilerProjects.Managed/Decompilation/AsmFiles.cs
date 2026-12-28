@@ -27,7 +27,7 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
         /// <summary>
         /// Gets an assembly, the PDB and XML documentation next to it, and the assemblies it refers to, directly or
         /// not. The direct ones come with their documentation. References are looked for among the assemblies of the
-        /// project, and in the folders of all of them.
+        /// project, in the folders of all of them, and among the reference assemblies of the IDE.
         /// Without the missing ones, the code just gets less accurate.
         /// </summary>
         /// <param name="fileSystem">The file system of the VM.</param>
@@ -37,7 +37,6 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
         /// <exception cref="IOException">The assembly could not be read.</exception>
         public static (IReadOnlyList<DecompilerFile> Files, IReadOnlyList<MissingAssembly> Missing) Collect(IFileSystem fileSystem, UPath assembly, IEnumerable<UPath> projectAssemblies) {
             UPath[] assemblies = [assembly, .. projectAssemblies.Where(x => x != assembly)];
-            UPath[] folders = [.. assemblies.Select(x => x.GetDirectory()).Distinct()];
             List<DecompilerFile> files = [new DecompilerFile(fileSystem, assembly)];
             foreach (string extension in new[] { ".pdb", ".xml" }) {
                 UPath file = assembly.ChangeExtension(extension);
@@ -53,7 +52,7 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
                 if (!seen.Add(wanted.Name)) {
                     continue;
                 }
-                if (Find(wanted.Name) is not UPath path) {
+                if (Find(fileSystem, wanted.Name, assemblies) is not UPath path) {
                     missing.Add(wanted);
                     continue;
                 }
@@ -75,27 +74,44 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
                 }
             }
             return (files, missing);
+        }
 
-            UPath? Find(string name) {
-                // The name comes from the assembly, so it can be anything, such as a path.
-                if (name.Length == 0 || name.AsSpan().IndexOfAny("/\\:*?\"<>|\0") >= 0) {
-                    return null;
+        /// <summary>
+        /// Gets the reference assemblies of the IDE that an assembly refers to directly, and that are not in the project yet.
+        /// </summary>
+        /// <param name="fileSystem">The file system of the VM.</param>
+        /// <param name="assembly">The path of the assembly.</param>
+        /// <param name="projectAssemblies">The paths of the assemblies of the project.</param>
+        /// <returns>Their paths.</returns>
+        public static IReadOnlyList<UPath> FindReferenceAssemblies(IFileSystem fileSystem, UPath assembly, IEnumerable<UPath> projectAssemblies) {
+            UPath[] assemblies = [assembly, .. projectAssemblies.Where(x => x != assembly)];
+            return [.. ReferencesOf(fileSystem, assembly)
+                .Select(x => Find(fileSystem, x.Name, assemblies))
+                .OfType<UPath>()
+                .Where(x => x.GetDirectory() == ReferenceAssemblies.Folder && !assemblies.Contains(x))
+                .Distinct()];
+        }
+
+        static UPath? Find(IFileSystem fileSystem, string name, UPath[] assemblies) {
+            // The name comes from the assembly, so it can be anything, such as a path.
+            if (name.Length == 0 || name.AsSpan().IndexOfAny("/\\:*?\"<>|\0") >= 0) {
+                return null;
+            }
+            foreach (UPath path in assemblies) {
+                if (string.Equals(path.GetNameWithoutExtension(), name, StringComparison.OrdinalIgnoreCase)) {
+                    return path;
                 }
-                foreach (UPath path in assemblies) {
-                    if (string.Equals(path.GetNameWithoutExtension(), name, StringComparison.OrdinalIgnoreCase)) {
+            }
+            // The reference assemblies come last: what is next to the user's assemblies is what those were made for.
+            foreach (UPath folder in assemblies.Select(x => x.GetDirectory()).Where(x => x != ReferenceAssemblies.Folder).Distinct().Append(ReferenceAssemblies.Folder)) {
+                foreach (string extension in new[] { ".dll", ".exe" }) {
+                    UPath path = folder / (name + extension);
+                    if (fileSystem.FileExists(path)) {
                         return path;
                     }
                 }
-                foreach (UPath folder in folders) {
-                    foreach (string extension in new[] { ".dll", ".exe" }) {
-                        UPath path = folder / (name + extension);
-                        if (fileSystem.FileExists(path)) {
-                            return path;
-                        }
-                    }
-                }
-                return null;
             }
+            return null;
         }
 
         static MissingAssembly[] ReferencesOf(IFileSystem fileSystem, UPath path) {

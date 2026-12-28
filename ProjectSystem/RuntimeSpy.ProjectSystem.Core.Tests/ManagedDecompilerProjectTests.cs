@@ -78,6 +78,25 @@ namespace RuntimeSpy.ProjectSystem.Core.Tests {
             Assert.Contains(files, x => x.Path.EndsWith("System.Runtime.xml", StringComparison.Ordinal));
             Assert.Empty(AsmFiles.Collect(disk.FileSystem, ReferenceAssemblies.SystemRuntime, Array.Empty<UPath>()).Missing);
 
+            // Adding an assembly adds what it needs, and nothing else.
+            Project.AddAssembly("/C/Apps/One.dll");
+            string[] names = AssemblyNames;
+            Assert.Contains("System.Collections.dll", names);
+            Assert.Contains("System.Linq.dll", names);
+            Assert.DoesNotContain("System.Net.Mail.dll", names);
+            Assert.Equal(names.Distinct(), names);
+            (_, missing) = AsmFiles.Collect(disk.FileSystem, "/C/Apps/One.dll", new UPath[] { "/C/Apps/One.dll" });     // found without being in the project, too
+            Assert.NotEmpty(missing);       // Zio, xunit...
+            Assert.DoesNotContain(missing, x => x.Name.StartsWith("System.", StringComparison.Ordinal) && disk.FileSystem.FileExists(ReferenceAssemblies.Folder / (x.Name + ".dll")));
+            Assert.DoesNotContain(missing, x => x.Name is "System.Runtime" or "System.Collections" or "System.Linq");
+            Project.AddAssembly("/C/Apps/Two.dll");     // needs the same ones
+            Assert.Equal(names.Length + 1, AssemblyNames.Length);
+
+            // One next to the assembly wins.
+            disk.FileSystem.CopyFile(ReferenceAssemblies.Folder / "System.Linq.dll", "/C/Apps/System.Linq.dll", false);
+            (files, _) = AsmFiles.Collect(disk.FileSystem, "/C/Apps/One.dll", new[] { ReferenceAssemblies.SystemRuntime });
+            Assert.Contains(files, x => x.Path == "/C/Apps/System.Linq.dll");
+
             static string SourceFolder([System.Runtime.CompilerServices.CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
         }
 

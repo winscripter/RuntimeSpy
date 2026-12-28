@@ -50,6 +50,7 @@
     <File Path=".editorconfig" />
     <File Path="Directory.Build.props" />
     <File Path="LICENSE.txt" />
+    <File Path="README.md" />
   </Folder>
   <Folder Name="/SoundServer/">
     <Project Path="SoundServer/SoundServer.Binding/SoundServer.Binding.csproj" Id="b5bcea6a-1fe0-4d8d-90d3-04e6f6093154" />

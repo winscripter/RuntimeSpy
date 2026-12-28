@@ -53,6 +53,13 @@ namespace RuntimeSpy.ProjectSystem.Core {
         }
 
         /// <summary>
+        /// Class names.  In a web environment this refers to the CSS classes.  In any other
+        /// environment it might refer to styles applied by the UI framework (e.g., in WPF
+        /// it might refer to keys in a resource dictionary)
+        /// </summary>
+        public HashSet<string> Classes { get; } = new();
+
+        /// <summary>
         /// The hierarchy this node belongs to, or null when it is detached.
         /// </summary>
         public VSHierarchy? Hierarchy { get; internal set; }
@@ -63,10 +70,10 @@ namespace RuntimeSpy.ProjectSystem.Core {
         public uint ItemID { get; internal set; } = VSItemID.Nil;
 
         public VSHierarchyNode? Parent { get; internal set; }
-        public VSHierarchyNode? FirstChild { get; internal set; }
-        public VSHierarchyNode? LastChild { get; internal set; }
-        public VSHierarchyNode? NextSibling { get; internal set; }
-        public VSHierarchyNode? PreviousSibling { get; internal set; }
+        public VSHierarchyNode? FirstChild { get; set; }
+        public VSHierarchyNode? LastChild { get; set; }
+        public VSHierarchyNode? NextSibling { get; set; }
+        public VSHierarchyNode? PreviousSibling { get; set; }
         public int ChildCount { get; internal set; }
 
         public bool IsAttached => Hierarchy is not null;
@@ -325,8 +332,12 @@ namespace RuntimeSpy.ProjectSystem.Core {
             if (properties.TryGetValue(propID, out object? oldValue) && Equals(oldValue, value)) {
                 return true;
             }
+            bool wasExpanded = IsExpanded;
             properties[propID] = value;
             NotifyPropertyChanged(propID);
+            if (IsExpanded != wasExpanded) {
+                OnExpandedChanged();
+            }
             return true;
         }
 
@@ -357,10 +368,14 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <param name="propID">A VSHPROPID value or a custom ID.</param>
         /// <returns>True if the property was in the bag.</returns>
         public bool ClearProperty(int propID) {
+            bool wasExpanded = IsExpanded;
             if (!properties.Remove(propID)) {
                 return false;
             }
             NotifyPropertyChanged(propID);
+            if (IsExpanded != wasExpanded) {
+                OnExpandedChanged();
+            }
             return true;
         }
 
@@ -413,6 +428,13 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <returns>False to cancel the deletion.</returns>
         protected internal virtual bool OnDeleting(uint deleteOperation) {
             return true;
+        }
+
+        /// <summary>
+        /// Called after the item was expanded or collapsed; <see cref="IsExpanded"/> has the new state already.
+        /// To create the children when the item is first expanded, derive from <see cref="LazyHierarchyNode"/>.
+        /// </summary>
+        protected virtual void OnExpandedChanged() {
         }
 
         /// <summary>

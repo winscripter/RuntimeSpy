@@ -17,7 +17,9 @@
 //
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.VisualStudio.Shell.Interop;
 using RuntimeSpy.ProjectSystem.Core;
 using RuntimeSpy.UI.Razor.Iron;
 using System.ComponentModel;
@@ -30,6 +32,8 @@ namespace RuntimeSpy.ProjectSystem.Core.UI.Razor {
     public partial class SolutionExplorerView : IDisposable {
         HierarchyTreeState state = null!;
         string? searchText;
+        CustomHierarchyNode? dropTarget;    // of the files that are on their way
+        int droppedCount;
 
         [Parameter, EditorRequired]
         public required ProjectSystemHost Host { get; set; }
@@ -38,7 +42,7 @@ namespace RuntimeSpy.ProjectSystem.Core.UI.Razor {
         HierarchySolutionView View => Host.SolutionView;
 
         /// <summary>
-        /// The selected node of the solution, or null. Nodes inside projects are not part of the solution's own hierarchy.
+        /// The selected node of the solution or of one of its projects, or null.
         /// </summary>
         internal VSHierarchyNode? SelectedNode => (state.Selected as SolutionHierarchyItem)?.Node;
 
@@ -58,7 +62,8 @@ namespace RuntimeSpy.ProjectSystem.Core.UI.Razor {
                 CancelRename = () => {
                     state.Renaming = null;
                     StateHasChanged();
-                }
+                },
+                Drop = DropAsync
             };
             Host.Explorer = this;
             View.PropertyChanged += OnChanged;
@@ -118,6 +123,10 @@ namespace RuntimeSpy.ProjectSystem.Core.UI.Razor {
         async Task OpenAsync(HierarchyItem item) {
             if (item is SolutionHierarchyItem { Node: SolutionItemNode { IsFile: true, FilePath: string path } }) {
                 await Host.OpenFileAsync(new UPath(path));
+            } else if (item is SolutionHierarchyItem { Node: ProjectItemNode { IsFolder: false } file }) {
+                await Host.OpenFileAsync(file.FullPath);
+            } else if (item is SolutionHierarchyItem { Node: CustomHierarchyNode { CanOpen: true } custom }) {
+                await Host.TryAsync(custom.OpenAsync);
             }
         }
 
@@ -126,6 +135,8 @@ namespace RuntimeSpy.ProjectSystem.Core.UI.Razor {
             StateHasChanged();
             if (item is SolutionHierarchyItem { Node: SolutionItemNode node }) {
                 await Host.TryAsync(() => Workspace.Rename(node, newName));
+            } else if (item is SolutionHierarchyItem { Node: CustomHierarchyNode custom } && newName != custom.Name) {
+                await Host.TryAsync(() => custom.SetProperty((int)__VSHPROPID.VSHPROPID_EditLabel, newName));
             }
         }
 
@@ -137,6 +148,57 @@ namespace RuntimeSpy.ProjectSystem.Core.UI.Razor {
             // The window is not modal, so the node may be gone by now.
             if (answer == IronDialogResult.OK && node.IsAttached) {
                 await Host.TryAsync(() => Workspace.Remove(node, deleteFile));
+            }
+        }
+
+        async Task DropAsync(CustomHierarchyNode target, DragEventArgs e) {
+            if (e.DataTransfer.Files.Length > 0) {
+                // From the user's computer. The contents follow, see OnFilesDroppedAsync.
+                dropTarget = target;
+                droppedCount = e.DataTransfer.Files.Length;
+            } else if (StorageDrag.Paths.Count > 0) {
+                IReadOnlyList<UPath> paths = StorageDrag.Paths;
+                await Host.TryAsync(() => target.DropAsync(paths));
+            }
+        }
+
+        async Task OnFilesDroppedAsync(InputFileChangeEventArgs e) {
+            CustomHierarchyNode? target = dropTarget;
+            dropTarget = null;
+            if (target is null) {
+                return;
+            }
+            if (e.FileCount > 0) {
+                await Host.TryAsync(async () => {
+                    IReadOnlyList<IBrowserFile> files = e.GetMultipleFiles(e.FileCount);
+                    await Workspace.AddFilesAsync(files.Select(x => x.Size), async () => {
+                        if (await ReadAsync(files) is IReadOnlyList<DroppedFile> contents && target.IsAttached) {
+                            await target.DropAsync(contents);
+                        }
+                    });
+                });
+            }
+            if (e.FileCount < droppedCount) {
+                await IronMessageBox.ShowAsync("Folders cannot be dropped here. Drop the files in them instead.", "RuntimeSpy", IronMessageBoxButtons.OK, IronMessageBoxIcon.Information);
+            }
+        }
+
+        /// <returns>The files with their contents, or null if the user cancelled.</returns>
+        async Task<IReadOnlyList<DroppedFile>?> ReadAsync(IReadOnlyList<IBrowserFile> files) {
+            List<DroppedFile> result = new();
+            await using IronWaitDialog wait = Host.Iron.StartWaitDialog("RuntimeSpy", new IronWaitDialogProgress("Copying files...", IsCancelable: true, TotalSteps: files.Count));
+            try {
+                foreach (IBrowserFile file in files) {
+                    wait.Report(wait.Progress with { ProgressText = file.Name, CurrentStep = result.Count });
+                    using MemoryStream buffer = new();
+                    await using (Stream stream = file.OpenReadStream(maxAllowedSize: file.Size)) {
+                        await stream.CopyToAsync(buffer, wait.CancellationToken);
+                    }
+                    result.Add(new DroppedFile(file.Name, buffer.ToArray()));
+                }
+                return result;
+            } catch (OperationCanceledException) {
+                return null;
             }
         }
 
@@ -200,6 +262,19 @@ namespace RuntimeSpy.ProjectSystem.Core.UI.Razor {
                 menu.Add(new IronMenuItem("Open", () => OpenAsync(item)));
                 menu.Add(new IronMenuItem("Preview", () => Host.PreviewFileAsync(new UPath(solutionItem.FilePath!))));
                 menu.Add(IronMenuItem.Separator);
+            } else if (node is ProjectItemNode { IsFolder: false } file) {
+                menu.Add(new IronMenuItem("Open", () => OpenAsync(item)));
+                menu.Add(new IronMenuItem("Preview", () => Host.PreviewFileAsync(file.FullPath)));
+            } else if (node is CustomHierarchyNode custom) {
+                if (custom is { CanOpen: true, OpensOnClick: false }) {
+                    menu.Add(new IronMenuItem("Open", () => OpenAsync(item)));
+                }
+                foreach (HierarchyNodeCommand command in custom.GetCommands()) {
+                    menu.Add(new IronMenuItem(command.Text, () => Host.TryAsync(command.Execute)) { IsDisabled = !command.IsEnabled });
+                }
+                if (custom.CanRename) {
+                    menu.Add(new IronMenuItem("Rename", () => Reveal(node, rename: true)) { Shortcut = "F2" });
+                }
             }
             if (node == Workspace.Solution.VSHierarchy.Root || solutionItem is { IsFolder: true }) {
                 IronMenuItem add = new("Add");
@@ -211,10 +286,10 @@ namespace RuntimeSpy.ProjectSystem.Core.UI.Razor {
                 menu.Add(new IronMenuItem("Scope to This", () => View.ScopeToThis(item)));
                 menu.Add(IronMenuItem.Separator);
             }
-            if (solutionItem is null) {
-                menu.Add(new IronMenuItem("Save Solution", Host.SaveSolutionAsync) { IsDisabled = !Workspace.Solution.IsDirty });
+            if (node == Workspace.Solution.VSHierarchy.Root) {
+                menu.Add(new IronMenuItem("Save Solution", Host.SaveSolutionAsync) { IsDisabled = !Workspace.HasUnsavedChanges });
                 menu.Add(new IronMenuItem("Close Solution", Host.CloseSolutionAsync));
-            } else {
+            } else if (solutionItem is not null) {
                 menu.Add(new IronMenuItem("Remove", () => RemoveAsync(solutionItem, deleteFile: false)) { Shortcut = "Del" });
                 if (solutionItem.IsFile) {
                     menu.Add(new IronMenuItem("Delete File", () => RemoveAsync(solutionItem, deleteFile: true)));
@@ -223,7 +298,9 @@ namespace RuntimeSpy.ProjectSystem.Core.UI.Razor {
                     menu.Add(new IronMenuItem("Rename", () => Reveal(node, rename: true)) { Shortcut = "F2" });
                 }
             }
-            menu.Add(IronMenuItem.Separator);
+            if (menu.Count > 0) {
+                menu.Add(IronMenuItem.Separator);
+            }
             menu.Add(new IronMenuItem("Properties", () => View.Properties(item)));
             await Host.Iron.ShowContextMenuAsync(e.ClientX, e.ClientY, menu);
         }

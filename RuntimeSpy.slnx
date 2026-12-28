@@ -5,6 +5,7 @@
   </Folder>
   <Folder Name="/Extensions/" />
   <Folder Name="/Extensions/Decompilers/">
+    <Project Path="Extensions/Decompilers/RuntimeSpy.DecompilerProjects.Managed/RuntimeSpy.DecompilerProjects.Managed.csproj" Id="f016dcec-f949-43ae-99d7-6ee74a2e3c95" />
     <Project Path="Extensions/Decompilers/RuntimeSpy.Extensions.Decompilers.Disassembly/Disassembly.csproj" Id="76f0d150-a5ba-4512-8606-397c174457ef" />
   </Folder>
   <Folder Name="/Extensions/HelpViewer/">
@@ -23,8 +24,8 @@
   </Folder>
   <Folder Name="/Impl/VS/">
     <Project Path="Impl/VS/RuntimeSpy.Text.Razor/RuntimeSpy.Text.Razor.csproj" Id="8deeb7c2-0344-413b-9fb3-313c221bee53" />
-    <Project Path="Impl/VS/RuntimeSpy.Text/RuntimeSpy.Text.csproj" Id="134d4e86-cc11-4a9e-aa83-48b906809ba8" />
     <Project Path="Impl/VS/RuntimeSpy.Text.Tests/RuntimeSpy.Text.Tests.csproj" />
+    <Project Path="Impl/VS/RuntimeSpy.Text/RuntimeSpy.Text.csproj" Id="134d4e86-cc11-4a9e-aa83-48b906809ba8" />
   </Folder>
   <Folder Name="/ProjectSystem/">
     <Project Path="ProjectSystem/ProjectSystemDemo/ProjectSystemDemo.csproj" Id="69dcfcb8-b862-4cf7-9fc2-5d4701de08fd" />

@@ -20,6 +20,7 @@ using Microsoft.VisualStudio.Shell.Interop;
 using RuntimeSpy.ProjectSystem.Core.Utils;
 using RuntimeSpy.VirtualMachine;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -82,6 +83,13 @@ namespace RuntimeSpy.ProjectSystem.Core {
         public IFileSystem FileSystem => disk.FileSystem;
         public bool IsOpen => solution.IsOpen;
 
+        /// <summary>
+        /// Whether the open solution, or one of its projects, has changes that <see cref="SaveAsync"/> would write.
+        /// </summary>
+        public bool HasUnsavedChanges => IsOpen && (solution.IsDirty || DirtyProjects.Any());
+
+        IEnumerable<Project> DirtyProjects => solution.ProjectNodes.Select(x => x.ExternalObject).OfType<Project>().Where(x => x.IsDirty);
+
         #region The solution
 
         /// <summary>
@@ -129,15 +137,18 @@ namespace RuntimeSpy.ProjectSystem.Core {
         }
 
         /// <summary>
-        /// Writes the solution file.
+        /// Writes the solution file, and the files of the projects that changed.
         /// </summary>
-        /// <returns>A task that completes when the file is written.</returns>
+        /// <returns>A task that completes when the files are written.</returns>
         /// <exception cref="IOException">The disk is full.</exception>
         public async Task SaveAsync() {
             UPath file = solution.SolutionFile.Path;
             long currentLength = FileSystem.FileExists(file) ? FileSystem.GetFileLength(file) : 0;
             EnsureSpace(currentLength + SOLUTION_FILE_HEADROOM);
             try {
+                foreach (Project project in DirtyProjects.ToArray()) {
+                    project.Save();
+                }
                 await solution.SaveAsync();
             } finally {
                 OnStorageChanged();
@@ -154,7 +165,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
         }
 
         void EnsureNoUnsavedChanges() {
-            if (IsOpen && solution.IsDirty) {
+            if (HasUnsavedChanges) {
                 throw new InvalidOperationException("The open solution has unsaved changes. Save or close it first.");
             }
         }
@@ -319,6 +330,22 @@ namespace RuntimeSpy.ProjectSystem.Core {
         void EnsureOpen() {
             if (!IsOpen) {
                 throw new InvalidOperationException("No solution is open.");
+            }
+        }
+
+        /// <summary>
+        /// Runs an operation that adds files to the disk: checks that they fit, and updates the disk usage afterwards.
+        /// </summary>
+        /// <param name="lengths">The sizes of the files, in bytes.</param>
+        /// <param name="operation">The operation.</param>
+        /// <returns>A task that completes when the operation has.</returns>
+        /// <exception cref="IOException">There is not enough space.</exception>
+        public async Task AddFilesAsync(IEnumerable<long> lengths, Func<Task> operation) {
+            EnsureSpace(lengths.Sum(VMDisk.GetChargedBytes));
+            try {
+                await operation();
+            } finally {
+                OnStorageChanged();
             }
         }
 

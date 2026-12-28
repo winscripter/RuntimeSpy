@@ -4,6 +4,8 @@
 @using RuntimeSpy.Contracts.Application.Extensibility
 @using RuntimeSpy.Contracts.Application.Menus
 @using RuntimeSpy.Contracts.Application.ToolBars
+@using RuntimeSpy.DecompilerProjects.Managed
+@using RuntimeSpy.DecompilerProjects.Managed.Decompilation
 @using RuntimeSpy.Extensions.Decompilers.Disassembly
 @using RuntimeSpy.Extensions.HelpViewer
 @using RuntimeSpy.Extensions.RubberDuck
@@ -54,6 +56,8 @@
             ExplorerOperations.Moved += TextEditor.OnMoved;
             TextEditor.HookMenus();
             solutionExplorer.Host.Workspace.StorageChanged += (sender, e) => ExplorerOperations.NotifyDiskChanged();
+            DecompilerService decompiler = new(new WorkerDecompilerEngine(JSR), new IronDecompilerHost(Iron, TextEditor.GetHostAsync));
+            ManagedDecompiler.Register(solutionExplorer.Host.Workspace, solutionExplorer.Host.Templates, solutionExplorer.Host, decompiler);
             await solutionExplorer.ShowToolWindowAsync(Iron);
 
             ToolBarItem explorer = new("🗂️", "File Explorer", false);
@@ -85,6 +89,7 @@
 
                 Task errorMapInitTask = ErrorMap.LoadAllAsync(Http);
                 Task unicodeInitTask = UnicodeCharacter.InitAllAsync(Http);
+                Task referencesTask = ReferenceAssemblies.InstallAsync(Http, VM.Instance.Disk.FileSystem);
 
                 Console.WriteLine($"VM has {VM.Instance.RAM} bytes of RAM");
 
@@ -115,6 +120,7 @@
 
                 await errorMapInitTask;
                 await unicodeInitTask;
+                await referencesTask;
 
                 // Composing the text editor takes a moment, so do it now rather than when the first file opens.
                 try {

@@ -116,6 +116,16 @@ namespace RuntimeSpy.ProjectSystem.Core {
 
         public virtual IList<HierarchyItem> Children { get; protected set; } = new List<HierarchyItem>();
 
+        /// <summary>
+        /// Whether the item can be expanded. It may be, while <see cref="Children"/> is still empty, if they are created on demand.
+        /// </summary>
+        public virtual bool IsExpandable => Children.Count > 0;
+
+        /// <summary>
+        /// The style classes of the item (CSS classes, in the web UI).
+        /// </summary>
+        public virtual IEnumerable<string> Classes => Array.Empty<string>();
+
         public virtual bool IsInvisible {
             get {
                 EnsureNotDeleted();

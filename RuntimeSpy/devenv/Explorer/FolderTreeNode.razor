@@ -4,6 +4,7 @@
 <div class="tree-row @(Path == Current ? "current" : "") @(dropHover ? "drop" : "")"
      style="padding-left: @(4 + Depth * 14)px"
      title="@ExplorerPaths.ToDisplay(Path)"
+     data-fe-file-drop
      @onclick="() => OnNavigate.InvokeAsync(Path)"
      @ondragover="() => dropHover = true" @ondragover:preventDefault
      @ondragleave="() => dropHover = false"
@@ -67,7 +68,7 @@
     public EventCallback<UPath> OnNavigate { get; set; }
 
     /// <summary>
-    /// Raised when items being dragged in the explorer are dropped on this folder.
+    /// Raised when something is dropped on this folder: items of the explorer, or files from the user's computer.
     /// </summary>
     [Parameter]
     public EventCallback<UPath> OnDropInto { get; set; }

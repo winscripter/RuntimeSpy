@@ -1,12 +1,16 @@
 @using RuntimeSpy.ProjectSystem.Core
 
-<div class="hierarchy-node @(IsSelected ? "selected" : "")"
+<div class="hierarchy-node @(IsSelected ? "selected" : "") @string.Join(' ', Node.Classes)"
      style="padding-left: @(4 + (Depth * 14))px"
      title="@Node.Name"
+     data-fe-file-drop="@(DropTarget is not null)"
+     data-fe-storage-drop="@(DropTarget is not null)"
+     @ondrop="OnDropAsync"
      @onmousedown="() => State.Select(Node)"
+     @onclick="OnClickAsync"
      @ondblclick="OnDoubleClickAsync"
      @oncontextmenu="e => State.ShowContextMenu(Node, e)" @oncontextmenu:preventDefault>
-    <span class="hierarchy-node-twist" @onclick="() => State.Toggle(Node)" @ondblclick:stopPropagation>@(Node.Children.Count == 0 ? "" : IsExpanded ? "▾" : "▸")</span>
+    <span class="hierarchy-node-twist" @onclick="() => State.Toggle(Node)" @onclick:stopPropagation="Node.IsExpandable" @ondblclick:stopPropagation>@(!Node.IsExpandable ? "" : IsExpanded ? "▾" : "▸")</span>
     @if (Node.Icon is not null)
     {
         <img src="@Node.Icon" width="16" height="16" alt="" draggable="false" />
@@ -22,6 +26,7 @@
                @onkeydown="OnRenameKeyDownAsync" @onkeydown:stopPropagation
                @onblur="CommitRenameAsync"
                @onmousedown:stopPropagation
+               @onclick:stopPropagation
                @ondblclick:stopPropagation />
     }
     else

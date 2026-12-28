@@ -81,7 +81,11 @@ function XTnew(target, name) {
     const terminal = new Terminal({
         theme: {
             background: '#1e1e1e',
-            foreground: '#ffffff'
+            foreground: '#ffffff',
+            // The same as the scroll bars in iron.css.
+            scrollbarSliderBackground: '#686868',
+            scrollbarSliderHoverBackground: '#9e9e9e',
+            scrollbarSliderActiveBackground: '#efebef'
         }
     });
     terminal.open(document.getElementById(target));
@@ -101,7 +105,11 @@ function XTattach(e, name) {
     const terminal = new Terminal({
         theme: {
             background: '#1e1e1e',
-            foreground: '#ffffff'
+            foreground: '#ffffff',
+            // The same as the scroll bars in iron.css.
+            scrollbarSliderBackground: '#686868',
+            scrollbarSliderHoverBackground: '#9e9e9e',
+            scrollbarSliderActiveBackground: '#efebef'
         }
     });
     terminal.open(e);

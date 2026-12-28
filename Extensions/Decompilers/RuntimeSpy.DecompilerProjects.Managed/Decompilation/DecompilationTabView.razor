@@ -1,0 +1,66 @@
+﻿@* The content of a decompilation tab. Each document gets a view of its own. *@
+@using RuntimeSpy.Text.Razor
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="decompilation-tab" @ref="element">
+    <div class="decompilation-bar">
+        <button type="button" title="Back (Alt+Left)" disabled="@(!Tab.CanGoBack)" @onclick="GoBack">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M14 7H6L9.5 3.5L8 2L2 8L8 14L9.5 12.5L6 9H14Z" fill="currentColor" /></svg>
+        </button>
+        <button type="button" title="Forward (Alt+Right)" disabled="@(!Tab.CanGoForward)" @onclick="GoForward">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 7H10L6.5 3.5L8 2L14 8L8 14L6.5 12.5L10 9H2Z" fill="currentColor" /></svg>
+        </button>
+        <span class="decompilation-bar-title">@Tab.Document.Title</span>
+    </div>
+    <div class="decompilation-content">
+        <DecompilationView @key="Tab.Document" Tab="Tab" Document="Tab.Document" GetEditor="GetEditor" AutoFocus="AutoFocus" />
+    </div>
+</div>
+
+@code {
+    ElementReference element;
+    IJSObjectReference? module;
+    DotNetObjectReference<DecompilationTabView>? self;
+    bool isDisposed;
+
+    [Parameter, EditorRequired] public DecompilationTab Tab { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<Task<TextEditorHost>> GetEditor { get; set; } = default!;
+    [Parameter] public bool AutoFocus { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Tab.Replaced += OnChanged;
+        Tab.LineRequested += OnChanged;     // for the buttons
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", WorkerDecompilerEngine.MODULE);
+            if (!isDisposed)
+            {
+                self = DotNetObjectReference.Create(this);
+                await module.InvokeVoidAsync("attachHistory", element, self);
+            }
+        }
+    }
+
+    [JSInvokable] public void GoBack() => Tab.GoBack();
+    [JSInvokable] public void GoForward() => Tab.GoForward();
+
+    void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public async ValueTask DisposeAsync()
+    {
+        isDisposed = true;
+        Tab.Replaced -= OnChanged;
+        Tab.LineRequested -= OnChanged;
+        self?.Dispose();
+        if (module is not null)
+        {
+            await module.DisposeAsync();
+        }
+    }
+}

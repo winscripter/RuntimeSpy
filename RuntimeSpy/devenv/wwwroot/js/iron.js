@@ -16,6 +16,19 @@ function Fepel(tag, cls, text) {
     return e;
 }
 
+// The title bar icons, with the shapes of Visual Studio 2015, on a grid of 12 x 12 pixels.
+var FepWndIcons = {
+    minimize: "M1 7H10V10H1Z",
+    maximize: "M1 1H10V10H1ZM2 4V9H9V4Z",
+    restore: "M3 1H10V7H8V6H9V3H4V4H3ZM1 4H8V10H1ZM2 6V9H7V6Z",
+    close: "M1 2H3L6 5L9 2H11L7 6L11 10H9L6 7L3 10H1L5 6Z"
+};
+
+function Fepsetwndicon(el, name) {
+    el.innerHTML = '<svg class="fe-wicon ' + name + '" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">'
+        + '<path fill="currentColor" fill-rule="evenodd" d="' + FepWndIcons[name] + '"/></svg>';
+}
+
 function Fepsetfocus(el) {
     var a = document.querySelectorAll(".fe-panel.act, .fe-win.act");
     for (var i = 0; i < a.length; i++) {
@@ -282,17 +295,20 @@ function FeCreateShell(o) {
             o.onClose();
         }
     };
-    function btn(glyph, cls, fn) {
-        var b = Fepel("div", "fe-wbtn " + cls, glyph);
+    function btn(icon, cls, fn, title) {
+        var b = Fepel("div", "fe-wbtn " + cls);
+        Fepsetwndicon(b, icon);
+        b.title = title;
         b.addEventListener("click", fn);
         btns.appendChild(b);
         return b;
     }
-    btn("—", "", shell.FeMinimize);
-    var mx = btn("▢", "", shell.FeMaximize);
-    btn("✕", "x", shell.FeClose);
+    btn("minimize", "", shell.FeMinimize, "Minimize");
+    var mx = btn("maximize", "", shell.FeMaximize, "Maximize");
+    btn("close", "x", shell.FeClose, "Close");
     document.addEventListener("fullscreenchange", function () {
-        mx.textContent = document.fullscreenElement ? "❐" : "▢";
+        Fepsetwndicon(mx, document.fullscreenElement ? "restore" : "maximize");
+        mx.title = document.fullscreenElement ? "Restore Down" : "Maximize";
     });
     tb.appendChild(Fepel("span", "fe-icon", "Fe"));
     tb.appendChild(title);
@@ -330,6 +346,7 @@ function FeCreateWindow(o) {
     var min = false;
     var max = false;
     var moved = false;
+    var mx = null;
     var ww = o.width || 400;
     var wh = o.height || 260;
     if (o.modal) {
@@ -349,13 +366,21 @@ function FeCreateWindow(o) {
         max = false;
         w.classList.remove("max");
         w.classList.toggle("min", min);
+        updmx();
     };
     api.FeMaximize = function () {
         max = !max;
         min = false;
         w.classList.remove("min");
         w.classList.toggle("max", max);
+        updmx();
     };
+    function updmx() {
+        if (mx) {
+            Fepsetwndicon(mx, max ? "restore" : "maximize");
+            mx.title = max ? "Restore Down" : "Maximize";
+        }
+    }
     api.FeClose = function () {
         if (o.onClose && o.onClose() === false) {
             return;
@@ -406,13 +431,14 @@ function FeCreateWindow(o) {
         }, b.title);
     });
     if (!o.modal && o.minimizable !== false) {
-        wbtn("—", "", api.FeMinimize);
+        Fepsetwndicon(wbtn("", "", api.FeMinimize, "Minimize"), "minimize");
     }
     if (!o.modal && o.maximizable !== false) {
-        wbtn("▢", "", api.FeMaximize);
+        mx = wbtn("", "", api.FeMaximize);
+        updmx();
         h.addEventListener("dblclick", api.FeMaximize);
     }
-    wbtn("✕", "x", api.FeClose);
+    Fepsetwndicon(wbtn("", "x", api.FeClose, "Close"), "close");
     if (o.content) {
         body.appendChild(o.content);
     }
@@ -1302,9 +1328,9 @@ function FeMain() {
     }];
 
     // Solution Explorer ("solution") is added from C#, by SolutionExplorerExtension.
-    dock.FeAddToolWindow("toolbox", "Toolbox", FeCreateTree(toolbox), "left");
-    dock.FeAddToolWindow("output", "Output", out, "bottom");
-    dock.FeAddToolWindow("errors", "Error List", Fepel("div", "fe-out", "0 Errors   0 Warnings   0 Messages"), "bottom");
+    //dock.FeAddToolWindow("toolbox", "Toolbox", FeCreateTree(toolbox), "left");
+    //dock.FeAddToolWindow("output", "Output", out, "bottom");
+    //dock.FeAddToolWindow("errors", "Error List", Fepel("div", "fe-out", "0 Errors   0 Warnings   0 Messages"), "bottom");
 
     // The menu bar is built in C# (RuntimeSpy.UI.Razor.Menus.MenuService, IMenuService), so
     // extensions can add to it. Its built-in items call these commands through

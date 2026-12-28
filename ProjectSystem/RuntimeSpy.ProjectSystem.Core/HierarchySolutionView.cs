@@ -33,15 +33,29 @@ namespace RuntimeSpy.ProjectSystem.Core {
             this.icon = icon;
             // The tag is the identity of an item, so an item rebuilt for the same node equals the old one.
             tag = node;
-            isRenameable = node is SolutionItemNode { IsProject: false };
+            isRenameable = node is SolutionItemNode { IsProject: false } or CustomHierarchyNode { CanRename: true };
         }
 
         public VSHierarchyNode Node { get; }
 
         /// <summary>
+        /// Whether a double-click opens the item, even if it has children. Otherwise it expands or collapses it.
+        /// </summary>
+        public bool CanOpen => Node is SolutionItemNode { IsFile: true } or ProjectItemNode { IsFolder: false } or CustomHierarchyNode { CanOpen: true };
+
+        /// <summary>
+        /// Whether a single click does what a double-click does otherwise.
+        /// </summary>
+        public bool OpensOnClick => Node is CustomHierarchyNode { OpensOnClick: true };
+
+        /// <summary>
         /// Whether the item is expanded. This is stored in the node, so it survives a rebuild of the view.
         /// </summary>
         public override bool IsExpanded => Node.IsExpanded;
+
+        public override bool IsExpandable => Children.Count > 0 || Node is LazyHierarchyNode { IsLoaded: false };
+
+        public override IEnumerable<string> Classes => Node.Classes;
 
         public override void Expand() {
             Node.IsExpanded = true;
@@ -77,7 +91,8 @@ namespace RuntimeSpy.ProjectSystem.Core {
         readonly Solution solution;
         readonly SolutionExplorer? explorer;
         readonly Func<string, string?>? getFileIcon;
-        readonly HashSet<uint> itemsBeingDeleted = new();
+        readonly HashSet<VSHierarchyNode> itemsBeingDeleted = new();
+        readonly Dictionary<VSHierarchy, uint> projectSinks = new();
         readonly string solutionIcon = KnownImages.Application.GetWebDataUri();
         readonly string folderIcon = KnownImages.Folder.GetWebDataUri();
         readonly string fileIcon = KnownImages.Document.GetWebDataUri();
@@ -95,7 +110,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
             this.solution = solution;
             this.explorer = explorer;
             this.getFileIcon = getFileIcon;
-            solution.VSHierarchy.AdviseHierarchyEvents(new HierarchySink(this), out _);
+            solution.VSHierarchy.AdviseHierarchyEvents(new HierarchySink(this, solution.VSHierarchy), out _);
             ((IVsSolution)solution).AdviseSolutionEvents(new SolutionSink(this), out _);
         }
 
@@ -121,7 +136,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
         public override HierarchyItem GetHierarchy() {
             HierarchyItem root = new();
             if (solution.IsOpen) {
-                if (scope is not null && (!scope.IsAttached || itemsBeingDeleted.Contains(scope.ItemID))) {
+                if (scope is not null && (!scope.IsAttached || itemsBeingDeleted.Contains(scope))) {
                     scope = null;
                 }
                 root.Children.Add(CreateItem(scope ?? solution.VSHierarchy.Root));
@@ -130,6 +145,8 @@ namespace RuntimeSpy.ProjectSystem.Core {
         }
 
         public override void Refresh() {
+            // Gone by now. Keeping them would keep everything below them in memory too.
+            itemsBeingDeleted.RemoveWhere(x => !x.IsAttached);
             visibleItems = null;
             RaisePropertyChanged(nameof(VisibleItems));
         }
@@ -182,13 +199,18 @@ namespace RuntimeSpy.ProjectSystem.Core {
 
         SolutionHierarchyItem CreateItem(VSHierarchyNode node) {
             SolutionHierarchyItem item = new(node, GetCaption(node), GetIcon(node));
-            // The files of a project are in a hierarchy of its own.
-            IEnumerable<VSHierarchyNode> children = node is SolutionItemNode { IsProject: true, NestedHierarchy: VSHierarchy project }
-                ? project.Root.Children
-                : node.Children;
+            IEnumerable<VSHierarchyNode> children = node.Children;
+            if (node is SolutionItemNode { IsProject: true, NestedHierarchy: VSHierarchy project }) {
+                // The items of a project are in a hierarchy of its own, with its own events.
+                children = project.Root.Children;
+                if (!projectSinks.ContainsKey(project) && project.AdviseHierarchyEvents(new HierarchySink(this, project), out uint cookie) >= 0) {
+                    projectSinks.Add(project, cookie);
+                }
+            }
             IEnumerable<VSHierarchyNode> visible = children
-                .Where(x => !x.IsHidden && !(x.Hierarchy == solution.VSHierarchy && itemsBeingDeleted.Contains(x.ItemID)))
+                .Where(x => !x.IsHidden && !itemsBeingDeleted.Contains(x))
                 .OrderBy(GetSortOrder)
+                .ThenBy(x => x is CustomHierarchyNode ? x.SortPriority : 0)
                 .ThenBy(x => x.Caption, StringComparer.CurrentCultureIgnoreCase);
             foreach (VSHierarchyNode child in visible) {
                 item.Children.Add(CreateItem(child));
@@ -196,8 +218,9 @@ namespace RuntimeSpy.ProjectSystem.Core {
             return item;
         }
 
-        // Folders, then projects, then files, as in Visual Studio.
+        // Custom items (like Dependencies), folders, projects, then files, as in Visual Studio.
         static int GetSortOrder(VSHierarchyNode node) => node switch {
+            CustomHierarchyNode => -1,
             SolutionItemNode { IsFolder: true } => 0,
             SolutionItemNode { IsProject: true } => 1,
             ProjectItemNode { IsFolder: true } => 0,
@@ -214,6 +237,9 @@ namespace RuntimeSpy.ProjectSystem.Core {
         }
 
         string GetIcon(VSHierarchyNode node) {
+            if (node is CustomHierarchyNode custom) {
+                return custom.Icon ?? fileIcon;
+            }
             if (node == solution.VSHierarchy.Root || node is SolutionItemNode { IsProject: true }) {
                 return solutionIcon;
             }
@@ -225,6 +251,12 @@ namespace RuntimeSpy.ProjectSystem.Core {
         }
 
         void OnSolutionOpenChanged(bool isOpen) {
+            if (!isOpen) {
+                foreach (KeyValuePair<VSHierarchy, uint> sink in projectSinks) {
+                    sink.Key.UnadviseHierarchyEvents(sink.Value);
+                }
+                projectSinks.Clear();
+            }
             itemsBeingDeleted.Clear();
             scope = null;
             query = null;
@@ -236,19 +268,32 @@ namespace RuntimeSpy.ProjectSystem.Core {
 
         sealed class HierarchySink : VSHierarchyEvents {
             readonly HierarchySolutionView view;
+            readonly VSHierarchy hierarchy;
 
-            public HierarchySink(HierarchySolutionView view) => this.view = view;
+            public HierarchySink(HierarchySolutionView view, VSHierarchy hierarchy) {
+                this.view = view;
+                this.hierarchy = hierarchy;
+            }
 
             public override int OnItemAdded(uint itemidParent, uint itemidSiblingPrev, uint itemidAdded) {
-                view.itemsBeingDeleted.Remove(itemidAdded);     // a move raises OnItemDeleted first
+                if (hierarchy.TryGetItem(itemidAdded, out VSHierarchyNode? node)) {
+                    view.itemsBeingDeleted.Remove(node);    // a move raises OnItemDeleted first
+                }
                 return Refresh();
             }
 
-            public override int OnItemsAppended(uint itemidParent) => Refresh();
+            public override int OnItemsAppended(uint itemidParent) {
+                if (hierarchy.TryGetItem(itemidParent, out VSHierarchyNode? parent)) {
+                    view.itemsBeingDeleted.ExceptWith(parent.Children);     // removed before, and added again
+                }
+                return Refresh();
+            }
 
             public override int OnItemDeleted(uint itemid) {
                 // The item is still in the hierarchy at this point, so leave it out explicitly.
-                view.itemsBeingDeleted.Add(itemid);
+                if (hierarchy.TryGetItem(itemid, out VSHierarchyNode? node)) {
+                    view.itemsBeingDeleted.Add(node);
+                }
                 return Refresh();
             }
 

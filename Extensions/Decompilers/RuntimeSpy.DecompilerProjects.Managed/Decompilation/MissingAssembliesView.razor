@@ -1,0 +1,44 @@
+﻿@* The window of "View missing assemblies". *@
+
+<div class="missing-assemblies">
+    @if (missing.Count == 0)
+    {
+        <p>Nothing is missing. Decompile the code again to see the difference.</p>
+    }
+    else
+    {
+        <p>These assemblies were not found among those of the project, or in their folders:</p>
+        <div class="missing-assemblies-list">
+            <table>
+                <thead>
+                    <tr><th>Name</th><th>Version</th><th>Required by</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (MissingAssembly assembly in missing)
+                    {
+                        <tr><td>@assembly.Name</td><td>@assembly.Version</td><td>@assembly.RequiredBy</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <div class="missing-assemblies-buttons">
+        <button class="fe-simple-btn" @onclick="() => Add(Refresh)">Add Assembly...</button>
+        <button class="fe-simple-btn" @onclick="Refresh">Refresh</button>
+    </div>
+</div>
+
+@code {
+    IReadOnlyList<MissingAssembly> missing = [];
+
+    [Parameter, EditorRequired] public Func<IReadOnlyList<MissingAssembly>> Find { get; set; } = default!;
+    [Parameter, EditorRequired] public Action<Action> Add { get; set; } = default!;
+
+    protected override void OnInitialized() => missing = Find();
+
+    void Refresh()
+    {
+        missing = Find();
+        _ = InvokeAsync(StateHasChanged);
+    }
+}

@@ -44,6 +44,12 @@ namespace RuntimeSpy.ProjectSystem.Core.UI.Razor {
         public required Func<HierarchyItem, string, Task> CommitRename { get; init; }
         public required Action CancelRename { get; init; }
 
-        public bool IsExpanded(HierarchyItem item) => ExpandAll || item.IsAlwaysExpanded || item.IsExpanded;
+        /// <summary>
+        /// Called when something is dropped on an item that accepts files.
+        /// </summary>
+        public required Func<CustomHierarchyNode, DragEventArgs, Task> Drop { get; init; }
+
+        // While searching, an item whose children do not exist yet stays collapsed.
+        public bool IsExpanded(HierarchyItem item) => (ExpandAll && item.Children.Count > 0) || item.IsAlwaysExpanded || item.IsExpanded;
     }
 }

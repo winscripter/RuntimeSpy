@@ -121,7 +121,7 @@ namespace RuntimeSpy.ProjectSystem.Core.UI.Razor {
         /// </summary>
         /// <returns>False if the user cancelled, or saving failed; the solution is still open then.</returns>
         public async Task<bool> CloseSolutionAsync() {
-            if (Workspace.IsOpen && Workspace.Solution.IsDirty) {
+            if (Workspace.HasUnsavedChanges) {
                 IronDialogResult answer = await IronMessageBox.ShowAsync(
                     $"Save changes to the solution '{Workspace.Solution.SolutionName}'?",
                     CAPTION, IronMessageBoxButtons.YesNoCancel, IronMessageBoxIcon.Warning);

@@ -66,7 +66,7 @@ namespace RuntimeSpy.ProjectSystem.Core.UI.Razor {
         /// <param name="iron">The windowing system.</param>
         /// <returns>A task that completes when the window is shown.</returns>
         public Task ShowToolWindowAsync(IronRuntime iron) {
-            return iron.Dock.AddAsync<SolutionExplorerView>(ToolWindowId, "Solution Explorer", IronDockSide.Right,
+            return iron.Dock.AddAsync<SolutionExplorerView>(ToolWindowId, "Solution Explorer", IronDockSide.Left,
                 new Dictionary<string, object?> { [nameof(SolutionExplorerView.Host)] = Host });
         }
 

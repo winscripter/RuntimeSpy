@@ -86,6 +86,11 @@ namespace RuntimeSpy.UI.Razor.Iron {
         /// </summary>
         public IronDocumentWell Documents { get; }
 
+        /// <summary>
+        /// Gets the messages in the bottom left corner that go away by themselves.
+        /// </summary>
+        public IronNotifications Notifications { get; } = new();
+
         internal IronContentRegistry Registry { get; }
 
         internal IronCallbackDispatcher Callbacks { get; }

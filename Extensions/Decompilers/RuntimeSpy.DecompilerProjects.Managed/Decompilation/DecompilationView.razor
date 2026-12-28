@@ -1,0 +1,233 @@
+﻿@* The content of a decompilation tab: the progress, then the code. *@
+@using Microsoft.VisualStudio.Text
+@using Microsoft.VisualStudio.Text.Editor
+@using RuntimeSpy.Text.Razor
+@using RuntimeSpy.UI.Razor.Iron
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@if (textView is not null)
+{
+    <div class="decompilation-code" @ref="element">
+        <CodeMirrorEditor View="textView" CloseViewOnDispose="true" AutoFocus="AutoFocus" Shown="OnShownAsync" />
+    </div>
+}
+else
+{
+    <div class="decompilation-status">
+        @if (error is not null || Document.State == DecompilationState.Failed)
+        {
+            <div>Decompilation failed</div>
+            <div class="decompilation-error">@(error ?? Document.Error)</div>
+            @if (error is null)
+            {
+                <button class="fe-simple-btn" @onclick="Document.RunAsync">Try Again</button>
+            }
+        }
+        else if (Document.State == DecompilationState.InProgress)
+        {
+            <div class="decompilation-spinner"></div>
+            <div>Decompilation is in progress</div>
+            <div class="decompilation-step">@Document.Step</div>
+            <button class="fe-simple-btn" @onclick="Document.Cancel">Cancel</button>
+        }
+        else
+        {
+            <div>Decompilation is complete</div>
+        }
+    </div>
+}
+
+@code {
+    ElementReference element;
+    CodeMirrorTextView? textView;
+    IJSObjectReference? module;
+    IJSObjectReference? code;       // the colors and links
+    DotNetObjectReference<DecompilationView>? self;
+    string? error;
+    bool isDisposed;
+
+    [Parameter, EditorRequired] public DecompilationTab Tab { get; set; } = default!;
+    [Parameter, EditorRequired] public DecompilationDocument Document { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<Task<TextEditorHost>> GetEditor { get; set; } = default!;
+
+    /// <summary>
+    /// Whether the code gets the keyboard focus when it appears.
+    /// </summary>
+    [Parameter] public bool AutoFocus { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Document.Changed += OnChanged;
+        Tab.LineRequested += OnLineRequested;
+        if (Document.State == DecompilationState.Completed)
+        {
+            OnChanged();
+        }
+    }
+
+    void OnChanged() => _ = InvokeAsync(async () =>
+    {
+        if (Document.State == DecompilationState.Completed)
+        {
+            try
+            {
+                await ShowCodeAsync();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex);
+                error = ex.Message;
+            }
+        }
+        if (!isDisposed)
+        {
+            StateHasChanged();
+        }
+    });
+
+    async Task ShowCodeAsync()
+    {
+        TextEditorHost editor = await GetEditor();
+        if (isDisposed)
+        {
+            return;     // the tab was closed in the meantime
+        }
+        ITextBufferFactoryService buffers = editor.Composition.GetService<ITextBufferFactoryService>();
+        ITextBuffer buffer = buffers.CreateTextBuffer(Document.Text!, buffers.TextContentType);
+        using (IReadOnlyRegionEdit edit = buffer.CreateReadOnlyRegionEdit())
+        {
+            edit.CreateReadOnlyRegion(new Span(0, buffer.CurrentSnapshot.Length), SpanTrackingMode.EdgeInclusive, EdgeInsertionMode.Deny);
+            edit.Apply();
+        }
+        // Without the Editable role, so typing does nothing.
+        textView = editor.CreateTextView(buffer, editor.ViewFactory.CreateTextViewRoleSet(
+            PredefinedTextViewRoles.Analyzable, PredefinedTextViewRoles.Document, PredefinedTextViewRoles.Interactive,
+            PredefinedTextViewRoles.PrimaryDocument, PredefinedTextViewRoles.Structured, PredefinedTextViewRoles.Zoomable));
+        textView.FallbackMode = Document.Language == DecompilationLanguage.IL ? "text/x-msil" : "text/x-csharp";
+    }
+
+    // The editor is on the page: add the colors and links, and scroll to the right line.
+    async Task OnShownAsync()
+    {
+        module = await JS.InvokeAsync<IJSObjectReference>("import", WorkerDecompilerEngine.MODULE);
+        if (isDisposed)
+        {
+            return;
+        }
+        ITextSnapshot snapshot = textView!.TextSnapshot;
+        List<string> classes = [];
+        Dictionary<string, int> classIndexes = [];
+        System.Text.StringBuilder data = new();
+        ITextSnapshotLine? line = null;
+        foreach (CodeReference reference in Document.References)
+        {
+            if (line is null || reference.Start >= line.EndIncludingLineBreak.Position)
+            {
+                line = snapshot.GetLineFromPosition(reference.Start);
+            }
+            if (!classIndexes.TryGetValue(reference.Classes, out int index))
+            {
+                index = classes.Count;
+                classIndexes.Add(reference.Classes, index);
+                classes.Add(reference.Classes);
+            }
+            data.Append(line.LineNumber).Append(' ').Append(reference.Start - line.Start.Position).Append(' ').Append(reference.Length)
+                .Append(' ').Append(index).Append(' ').Append(reference.IsDefinition ? 0 : 1).Append('\n');
+        }
+        self = DotNetObjectReference.Create(this);
+        code = await module.InvokeAsync<IJSObjectReference>("attachCode", element, data.ToString(), classes, self);
+
+        int? start = Tab.RequestedLine;
+        if (start is null && Document.RevealToken != 0
+            && Document.References.FirstOrDefault(x => x.IsDefinition && x.Token == Document.RevealToken) is CodeReference definition)
+        {
+            start = LineOf(definition);
+            Tab.Line = start.Value;
+        }
+        if (start is int target)
+        {
+            await code.InvokeVoidAsync("reveal", target);
+        }
+    }
+
+    int LineOf(CodeReference reference) => textView!.TextSnapshot.GetLineFromPosition(reference.Start).LineNumber;
+
+    void OnLineRequested() => _ = InvokeAsync(async () =>
+    {
+        if (code is not null && Tab.Document == Document && Tab.RequestedLine is int line)
+        {
+            await code.InvokeVoidAsync("reveal", line);
+        }
+    });
+
+    /// <summary>
+    /// Called by decompiler.js when the user clicks a link.
+    /// </summary>
+    [JSInvokable]
+    public async Task OnLinkAsync(int index, bool newTab)
+    {
+        CodeReference reference = Document.References[index];
+        Tab.Line = LineOf(reference);
+        if (!newTab && Document.References.FirstOrDefault(x => x.IsDefinition && x.IsSameItem(reference)) is CodeReference definition)
+        {
+            Tab.JumpTo(LineOf(definition));     // it is in this code
+            return;
+        }
+        try
+        {
+            await (Document.Follow?.Invoke(reference, Tab, newTab) ?? Task.CompletedTask);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            _ = IronMessageBox.ShowAsync(ex.Message, "RuntimeSpy", IronMessageBoxButtons.OK, IronMessageBoxIcon.Error);
+        }
+    }
+
+    /// <summary>
+    /// What the box next to the mouse shows.
+    /// </summary>
+    public sealed record Tooltip(string Icon, StyledText Prototype, StyledText Location, IReadOnlyList<DocumentationSection> Documentation);
+
+    /// <summary>
+    /// Called by decompiler.js when the mouse stays on a type or member.
+    /// </summary>
+    [JSInvokable]
+    public Tooltip? GetTooltip(int index)
+    {
+        CodeReference reference = Document.References[index];
+        CodeSymbol? symbol = Document.Symbols.FirstOrDefault(x => x.Token == reference.Token && x.Path == reference.Path);
+        return symbol is null ? null : new Tooltip(AsmIcons.Of(symbol.Kind, symbol.Accessibility), symbol.Prototype, symbol.Location,
+            DocumentationText.Read(symbol.Documentation, Document.Links));
+    }
+
+    /// <summary>
+    /// Called by decompiler.js after the user scrolled, with the line in the middle.
+    /// </summary>
+    [JSInvokable]
+    public void OnScrolled(int line)
+    {
+        if (!isDisposed && Tab.Document == Document)
+        {
+            Tab.Line = line;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        isDisposed = true;
+        Document.Changed -= OnChanged;
+        Tab.LineRequested -= OnLineRequested;
+        if (code is not null)
+        {
+            await code.InvokeVoidAsync("dispose");
+            await code.DisposeAsync();
+        }
+        self?.Dispose();
+        if (module is not null)
+        {
+            await module.DisposeAsync();
+        }
+    }
+}

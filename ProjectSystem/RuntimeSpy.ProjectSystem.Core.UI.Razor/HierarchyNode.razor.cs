@@ -42,6 +42,14 @@ namespace RuntimeSpy.ProjectSystem.Core.UI.Razor {
         bool IsRenaming => Node.Equals(State.Renaming);
         bool IsExpanded => State.IsExpanded(Node);
 
+        // Dropping something between the children of an item means that item, too.
+        CustomHierarchyNode? DropTarget => Node is not SolutionHierarchyItem { Node: VSHierarchyNode node } ? null
+            : node is CustomHierarchyNode { AcceptsFiles: true } self ? self
+            : node.Parent is CustomHierarchyNode { AcceptsFiles: true } parent ? parent
+            : null;
+
+        Task OnDropAsync(DragEventArgs e) => DropTarget is CustomHierarchyNode target ? State.Drop(target, e) : Task.CompletedTask;
+
         protected override void OnParametersSet() {
             if (IsRenaming && !wasRenaming) {
                 newName = Node.Name;
@@ -56,8 +64,17 @@ namespace RuntimeSpy.ProjectSystem.Core.UI.Razor {
             }
         }
 
-        async Task OnDoubleClickAsync() {
-            if (Node.Children.Count > 0) {
+        bool OpensOnClick => Node is SolutionHierarchyItem { OpensOnClick: true };
+
+        Task OnClickAsync(MouseEventArgs e) {
+            // Detail counts the clicks: the second one of a double-click would collapse what the first one expanded.
+            return OpensOnClick && e.Detail <= 1 ? ActivateAsync() : Task.CompletedTask;
+        }
+
+        Task OnDoubleClickAsync() => OpensOnClick ? Task.CompletedTask : ActivateAsync();
+
+        async Task ActivateAsync() {
+            if (Node.IsExpandable && Node is not SolutionHierarchyItem { CanOpen: true }) {
                 State.Toggle(Node);
             } else {
                 await State.Open(Node);

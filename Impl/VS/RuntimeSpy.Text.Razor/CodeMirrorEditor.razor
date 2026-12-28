@@ -59,6 +59,12 @@
     [Parameter]
     public bool AutoFocus { get; set; }
 
+    /// <summary>
+    /// Raised when the editor is on the page.
+    /// </summary>
+    [Parameter]
+    public EventCallback Shown { get; set; }
+
     protected override async Task OnAfterRenderAsync(bool firstRender) {
         if (ReferenceEquals(shown, View) || View == null) {
             return;
@@ -72,6 +78,7 @@
         if (AutoFocus) {
             View.Focus();
         }
+        await Shown.InvokeAsync();
     }
 
     public async ValueTask DisposeAsync() {

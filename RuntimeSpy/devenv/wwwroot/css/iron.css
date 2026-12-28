@@ -137,14 +137,9 @@
 
 .fe-icon {
     width: 20px;
-    height: 18px;
+    height: 20px;
     margin: 0 8px;
-    background: #68217a;
-    color: #fff;
-    font-weight: bold;
-    text-align: center;
-    line-height: 18px;
-    font-size: 11px;
+    background: url("../favicon.svg") center / contain no-repeat;
 }
 
 .fe-title {

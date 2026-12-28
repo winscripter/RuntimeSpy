@@ -310,7 +310,7 @@ function FeCreateShell(o) {
         Fepsetwndicon(mx, document.fullscreenElement ? "restore" : "maximize");
         mx.title = document.fullscreenElement ? "Restore Down" : "Maximize";
     });
-    tb.appendChild(Fepel("span", "fe-icon", "Fe"));
+    tb.appendChild(Fepel("span", "fe-icon"));
     tb.appendChild(title);
     tb.appendChild(btns);
     tb.addEventListener("dblclick", function (e) {

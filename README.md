@@ -1,6 +1,9 @@
 <h1 align="center">RuntimeSpy</h1>
-<img src="media/QuickGlance.png" align="left">
-<img src="media/decompiling-example.gif" align="right">
+
+<p align="center">
+	<img src="media/QuickGlance.png" width="48%">
+	<img src="media/decompiling-example.gif" width="48%">
+</p>
 
 <hr />
 

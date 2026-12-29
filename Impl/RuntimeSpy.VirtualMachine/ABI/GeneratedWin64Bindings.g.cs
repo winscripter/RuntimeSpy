@@ -2285,6 +2285,36 @@ namespace RuntimeSpy.VirtualMachine.ABI {
             registers.SetGpr(Win64Gpr.Rax, result ? 1UL : 0UL);
         }
 
+        public static void Invoke_ReadConsoleA(WindowsMethods host, IVMABIWin64Registers registers, GuestMemory memory) {
+            ulong raw0 = unchecked((ulong)(registers.GetGpr(Win64Gpr.Rcx)));
+            ulong arg0 = raw0;
+            ulong raw1 = unchecked((ulong)(registers.GetGpr(Win64Gpr.Rdx)));
+            ulong arg1 = raw1;
+            ulong raw2 = unchecked((ulong)(registers.GetGpr(Win64Gpr.R8)));
+            uint arg2 = unchecked((uint)raw2);
+            ulong raw3 = unchecked((ulong)(registers.GetGpr(Win64Gpr.R9)));
+            ulong arg3 = raw3;
+            ulong raw4 = unchecked((ulong)(Win64Memory.ReadUInt64(memory, Win64Memory.Add(registers.Rsp, 40))));
+            ulong arg4 = raw4;
+            bool result = host.ReadConsoleA(arg0, arg1, arg2, arg3, arg4);
+            registers.SetGpr(Win64Gpr.Rax, result ? 1UL : 0UL);
+        }
+
+        public static void Invoke_ReadConsoleW(WindowsMethods host, IVMABIWin64Registers registers, GuestMemory memory) {
+            ulong raw0 = unchecked((ulong)(registers.GetGpr(Win64Gpr.Rcx)));
+            ulong arg0 = raw0;
+            ulong raw1 = unchecked((ulong)(registers.GetGpr(Win64Gpr.Rdx)));
+            ulong arg1 = raw1;
+            ulong raw2 = unchecked((ulong)(registers.GetGpr(Win64Gpr.R8)));
+            uint arg2 = unchecked((uint)raw2);
+            ulong raw3 = unchecked((ulong)(registers.GetGpr(Win64Gpr.R9)));
+            ulong arg3 = raw3;
+            ulong raw4 = unchecked((ulong)(Win64Memory.ReadUInt64(memory, Win64Memory.Add(registers.Rsp, 40))));
+            ulong arg4 = raw4;
+            bool result = host.ReadConsoleW(arg0, arg1, arg2, arg3, arg4);
+            registers.SetGpr(Win64Gpr.Rax, result ? 1UL : 0UL);
+        }
+
         public static void Invoke_WriteConsoleW(WindowsMethods host, IVMABIWin64Registers registers, GuestMemory memory) {
             ulong raw0 = unchecked((ulong)(registers.GetGpr(Win64Gpr.Rcx)));
             ulong arg0 = raw0;
@@ -5463,6 +5493,12 @@ namespace RuntimeSpy.VirtualMachine.ABI {
                 case "WriteConsoleA":
                     Invoke_WriteConsoleA(host, registers, memory);
                     return true;
+                case "ReadConsoleA":
+                    Invoke_ReadConsoleA(host, registers, memory);
+                    return true;
+                case "ReadConsoleW":
+                    Invoke_ReadConsoleW(host, registers, memory);
+                    return true;
                 case "WriteConsoleW":
                     Invoke_WriteConsoleW(host, registers, memory);
                     return true;
@@ -6534,6 +6570,8 @@ namespace RuntimeSpy.VirtualMachine.ABI {
                 case "lstrlenA":
                 case "lstrlenW":
                 case "WriteConsoleA":
+                case "ReadConsoleA":
+                case "ReadConsoleW":
                 case "WriteConsoleW":
                 case "cosh":
                 case "cos":

@@ -35,9 +35,15 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
         readonly Dictionary<string, IDocumentationProvider?> documentation = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
+        /// Changes when files are added or replaced.
+        /// </summary>
+        public int Version { get; private set; }
+
+        /// <summary>
         /// Adds a file, or replaces it.
         /// </summary>
         public void Add(string path, byte[] content) {
+            Version++;
             contents[path] = content;
             assemblies.Remove(path);
             documentation.Remove(path);

@@ -17,6 +17,7 @@
 //
 
 using RuntimeSpy.DecompilerProjects.Managed.Decompilation;
+using RuntimeSpy.DecompilerProjects.Managed.Decompilation.Analysis;
 using System.Reflection.Metadata.Ecma335;
 using System.Xml.Linq;
 
@@ -41,6 +42,31 @@ namespace RuntimeSpy.ProjectSystem.Core.Tests {
             DecompilerSettings2 settings = new();
             settings.LoadFromXml2(XElement.Parse(request.Settings));
             return Task.FromResult(DecompiledCode.Deserialize(new CodeOut(settings, files).Decompile(request.AssemblyPath, MetadataTokens.EntityHandle(request.Token), request.Language, cancellationToken).Serialize()));
+        }
+
+        public AnalysisRequest? LastAnalysis { get; private set; }
+
+        /// <summary>
+        /// Analyses wait for this, if it is set.
+        /// </summary>
+        public Task? Delay { get; set; }
+
+        public async Task<AnalysisResult> AnalyzeAsync(AnalysisRequest request, Action<string> reportStep, CancellationToken cancellationToken) {
+            reportStep("Searching...");
+            LastAnalysis = request;
+            await (Delay ?? Task.CompletedTask).WaitAsync(cancellationToken);
+            AsmResolver files = new();
+            foreach (DecompilerFile file in request.Files) {
+                files.Add(file.Path, file.Read());
+            }
+            return AnalysisResult.Deserialize(new Analyzer(files).Analyze(request.AssemblyPath, MetadataTokens.EntityHandle(request.Token), request.Kind, request.Scope).Serialize());
+        }
+
+        public int AnalyzerShown { get; private set; }
+
+        public Task ShowAnalyzerAsync(AnalyzerTree analyzer) {
+            AnalyzerShown++;
+            return Task.CompletedTask;
         }
 
         /// <summary>

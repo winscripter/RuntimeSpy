@@ -12,6 +12,7 @@
 @using RuntimeSpy.ProjectSystem.Core.UI.Razor
 @using RuntimeSpy.UI.Razor
 @using RuntimeSpy.UI.Razor.Iron
+@using RuntimeSpy.UI.Razor.Menus
 @using RuntimeSpy.VirtualMachine
 @using SoundServer
 @using Zio
@@ -24,6 +25,8 @@
 @inject IronRuntime Iron
 @inject IScopedClassicUIComponents Classic
 @inject devenv.Editor.TextEditorService TextEditor
+@inject devenv.Programs.EnvironmentStore EnvironmentStore
+@inject devenv.Programs.ProgramService Programs
 
 @code {
     protected override async Task OnAfterRenderAsync(bool firstRender) {
@@ -66,6 +69,9 @@
 
             // View > File Explorer, in a group of its own after the tool windows.
             if (app.MenuService.TryGet(KnownMenuIds.View, out IMenu? view)) {
+                IMenuGroup toolWindows = view.GetOrAddGroup(BuiltInMenus.ViewToolWindowsGroup);
+                toolWindows.CreateNewClickableMenu(toolWindows.Items.Count, "Analyzer").Clicked += _ => decompiler.ShowAnalyzerAsync();
+
                 IMenuItem explorerItem = view.GetOrAddGroup(5).CreateNewClickableMenu(0, "File Explorer");
                 explorerItem.Icon = "🗂️";
                 explorerItem.Shortcut = MenuShortcut.Parse("Ctrl+Alt+E");
@@ -118,6 +124,10 @@
 
                 vmIsStable = procvminit32.ExitCode == 123456789 && procvminit64.ExitCode == 123456789;
 
+                // After the warm-up, which shouldn't depend on what the user changed.
+                await EnvironmentStore.LoadAsync();
+                await Programs.LoadSettingsAsync();
+
                 await errorMapInitTask;
                 await unicodeInitTask;
                 await referencesTask;
@@ -156,7 +166,7 @@
                 return Task.CompletedTask;
             };
 
-            BuiltInToolsInitter.InstallAll(Classic);
+            BuiltInToolsInitter.InstallAll(Classic, Iron, Programs);
             About.RegisterAboutDlg(Classic);
             UIAestheticsMenu.Init();
             new SoundServerExtension().Execute(services);

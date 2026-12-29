@@ -16,6 +16,7 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
+using RuntimeSpy.DecompilerProjects.Managed.Decompilation.Analysis;
 using RuntimeSpy.Text.Razor;
 using RuntimeSpy.UI.Razor.Iron;
 
@@ -45,6 +46,12 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
 
         /// <inheritdoc cref="DecompilationDocument.RevealToken"/>
         public int RevealToken { get; init; }
+
+        /// <inheritdoc cref="DecompilationDocument.RevealUse"/>
+        public (string Path, int Token)? RevealUse { get; init; }
+
+        /// <inheritdoc cref="DecompilationDocument.Analyze"/>
+        public Func<CodeReference, Task>? Analyze { get; init; }
     }
 
     /// <summary>
@@ -78,6 +85,12 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
         /// <param name="find">Finds the missing assemblies.</param>
         /// <param name="add">Lets the user add an assembly to the project, then calls its argument.</param>
         Task ShowMissingAssembliesAsync(string assemblyName, Func<IReadOnlyList<MissingAssembly>> find, Action<Action> add);
+
+        /// <summary>
+        /// Shows the Analyzer window.
+        /// </summary>
+        /// <param name="analyzer">What it shows.</param>
+        Task ShowAnalyzerAsync(AnalyzerTree analyzer);
     }
 
     /// <summary>
@@ -103,6 +116,8 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
                 bool isShown = tab.Document.Id == document.Id && tab.Document.State is not (DecompilationState.Failed or DecompilationState.Canceled);
                 if (!isShown) {
                     tab.Show(document);
+                } else if (tab.Document.FindRevealedLine(document) is int line && line != tab.Line) {
+                    tab.JumpTo(line);
                 }
                 await open.SelectAsync();
                 return !isShown;
@@ -154,6 +169,13 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
                 [nameof(MissingAssembliesView.Add)] = add
             });
         }
+
+        public Task ShowAnalyzerAsync(AnalyzerTree analyzer) {
+            const string id = "analyzer";
+            return iron.Dock.TryGet(id, out IronToolWindow? window)
+                ? window.ShowAsync()
+                : iron.Dock.AddAsync<AnalyzerView>(id, "Analyzer", IronDockSide.Bottom, new Dictionary<string, object?> { [nameof(AnalyzerView.Tree)] = analyzer });
+        }
     }
 
     /// <summary>
@@ -169,6 +191,37 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
         public DecompilerService(IDecompilerEngine engine, IDecompilerHost host) {
             this.engine = engine;
             this.host = host;
+        }
+
+        /// <summary>
+        /// What the Analyzer window shows.
+        /// </summary>
+        public AnalyzerTree Analyzer { get; } = new();
+
+        /// <summary>
+        /// Shows the Analyzer window.
+        /// </summary>
+        public Task ShowAnalyzerAsync() => host.ShowAnalyzerAsync(Analyzer);
+
+        /// <summary>
+        /// Shows a type or member in the Analyzer window, where the user picks what to find out about it.
+        /// </summary>
+        /// <param name="source">Where it comes from.</param>
+        /// <param name="path">The path of its assembly.</param>
+        /// <param name="token">Its metadata token.</param>
+        /// <param name="title">Its name, until more is known.</param>
+        /// <returns>A task that completes when it is ready.</returns>
+        public async Task AnalyzeAsync(IAnalyzerSource source, string path, int token, string title) {
+            Task added = Analyzer.AddAsync(source, path, token, title);
+            await ShowAnalyzerAsync();
+            await added;
+        }
+
+        /// <summary>
+        /// Runs an analysis. See <see cref="IDecompilerEngine.AnalyzeAsync"/>.
+        /// </summary>
+        internal Task<AnalysisResult> RunAsync(AnalysisRequest request, Action<string> reportStep, CancellationToken cancellationToken) {
+            return engine.AnalyzeAsync(request, reportStep, cancellationToken);
         }
 
         /// <summary>
@@ -198,7 +251,9 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
             DecompilationDocument document = null!;
             document = new DecompilationDocument(target.Id, title, target.Language, DecompileAsync, host.ConfirmAsync) {
                 Follow = target.Follow,
-                RevealToken = target.RevealToken
+                RevealToken = target.RevealToken,
+                RevealUse = target.RevealUse,
+                Analyze = target.Analyze
             };
             if (await host.ShowAsync(document, newTab, tab)) {
                 await document.RunAsync();

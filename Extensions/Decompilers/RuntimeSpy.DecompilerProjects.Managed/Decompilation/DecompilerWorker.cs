@@ -16,6 +16,7 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
+using RuntimeSpy.DecompilerProjects.Managed.Decompilation.Analysis;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Runtime.InteropServices.JavaScript;
@@ -30,6 +31,7 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
     [SupportedOSPlatform("browser")]
     static partial class DecompilerWorker {
         static readonly AsmResolver files = new();
+        static readonly Analyzer analyzer = new(files);
 
         [JSExport]
         internal static void AddFile(string path, byte[] content) => files.Add(path, content);
@@ -39,6 +41,12 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
             DecompilerSettings2 loaded = new();
             loaded.LoadFromXml2(XElement.Parse(settings));
             return new CodeOut(loaded, files).Decompile(path, MetadataTokens.EntityHandle(token), (DecompilationLanguage)language).Serialize();
+        }
+
+        /// <param name="scope">The paths of the assemblies to search, one per line.</param>
+        [JSExport]
+        internal static string Analyze(string path, int token, int kind, string scope) {
+            return analyzer.Analyze(path, MetadataTokens.EntityHandle(token), (AnalysisKind)kind, scope.Split('\n')).Serialize();
         }
     }
 }

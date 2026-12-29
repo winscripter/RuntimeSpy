@@ -78,9 +78,9 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
             return Write(decompiler.Decompile(handle));
 
             DecompiledCode Write(SyntaxTree tree) {
-                CodeWriter output = new() { IndentationString = settings.CSharpFormattingOptions.IndentationString };
+                CodeWriter output = new(decompiler.TypeSystem.MainModule, DecompilationLanguage.CSharp) { IndentationString = settings.CSharpFormattingOptions.IndentationString };
                 tree.AcceptVisitor(new InsertParenthesesVisitor { InsertParenthesesForReadability = true });
-                tree.AcceptVisitor(new CSharpOutputVisitor(new TextTokenWriter(output, settings), settings.CSharpFormattingOptions));
+                tree.AcceptVisitor(new CSharpOutputVisitor(new CodeTokenWriter(output, settings), settings.CSharpFormattingOptions));
                 return output.ToCode(new SymbolWriter(files));
             }
         }
@@ -93,7 +93,7 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
 
         DecompiledCode WriteIL(PEFile file, EntityHandle handle, CancellationToken cancellationToken) {
             MetadataModule module = new DecompilerTypeSystem(file, files, settings).MainModule;
-            CodeWriter output = new(x => module.ResolveEntity(x, default));
+            CodeWriter output = new(module, DecompilationLanguage.IL);
             ReflectionDisassembler disassembler = new(output, cancellationToken) {
                 AssemblyResolver = files,
                 DebugInfo = settings.UseDebugSymbols ? files.GetSymbols(file) : null,

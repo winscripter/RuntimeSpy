@@ -1959,6 +1959,28 @@
     ]
   },
   {
+    "name": "ReadConsoleA",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hConsoleInput" },
+      { "type": "ptr", "name": "lpBuffer" },
+      { "type": "uint", "name": "nNumberOfCharsToRead" },
+      { "type": "ptr", "name": "lpNumberOfCharsRead" },
+      { "type": "ptr", "name": "pInputControl" }
+    ]
+  },
+  {
+    "name": "ReadConsoleW",
+    "return": "bool",
+    "parameters": [
+      { "type": "ptr", "name": "hConsoleInput" },
+      { "type": "ptr", "name": "lpBuffer" },
+      { "type": "uint", "name": "nNumberOfCharsToRead" },
+      { "type": "ptr", "name": "lpNumberOfCharsRead" },
+      { "type": "ptr", "name": "pInputControl" }
+    ]
+  },
+  {
     "name": "WriteConsoleW",
     "return": "bool",
     "parameters": [

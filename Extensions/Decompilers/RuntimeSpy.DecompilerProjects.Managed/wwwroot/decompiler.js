@@ -4,7 +4,7 @@
 //
 // The IDE's side of the decompiler worker. WorkerDecompilerEngine.cs loads it as a JS module.
 
-defineIL();
+defineModes();
 
 // Starts a worker. It loads .NET when it gets its first message.
 export function createWorker() {
@@ -63,6 +63,9 @@ export function createWorker() {
         },
         decompile: function (path, token, language, settings) {
             return call("Decompile", [path, token, language, settings]);
+        },
+        analyze: function (path, token, kind, scope) {
+            return call("Analyze", [path, token, kind, scope]);
         },
         terminate: function () {
             worker.terminate();
@@ -146,6 +149,16 @@ export function attachCode(element, data, classes, dotnet) {
             dotnet.invokeMethodAsync("OnLinkAsync", reference.index, e.ctrlKey || e.metaKey);
         }
     }
+    function onContextMenu(e) {
+        const span = e.target.closest(".cm-asm-ref");
+        const reference = span && referenceAt(span);
+        if (reference) {
+            e.preventDefault();
+            e.stopPropagation();
+            tooltip.hide();
+            dotnet.invokeMethodAsync("OnContextMenuAsync", reference.index, e.clientX, e.clientY);
+        }
+    }
     let scrollTimer = 0;
     function onScroll() {
         tooltip.hide();
@@ -157,10 +170,15 @@ export function attachCode(element, data, classes, dotnet) {
     }
     wrapper.addEventListener("mousedown", onMouseDown, true);
     wrapper.addEventListener("click", onClick);
+    wrapper.addEventListener("contextmenu", onContextMenu, true);
     wrapper.addEventListener("mouseover", onMouseOver);
     wrapper.addEventListener("mouseout", onMouseOut);
     wrapper.addEventListener("keydown", tooltip.hide, true);
     cm.on("scroll", onScroll);
+
+    const current = highlightCurrentWord(cm, function (position) {
+        return (lines.get(position.line) || []).find(function (r) { return r.start <= position.ch && position.ch <= r.end; });
+    });
 
     let disposed = false;
     return {
@@ -182,11 +200,71 @@ export function attachCode(element, data, classes, dotnet) {
             clearTimeout(scrollTimer);
             wrapper.removeEventListener("mousedown", onMouseDown, true);
             wrapper.removeEventListener("click", onClick);
+            wrapper.removeEventListener("contextmenu", onContextMenu, true);
             wrapper.removeEventListener("mouseover", onMouseOver);
             wrapper.removeEventListener("mouseout", onMouseOut);
             wrapper.removeEventListener("keydown", tooltip.hide, true);
             tooltip.hide();
             cm.off("scroll", onScroll);
+            current.dispose();
+        }
+    };
+}
+
+// Lights up the keyword or name the text cursor is in, once it has stayed there for a moment.
+// findReference returns the start and end of the type or member at a position, if there is one.
+function highlightCurrentWord(cm, findReference) {
+    let timer = 0;
+    let mark = null;
+    let shown = null;
+
+    function find() {
+        if (cm.somethingSelected()) {
+            return null;
+        }
+        const position = cm.getCursor();
+        const reference = findReference(position);
+        if (reference) {
+            return { line: position.line, start: reference.start, end: reference.end };
+        }
+        // Keywords, and the names of locals and parameters. Between two tokens, either one counts.
+        for (const ch of [position.ch + 1, position.ch]) {
+            const token = cm.getTokenAt({ line: position.line, ch: ch });
+            if (token.start <= position.ch && position.ch <= token.end && /\b(keyword|atom|def|variable|property)\b/.test(token.type)) {
+                return { line: position.line, start: token.start, end: token.end };
+            }
+        }
+        return null;
+    }
+
+    function clear() {
+        if (mark) {
+            mark.clear();
+        }
+        mark = null;
+        shown = null;
+    }
+
+    function onCursorActivity() {
+        clearTimeout(timer);
+        const word = find();
+        if (word && shown && word.line === shown.line && word.start === shown.start) {
+            return;     // still in the same one
+        }
+        clear();
+        if (word) {
+            timer = setTimeout(function () {
+                shown = word;
+                mark = cm.markText({ line: word.line, ch: word.start }, { line: word.line, ch: word.end }, { className: "asm-current" });
+            }, 500);
+        }
+    }
+
+    cm.on("cursorActivity", onCursorActivity);
+    return {
+        dispose: function () {
+            clearTimeout(timer);
+            cm.off("cursorActivity", onCursorActivity);
         }
     };
 }
@@ -281,6 +359,23 @@ function createTooltip() {
     };
 }
 
+// Keeps the arrow keys from scrolling a list, as they move its selection. revealRow scrolls instead.
+export function attachList(element) {
+    element.addEventListener("keydown", function (e) {
+        if (e.key.startsWith("Arrow") && !e.altKey) {
+            e.preventDefault();
+        }
+    });
+}
+
+export function revealRow(element, top, height) {
+    if (top < element.scrollTop) {
+        element.scrollTop = top;
+    } else if (top + height > element.scrollTop + element.clientHeight) {
+        element.scrollTop = top + height - element.clientHeight;
+    }
+}
+
 // Alt+Left, Alt+Right and the back and forward buttons of the mouse. Without this, the browser would leave the IDE.
 export function attachHistory(element, dotnet) {
     element.addEventListener("keydown", function (e) {
@@ -303,8 +398,8 @@ export function attachHistory(element, dotnet) {
     });
 }
 
-// Colors for IL. CodeMirror has no mode for it, but its C-like one is close.
-function defineIL() {
+// Colors for decompiled C# and IL.
+function defineModes() {
     const cm = globalThis.CodeMirror;
     if (!cm || !cm.modes.clike) {
         return;
@@ -314,14 +409,22 @@ function defineIL() {
         text.split(" ").forEach(function (w) { r[w] = true; });
         return r;
     }
+    // CodeMirror's C#, except that primitive types are keywords. They do not need the assembly they are in for that.
+    const csharp = Object.assign({}, cm.resolveMode("text/x-csharp"));
+    csharp.keywords = Object.assign({}, csharp.keywords,
+        words("bool byte sbyte char decimal double float int uint nint nuint long ulong short ushort object string void"));
+    cm.defineMIME("text/x-csharp-decompiled", csharp);
+
+    // It has no mode for IL, but its C-like one is close.
     cm.defineMIME("text/x-msil", {
         name: "clike",
         keywords: words("abstract ansi assembly auto beforefieldinit catch cil class custom entrypoint enum event explicit extends extern "
             + "family famandassem famorassem field filter finally fault final fire get hash hidebysig implements init initonly instance interface "
             + "internalcall line literal locals managed maxstack method module mresource native nested newslot override pack param permissionset "
             + "pinvokeimpl private privatescope property public publickey publickeytoken removeon addon rtspecialname runtime sealed sequential "
-            + "serializable set size specialname static strict synchronized try unicode unmanaged valuetype ver vararg virtual aggressiveinlining noinlining"),
-        types: words("bool char string object void int8 int16 int32 int64 uint8 uint16 uint32 uint64 float32 float64 typedref unsigned"),
+            + "serializable set size specialname static strict synchronized try unicode unmanaged valuetype ver vararg virtual aggressiveinlining noinlining "
+            + "bool char string object void int8 int16 int32 int64 uint8 uint16 uint32 uint64 float32 float64 typedref unsigned"),
+        types: {},
         atoms: words("true false null nullref"),
         blockKeywords: {},
         indentStatements: false

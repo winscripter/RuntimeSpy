@@ -50,7 +50,7 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
         public override bool CanOpen => true;    // the arrow expands it
         public override bool OpensOnClick => true;
         public override Task OpenAsync() => source.Decompile(Handle, Caption, DecompilationLanguage.CSharp, newTab: false);
-        public override IEnumerable<HierarchyNodeCommand> GetCommands() => AsmSource.GetCommands(source.Decompile, Handle, Caption);
+        public override IEnumerable<HierarchyNodeCommand> GetCommands() => source.GetCommands(Handle, Caption);
 
         protected override IEnumerable<VSHierarchyNode> CreateChildren() {
             MetadataReader metadata = File.Metadata;

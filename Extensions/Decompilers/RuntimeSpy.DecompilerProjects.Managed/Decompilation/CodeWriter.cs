@@ -35,16 +35,30 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
             "uint", "long", "ulong", "float", "double", "decimal", "nint", "nuint", "dynamic", "delegate", "operator", "implicit", "explicit"
         ];
 
+        // ILSpy writes these as plain text.
+        static readonly Dictionary<string, KnownTypeCode> primitivesOfIL = new() {
+            ["void"] = KnownTypeCode.Void, ["object"] = KnownTypeCode.Object, ["string"] = KnownTypeCode.String, ["bool"] = KnownTypeCode.Boolean,
+            ["char"] = KnownTypeCode.Char, ["int8"] = KnownTypeCode.SByte, ["uint8"] = KnownTypeCode.Byte, ["int16"] = KnownTypeCode.Int16,
+            ["uint16"] = KnownTypeCode.UInt16, ["int32"] = KnownTypeCode.Int32, ["uint32"] = KnownTypeCode.UInt32, ["int64"] = KnownTypeCode.Int64,
+            ["uint64"] = KnownTypeCode.UInt64, ["float32"] = KnownTypeCode.Single, ["float64"] = KnownTypeCode.Double,
+            ["native int"] = KnownTypeCode.IntPtr, ["native uint"] = KnownTypeCode.UIntPtr, ["typedref"] = KnownTypeCode.TypedReference
+        };
+
         readonly StringBuilder text = new();
         readonly List<CodeReference> references = [];
         readonly Dictionary<(string Path, int Token), IEntity> entities = [];
-        readonly Func<EntityHandle, IEntity?>? resolve;
+        readonly MetadataModule module;
+        readonly bool isIL;
         readonly Dictionary<EntityHandle, IEntity?> resolved = [];
         int indentation;
         bool isAtLineStart = true;
 
-        /// <param name="resolve">Finds what a handle refers to. IL needs it; C# comes with that information.</param>
-        public CodeWriter(Func<EntityHandle, IEntity?>? resolve = null) => this.resolve = resolve;
+        /// <param name="module">The assembly, to find out what its code refers to.</param>
+        /// <param name="language">The language of the code.</param>
+        public CodeWriter(MetadataModule module, DecompilationLanguage language) {
+            this.module = module;
+            isIL = language == DecompilationLanguage.IL;
+        }
 
         public string IndentationString { get; set; } = "\t";
 
@@ -63,8 +77,20 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
         }
 
         public void Write(string text) {
+            // Names that look like one are in quotes.
+            if (isIL && primitivesOfIL.TryGetValue(text, out KnownTypeCode primitive)) {
+                WritePrimitiveType(primitive, text);
+                return;
+            }
             WriteIndentation();
             this.text.Append(text);
+        }
+
+        /// <summary>
+        /// Writes the keyword for a type, such as string.
+        /// </summary>
+        public void WritePrimitiveType(KnownTypeCode type, string keyword) {
+            WriteEntity(module.Compilation.FindType(type).GetDefinition(), keyword, false, true);
         }
 
         public void WriteLine() {
@@ -79,13 +105,13 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
 
         public void WriteReference(MetadataFile metadata, Handle handle, string text, string protocol = "decompile", bool isDefinition = false) {
             IEntity? entity = null;
-            if (resolve is not null && handle.Kind is HandleKind.TypeDefinition or HandleKind.TypeReference or HandleKind.TypeSpecification
+            if (isIL && handle.Kind is HandleKind.TypeDefinition or HandleKind.TypeReference or HandleKind.TypeSpecification
                 or HandleKind.MethodDefinition or HandleKind.MethodSpecification or HandleKind.MemberReference
                 or HandleKind.FieldDefinition or HandleKind.PropertyDefinition or HandleKind.EventDefinition) {
                 EntityHandle key = (EntityHandle)handle;
                 if (!resolved.TryGetValue(key, out entity)) {
                     try {
-                        entity = resolve!(key);
+                        entity = module.ResolveEntity(key, default);
                     } catch (Exception ex) when (ex is BadImageFormatException or NotSupportedException) {
                         // Obfuscated, probably. The name is still written.
                     }
@@ -117,12 +143,12 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
             }
         }
 
-        void WriteEntity(IEntity? entity, string text, bool isDefinition) {
+        void WriteEntity(IEntity? entity, string text, bool isDefinition, bool isPrimitive = false) {
             WriteIndentation();
             int start = this.text.Length;
             this.text.Append(text);
             if (entity is null || entity.MetadataToken.IsNil || entity.ParentModule?.MetadataFile is not MetadataFile file
-                || !IsName(text) || keywords.Contains(text)) {
+                || (!isPrimitive && (!IsName(text) || keywords.Contains(text)))) {
                 return;
             }
 
@@ -139,7 +165,7 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
                 }
             }
             entities.TryAdd((file.FileName, token), entity);
-            references.Add(new CodeReference(start, text.Length, AsmClasses.Of(shown), isDefinition, file.FileName, token, openToken));
+            references.Add(new CodeReference(start, text.Length, isPrimitive ? AsmClasses.PRIMITIVE : AsmClasses.Of(shown), isDefinition, file.FileName, token, openToken));
         }
 
         // Rather than punctuation, such as the bracket of an indexer.

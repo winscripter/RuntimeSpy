@@ -17,6 +17,7 @@
 //
 
 using Microsoft.JSInterop;
+using RuntimeSpy.DecompilerProjects.Managed.Decompilation.Analysis;
 
 namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
     /// <summary>
@@ -40,7 +41,17 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
         public WorkerDecompilerEngine(IJSRuntime js) => this.js = js;
 
         public async Task<DecompiledCode> DecompileAsync(DecompilationRequest request, Action<string> reportStep, CancellationToken cancellationToken) {
-            reportStep("Waiting for another decompilation...");
+            return DecompiledCode.Deserialize(await RunAsync(request.Files, "Decompiling...", reportStep, cancellationToken,
+                "decompile", request.AssemblyPath, request.Token, (int)request.Language, request.Settings));
+        }
+
+        public async Task<AnalysisResult> AnalyzeAsync(AnalysisRequest request, Action<string> reportStep, CancellationToken cancellationToken) {
+            return AnalysisResult.Deserialize(await RunAsync(request.Files, "Searching...", reportStep, cancellationToken,
+                "analyze", request.AssemblyPath, request.Token, (int)request.Kind, string.Join('\n', request.Scope)));
+        }
+
+        async Task<string> RunAsync(IReadOnlyList<DecompilerFile> files, string step, Action<string> reportStep, CancellationToken cancellationToken, string function, params object?[] arguments) {
+            reportStep("Waiting for the decompiler...");
             await turn.WaitAsync(cancellationToken);
             bool keepWorker = false;
             try {
@@ -61,7 +72,7 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
                     keepWorker = true;      // it goes on starting, for the next request
                     throw;
                 }
-                foreach (DecompilerFile file in request.Files) {
+                foreach (DecompilerFile file in files) {
                     // The worker keeps the files, so the next request is faster.
                     if (!sentFiles.Contains(file.Version)) {
                         if (cancellationToken.IsCancellationRequested) {
@@ -73,9 +84,8 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
                         sentFiles.Add(file.Version);
                     }
                 }
-                reportStep("Decompiling...");
-                Task<Reply> work = worker.InvokeAsync<Reply>("decompile", CancellationToken.None,
-                    request.AssemblyPath, request.Token, (int)request.Language, request.Settings).AsTask();
+                reportStep(step);
+                Task<Reply> work = worker.InvokeAsync<Reply>(function, CancellationToken.None, arguments).AsTask();
                 Reply reply;
                 try {
                     reply = await work.WaitAsync(cancellationToken);
@@ -85,7 +95,7 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
                     throw;
                 }
                 keepWorker = true;
-                return DecompiledCode.Deserialize(reply.Text ?? throw new InvalidOperationException(reply.Error));
+                return reply.Text ?? throw new InvalidOperationException(reply.Error);
             } finally {
                 if (keepWorker) {
                     idle = new CancellationTokenSource();
@@ -129,7 +139,7 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
         }
 
         /// <summary>
-        /// The code, or why there is none.
+        /// The result, or why there is none.
         /// </summary>
         sealed class Reply {
             public string? Text { get; set; }

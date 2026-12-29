@@ -93,6 +93,9 @@ namespace devenv.Explorer {
         devenv.Editor.TextEditorService TextEditor { get; set; } = default!;
 
         [Inject]
+        devenv.Programs.ProgramService Programs { get; set; } = default!;
+
+        [Inject]
         IJSRuntime JS { get; set; } = default!;
 
         /// <summary>
@@ -662,6 +665,14 @@ namespace devenv.Explorer {
                 await NavigateAsync(item.Path);
                 return;
             }
+            if (devenv.Programs.ProgramService.IsProgram(item.Name)) {
+                await Programs.RunAsync(item.Path);
+                return;
+            }
+            await PreviewAsync(item);
+        }
+
+        async Task PreviewAsync(ExplorerItem item) {
             await Iron.CreateWindowAsync<FilePreviewView>(
                 new IronWindowOptions { Title = item.Name, Width = 760, Height = 480 },
                 new Dictionary<string, object?> {
@@ -1071,9 +1082,12 @@ namespace devenv.Explorer {
             ExplorerItem item = visible[index];
             List<ExplorerItem> s = SelectedItems();
             bool single = s.Count == 1;
-            List<IronMenuItem> menu = new() {
-                Item(item.IsDirectory ? "Open" : "Preview", () => OpenAsync(item))
-            };
+            List<IronMenuItem> menu = new();
+            if (!item.IsDirectory && devenv.Programs.ProgramService.IsProgram(item.Name)) {
+                // Not Item(...), which would take the focus back from the program's window.
+                menu.Add(new IronMenuItem("Run", () => InvokeAsync(() => Programs.RunAsync(item.Path))) { Shortcut = "Enter" });
+            }
+            menu.Add(item.IsDirectory ? Item("Open", () => OpenAsync(item)) : Item("Preview", () => PreviewAsync(item)));
             if (!item.IsDirectory && single) {
                 menu.Add(Item("Edit", () => EditAsync(item)));
             }

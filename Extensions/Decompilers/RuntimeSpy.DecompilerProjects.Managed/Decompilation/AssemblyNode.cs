@@ -66,14 +66,16 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
         readonly UPath path;
         readonly IFileSystem fileSystem;
         readonly DecompileAction decompile;
+        readonly AnalyzeAction analyze;
         readonly Func<Task> viewMissing;
         readonly Action<AssemblyNode> remove;
 
-        public AssemblyNode(UPath path, IFileSystem fileSystem, DecompileAction decompile, Func<Task> viewMissing, Action<AssemblyNode> remove)
+        public AssemblyNode(UPath path, IFileSystem fileSystem, DecompileAction decompile, AnalyzeAction analyze, Func<Task> viewMissing, Action<AssemblyNode> remove)
             : base(path.GetName(), AsmIcons.Assembly) {
             this.path = path;
             this.fileSystem = fileSystem;
             this.decompile = decompile;
+            this.analyze = analyze;
             this.viewMissing = viewMissing;
             this.remove = remove;
             Classes.Add(AsmClasses.ASSEMBLY);
@@ -81,7 +83,7 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
 
         protected override IEnumerable<VSHierarchyNode> CreateChildren() {
             // Expanded, so that one click on the file shows its namespaces.
-            yield return new AsmTree(new AsmSource(AsmTree.ReadMetadata(fileSystem, path), decompile)) { IsExpanded = true };
+            yield return new AsmTree(new AsmSource(AsmTree.ReadMetadata(fileSystem, path), decompile, analyze)) { IsExpanded = true };
         }
 
         // A click shows the attributes of the assembly, as in ILSpy.

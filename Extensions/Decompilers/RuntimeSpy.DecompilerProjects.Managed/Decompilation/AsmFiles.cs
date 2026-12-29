@@ -17,6 +17,8 @@
 //
 
 using ICSharpCode.Decompiler.Metadata;
+using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using Zio;
 
 namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
@@ -24,6 +26,43 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
     /// Finds the files on the VM disk that decompiling an assembly needs.
     /// </summary>
     static class AsmFiles {
+        /// <summary>
+        /// What each file refers to, by its version, so that opening something else does not read everything again.
+        /// </summary>
+        static readonly ConditionalWeakTable<IFileSystem, ConcurrentDictionary<string, MissingAssembly[]>> known = [];
+
+        /// <summary>
+        /// Gets several assemblies, and all assemblies they refer to, directly or not, without symbols and documentation.
+        /// Those that are missing or damaged are left out.
+        /// </summary>
+        /// <param name="fileSystem">The file system of the VM.</param>
+        /// <param name="assemblies">The paths of the assemblies. References are looked for as <see cref="Collect"/> does.</param>
+        /// <returns>The files.</returns>
+        public static IReadOnlyList<DecompilerFile> CollectAssemblies(IFileSystem fileSystem, IEnumerable<UPath> assemblies) {
+            UPath[] roots = [.. assemblies.Distinct()];
+            List<DecompilerFile> files = [];
+            HashSet<UPath> seen = [];
+            Queue<UPath> pending = new(roots);
+            while (pending.TryDequeue(out UPath path)) {
+                if (!seen.Add(path) || !fileSystem.FileExists(path)) {
+                    continue;
+                }
+                MissingAssembly[] references;
+                try {
+                    references = ReferencesOf(fileSystem, path);
+                } catch (Exception ex) when (ex is IOException or BadImageFormatException or MetadataFileNotSupportedException) {
+                    continue;
+                }
+                files.Add(new DecompilerFile(fileSystem, path));
+                foreach (MissingAssembly reference in references) {
+                    if (Find(fileSystem, reference.Name, roots) is UPath found) {
+                        pending.Enqueue(found);
+                    }
+                }
+            }
+            return files;
+        }
+
         /// <summary>
         /// Gets an assembly, the PDB and XML documentation next to it, and the assemblies it refers to, directly or
         /// not. The direct ones come with their documentation. References are looked for among the assemblies of the
@@ -115,8 +154,14 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
         }
 
         static MissingAssembly[] ReferencesOf(IFileSystem fileSystem, UPath path) {
-            using MetadataFile file = AsmTree.ReadMetadata(fileSystem, path);
-            return [.. file.AssemblyReferences.Select(x => new MissingAssembly(x.Name, x.Version, path.GetName()))];
+            string version = new DecompilerFile(fileSystem, path).Version;
+            ConcurrentDictionary<string, MissingAssembly[]> read = known.GetOrCreateValue(fileSystem);
+            if (!read.TryGetValue(version, out MissingAssembly[]? references)) {
+                using MetadataFile file = AsmTree.ReadMetadata(fileSystem, path);
+                references = [.. file.AssemblyReferences.Select(x => new MissingAssembly(x.Name, x.Version, path.GetName()))];
+                read[version] = references;
+            }
+            return references;
         }
     }
 }

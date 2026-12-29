@@ -1,0 +1,95 @@
+@using ClassicUI
+@using ClassicUI.Core
+@using devenv.Programs
+@inject EnvironmentStore Store
+<!-- Environment Variables manager -->
+
+<ClassicWindow @ref="window" @bind-Visible="isOpen" OnClose="() => isEditing = false" Floating="true" Title="Environment Variables"
+               Width="520" Height="400" MinWidth="380" MinHeight="260" IsCentered="true" ShowMinimize="false" BodyStyle="overflow: hidden">
+    <ChildContent>
+        <div class="env">
+            <p class="env-intro">Programs that run in the virtual machine get these variables when they start.</p>
+
+            <div class="env-list" tabindex="0" role="listbox" aria-label="Variables" @onkeydown="OnListKey">
+                <table>
+                    <thead>
+                        <tr>
+                            <th class="env-name">Variable</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (KeyValuePair<string, string> variable in rows)
+                        {
+                            <tr @key="variable.Key" class="@(variable.Key == selected ? "env-selected" : null)" role="option"
+                                aria-selected="@(variable.Key == selected ? "true" : "false")"
+                                @onclick="() => selected = variable.Key" @ondblclick="() => Edit(variable.Key)">
+                                <td title="@variable.Key">@variable.Key</td>
+                                <td title="@variable.Value">@variable.Value</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="env-buttons">
+                <button type="button" @onclick="RestoreDefaults" title="Replaces the list with the variables the virtual machine comes with">Defaults</button>
+                <span class="env-gap"></span>
+                <button type="button" @onclick="New">New...</button>
+                <button type="button" disabled="@(selected == null)" @onclick="() => Edit(selected)">Edit...</button>
+                <button type="button" disabled="@(selected == null)" @onclick="Delete">Delete</button>
+            </div>
+
+            @if (saveError != null)
+            {
+                <p class="env-error" role="alert">@saveError</p>
+            }
+
+            <div class="env-buttons env-footer">
+                <span class="env-gap"></span>
+                <button type="button" class="cui-primary" @onclick="AcceptAsync">OK</button>
+                <button type="button" @onclick="CancelAsync">Cancel</button>
+            </div>
+        </div>
+    </ChildContent>
+</ClassicWindow>
+
+<ClassicWindow @bind-Visible="isEditing" BoundsChanged="OnEditorPlacedAsync" Floating="true" Dialog="true"
+               Title="@(editedName == null ? "New Variable" : "Edit Variable")" Width="460" IsCentered="true">
+    <ChildContent>
+        <form class="env-editor" @onsubmit="AcceptEdit" @onkeydown="OnEditorKey">
+            <label for="env-edit-name">Variable name:</label>
+            <input id="env-edit-name" type="text" autocomplete="off" spellcheck="false" @ref="nameInput" @bind="name" @bind:event="oninput" />
+            <label for="env-edit-value">Variable value:</label>
+            <input id="env-edit-value" type="text" autocomplete="off" spellcheck="false" @ref="valueInput" @bind="value" @bind:event="oninput" />
+
+            @if (editError != null)
+            {
+                <p class="env-error" role="alert">@editError</p>
+            }
+
+            <div class="env-buttons">
+                <span class="env-gap"></span>
+                <button type="submit" class="cui-primary">OK</button>
+                <button type="button" @onclick="() => isEditing = false">Cancel</button>
+            </div>
+        </form>
+    </ChildContent>
+</ClassicWindow>
+
+@code {
+    /// <summary>
+    /// Opens the manager, or brings it to the front if it's open.
+    /// </summary>
+    public static void ShowWindow(IScopedClassicUIComponents components)
+    {
+        if (instance == null)
+        {
+            components.Add(@<EnvironmentVariablesTool />);
+        }
+        else
+        {
+            instance.Open();
+        }
+    }
+}

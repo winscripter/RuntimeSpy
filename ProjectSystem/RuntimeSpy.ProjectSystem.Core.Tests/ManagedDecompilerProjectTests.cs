@@ -19,6 +19,7 @@
 
 using RuntimeSpy.DecompilerProjects.Managed;
 using RuntimeSpy.DecompilerProjects.Managed.Decompilation;
+using RuntimeSpy.DecompilerProjects.Managed.Decompilation.Analysis;
 using RuntimeSpy.VirtualMachine;
 using Xunit;
 using Zio;
@@ -221,6 +222,105 @@ namespace RuntimeSpy.ProjectSystem.Core.Tests {
             Assert.Equal("Sample.Sum [C#]", await FollowAsync(sample.GetMethod("Sum")!, sample.GetMethod("Sum")!));
             Assert.Equal("Sample.Count [C#]", await FollowAsync(sample.GetProperty("Count")!, sample.GetProperty("Count")!));
             Assert.Equal("Sample.Changed [C#]", await FollowAsync(sample.GetEvent("Changed")!, sample.GetEvent("Changed")!));
+        }
+
+        async Task<AnalyzedItemNode> AnalyzeAsync(string typeName, string? memberName = null) {
+            await CreateAsync();
+            Project.AddAssembly("/C/Apps/One.dll");
+            string[] path = new[] { "One.dll", "RuntimeSpy.ProjectSystem.Core.Tests.dll", "RuntimeSpy.ProjectSystem.Core.Tests.DecompilationSamples", typeName, memberName }.OfType<string>().ToArray();
+            SolutionHierarchyItem item = AssembliesItem;
+            for (int depth = 1; depth <= path.Length; depth++) {
+                // Expanding replaces the items, so start at the top each time.
+                item = AssembliesItem;
+                foreach (string name in path.Take(depth)) {
+                    item = item.Children.Cast<SolutionHierarchyItem>().First(x => x.Name.StartsWith(name));
+                }
+                item.Expand();
+            }
+            await ((CustomHierarchyNode)item.Node).GetCommands().Single(x => x.Text == "Analyze").Execute();
+            Assert.Equal(1, decompiler.AnalyzerShown);
+            return (AnalyzedItemNode)Assert.Single(decompiler.Service.Analyzer.Roots);
+        }
+
+        [Fact]
+        public async Task Analyzing_SearchesWhenExpanded_AndResultsOpenWhereTheUseIs() {
+            AnalyzedItemNode sum = await AnalyzeAsync("Sample", "Sum");
+            Assert.Equal("Sum(int[]) : int", sum.Item!.Name);
+            Assert.Equal(new[] { "Used By", "Uses" }, sum.Children.Cast<AnalysisNode>().Select(x => x.Label));
+            Assert.Equal(AnalysisKind.None, decompiler.LastAnalysis!.Kind);     // nothing was searched yet
+
+            AnalysisNode usedBy = (AnalysisNode)sum.Children[0];
+            await usedBy.ToggleAsync();
+            Assert.Equal(new[] { "/C/Apps/One.dll" }, decompiler.LastAnalysis.Scope);
+            AnalyzedItemNode use = Assert.IsType<AnalyzedItemNode>(Assert.Single(usedBy.Children));
+            Assert.Equal(("Links", "Use() : int", 1), (use.Item!.TypeName, use.Item.Name, usedBy.Count));
+            Assert.Equal(new AnalyzerNode[] { sum, usedBy, use, sum.Children[1] }, decompiler.Service.Analyzer.GetVisibleNodes());
+
+            await use.OpenAsync(newTab: false);
+            DecompilationDocument document = decompiler.Documents.Single();
+            Assert.Equal("Links.Use [C#]", document.Title);
+            Assert.Contains("sample.Sum(", document.Text!.Split('\n')[document.FindRevealedLine(document)!.Value]);
+
+            // Results can be analyzed further, and what was found stays when it is collapsed.
+            await use.ToggleAsync();
+            await use.Children.Cast<AnalysisNode>().Single(x => x.Kind == AnalysisKind.Uses).ToggleAsync();
+            Assert.Contains(use.Children[1].Children.Cast<AnalyzedItemNode>(), x => x.Item!.Name == "Count : int");
+            AnalysisRequest last = decompiler.LastAnalysis;
+            await usedBy.ToggleAsync();
+            await usedBy.ToggleAsync();
+            Assert.Same(last, decompiler.LastAnalysis);
+            Assert.Same(use, usedBy.Children[0]);
+        }
+
+        [Fact]
+        public async Task Analyzing_TheSameThingAgain_SelectsIt_AlsoFromTheCode() {
+            AnalyzedItemNode type = await AnalyzeAsync("Sample");
+            AnalyzerTree tree = decompiler.Service.Analyzer;
+            await ((AnalysisNode)type.Children[0]).ToggleAsync();
+            tree.Selected = type.Children[0];
+
+            await ((CustomHierarchyNode)((SolutionHierarchyItem)AssembliesItem.Children[0]).Node).OpenAsync();
+            Func<CodeReference, Task> analyze = decompiler.Documents[0].Analyze!;
+            await analyze(new CodeReference(0, 1, "", false, "/C/Apps/One.dll", type.Token, type.Token));
+            Assert.Same(type, Assert.Single(tree.Roots));
+            Assert.Same(type, tree.Selected);
+
+            int reset = typeof(DecompilationSamples.Sample).GetMethod("Reset")!.MetadataToken;
+            await analyze(new CodeReference(0, 1, "", false, "/C/Apps/One.dll", reset, reset));
+            Assert.Equal("Reset() : void", ((AnalyzedItemNode)tree.Roots[1]).Item!.Name);
+
+            tree.Remove(tree.Roots[1]);
+            Assert.Same(type, tree.Selected);
+            tree.Clear();
+            Assert.Empty(tree.GetVisibleNodes());
+        }
+
+        [Fact]
+        public async Task ASearch_CanBeCancelled_AndStartedAgain() {
+            AnalyzedItemNode type = await AnalyzeAsync("Sample");
+            AnalysisNode usedBy = (AnalysisNode)type.Children[0];
+            decompiler.Delay = new TaskCompletionSource().Task;
+            Task search = usedBy.ToggleAsync();
+            Assert.Equal(MessageKind.Progress, ((MessageNode)Assert.Single(usedBy.Children)).Kind);
+
+            usedBy.Children[0].Parent!.Cancel();
+            await search;
+            Assert.Equal((false, null, 0), (usedBy.IsExpanded, usedBy.Count, usedBy.Children.Count));
+
+            decompiler.Delay = null;
+            await usedBy.ToggleAsync();
+            Assert.True(usedBy.Count > 0);
+        }
+
+        [Fact]
+        public async Task Constants_SayWhyTheirUsesAreUnknown_AndErrorsAreShown() {
+            AnalyzedItemNode constant = await AnalyzeAsync("Sample", "LIMIT");
+            Assert.StartsWith("Compilers copy the value", ((MessageNode)Assert.Single(constant.Children)).Text);
+
+            disk.FileSystem.DeleteFile("/C/Apps/One.dll");
+            await decompiler.Service.AnalyzeAsync(constant.Source, constant.Path, 0x02000002, "Gone");
+            AnalyzedItemNode gone = (AnalyzedItemNode)decompiler.Service.Analyzer.Roots[1];
+            Assert.Equal((null, MessageKind.Error), (gone.Item, ((MessageNode)Assert.Single(gone.Children)).Kind));
         }
 
         [Fact]

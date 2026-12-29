@@ -34,6 +34,11 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
     /// </param>
     public sealed record CodeReference(int Start, int Length, string Classes, bool IsDefinition, string Path, int Token, int OpenToken) {
         public bool IsSameItem(CodeReference other) => Token == other.Token && Path == other.Path;
+
+        /// <summary>
+        /// Whether a click opens it. Not for keywords such as string: they are everywhere, and clicking them is mostly by accident.
+        /// </summary>
+        public bool IsLink => !IsDefinition && Classes != AsmClasses.PRIMITIVE;
     }
 
     /// <summary>

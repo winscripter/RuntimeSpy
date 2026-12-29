@@ -1280,6 +1280,12 @@ html, body {
     background: #264f78;
 }
 
+/* The keyword or name the text cursor is in. The colors of the code are too light for this background. */
+.cm-s-vs .asm-current {
+    box-sizing: border-box;
+    background: #133F71;
+}
+
 /* The box with the prototype and documentation of what the mouse is on */
 .asm-tooltip {
     position: fixed;

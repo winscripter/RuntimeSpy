@@ -49,7 +49,7 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
         public override bool CanOpen => true;
         public override bool OpensOnClick => true;
         public override Task OpenAsync() => source.Decompile(Handle, Title, DecompilationLanguage.CSharp, newTab: false);
-        public override IEnumerable<HierarchyNodeCommand> GetCommands() => AsmSource.GetCommands(source.Decompile, Handle, Title);
+        public override IEnumerable<HierarchyNodeCommand> GetCommands() => source.GetCommands(Handle, Title);
 
         string Title => $"{typeName}.{Name}";
     }

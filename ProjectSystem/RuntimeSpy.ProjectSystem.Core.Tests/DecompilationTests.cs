@@ -204,6 +204,29 @@ namespace RuntimeSpy.ProjectSystem.Core.Tests {
             Assert.Equal(typeof(Sample.Mode).MetadataToken, first.OpenToken);
         }
 
+        [Theory]
+        [InlineData(DecompilationLanguage.CSharp, "int", "string", "object", "void", "bool")]
+        [InlineData(DecompilationLanguage.IL, "int32", "string", "object", "void", "bool")]
+        public void PrimitiveTypes_LookLikeKeywords_AndAreDescribed(DecompilationLanguage language, string number, params string[] others) {
+            foreach (string runtime in new[] { typeof(object).Assembly.Location, Assembly.Load("System.Runtime").Location }) {
+                disk.FileSystem.WriteAllBytes("/C/Apps/" + Path.GetFileName(runtime), File.ReadAllBytes(runtime));
+            }
+            DecompiledCode code = DecompileCode(typeof(Primitives), language);
+            foreach (string name in others.Append(number)) {
+                Assert.Equal(new[] { "keyword" }, Describe(code, name));
+            }
+            Assert.All(code.References.Where(x => x.Classes == "keyword"), x => Assert.False(x.IsLink));
+
+            CodeSymbol Symbol(string name) {
+                CodeReference reference = code.References.First(x => code.Text.Substring(x.Start, x.Length) == name);
+                return code.Symbols.Single(x => x.Token == reference.Token && x.Path == reference.Path);
+            }
+            Assert.Equal((typeof(string).MetadataToken, AsmItemKind.Class), (Symbol("string").Token, Symbol("string").Kind));
+            Assert.Equal((typeof(int).MetadataToken, AsmItemKind.Struct), (Symbol(number).Token, Symbol(number).Kind));
+            Assert.Contains("class String", Symbol("string").Prototype.Text);
+            Assert.StartsWith("System (", Symbol("string").Location.Text);
+        }
+
         [Fact]
         public void References_WorkInIL_AndAcrossAssemblies() {
             string folder = Path.GetDirectoryName(location)!;
@@ -531,6 +554,17 @@ namespace RuntimeSpy.ProjectSystem.Core.Tests.DecompilationSamples {
         static int counter;
         static readonly string name = Environment.MachineName;
         public const int LIMIT = 5;
+    }
+
+    public class Primitives {
+        public string? Text;
+
+        public bool Check(int value, object other) {
+            Print(string.Concat(Text, "string int32"));
+            return value > 0 && other is string;
+        }
+
+        static void Print(string text) => Console.WriteLine(text);
     }
 
     public class Links {

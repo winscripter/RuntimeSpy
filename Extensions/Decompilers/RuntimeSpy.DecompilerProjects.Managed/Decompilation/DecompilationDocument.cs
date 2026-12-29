@@ -99,6 +99,33 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
         public int RevealToken { get; init; }
 
         /// <summary>
+        /// The type or member whose first use to scroll to, after the definition of <see cref="RevealToken"/>, or null
+        /// for that definition. The values are the path of its assembly and its token.
+        /// </summary>
+        public (string Path, int Token)? RevealUse { get; init; }
+
+        /// <summary>
+        /// Opens the Analyzer window with what a reference in the code refers to.
+        /// </summary>
+        public Func<CodeReference, Task>? Analyze { get; init; }
+
+        /// <summary>
+        /// Finds the line to scroll to, once the code is there.
+        /// </summary>
+        /// <param name="request">The document whose <see cref="RevealToken"/> and <see cref="RevealUse"/> to look for. It may be another request for the same code.</param>
+        /// <returns>The line, from 0, or null if there is nothing to scroll to.</returns>
+        public int? FindRevealedLine(DecompilationDocument request) {
+            CodeReference? found = request.RevealToken == 0 ? null
+                : References.FirstOrDefault(x => x.IsDefinition && x.Token == request.RevealToken);
+            if (request.RevealUse is (string path, int token)) {
+                int start = found?.Start ?? 0;
+                // "new Foo" names a constructor, and opens the type.
+                found = References.FirstOrDefault(x => !x.IsDefinition && x.Start >= start && x.Path == path && (x.Token == token || x.OpenToken == token)) ?? found;
+            }
+            return found is null ? null : Text.AsSpan(0, found.Start).Count('\n');
+        }
+
+        /// <summary>
         /// What went wrong, when <see cref="State"/> is <see cref="DecompilationState.Failed"/>.
         /// </summary>
         public string? Error { get; private set; }

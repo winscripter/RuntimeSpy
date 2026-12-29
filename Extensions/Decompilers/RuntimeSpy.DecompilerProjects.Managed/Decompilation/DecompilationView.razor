@@ -5,6 +5,7 @@
 @using RuntimeSpy.UI.Razor.Iron
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject IronRuntime Iron
 
 @if (textView is not null)
 {
@@ -104,7 +105,7 @@ else
         textView = editor.CreateTextView(buffer, editor.ViewFactory.CreateTextViewRoleSet(
             PredefinedTextViewRoles.Analyzable, PredefinedTextViewRoles.Document, PredefinedTextViewRoles.Interactive,
             PredefinedTextViewRoles.PrimaryDocument, PredefinedTextViewRoles.Structured, PredefinedTextViewRoles.Zoomable));
-        textView.FallbackMode = Document.Language == DecompilationLanguage.IL ? "text/x-msil" : "text/x-csharp";
+        textView.FallbackMode = Document.Language == DecompilationLanguage.IL ? "text/x-msil" : "text/x-csharp-decompiled";
     }
 
     // The editor is on the page: add the colors and links, and scroll to the right line.
@@ -133,17 +134,16 @@ else
                 classes.Add(reference.Classes);
             }
             data.Append(line.LineNumber).Append(' ').Append(reference.Start - line.Start.Position).Append(' ').Append(reference.Length)
-                .Append(' ').Append(index).Append(' ').Append(reference.IsDefinition ? 0 : 1).Append('\n');
+                .Append(' ').Append(index).Append(' ').Append(reference.IsLink ? 1 : 0).Append('\n');
         }
         self = DotNetObjectReference.Create(this);
         code = await module.InvokeAsync<IJSObjectReference>("attachCode", element, data.ToString(), classes, self);
 
         int? start = Tab.RequestedLine;
-        if (start is null && Document.RevealToken != 0
-            && Document.References.FirstOrDefault(x => x.IsDefinition && x.Token == Document.RevealToken) is CodeReference definition)
+        if (start is null && Document.FindRevealedLine(Document) is int revealed)
         {
-            start = LineOf(definition);
-            Tab.Line = start.Value;
+            start = revealed;
+            Tab.Line = revealed;
         }
         if (start is int target)
         {
@@ -174,9 +174,32 @@ else
             Tab.JumpTo(LineOf(definition));     // it is in this code
             return;
         }
+        await TryAsync(() => Document.Follow?.Invoke(reference, Tab, newTab));
+    }
+
+    /// <summary>
+    /// Called by decompiler.js when the user right-clicks a type or member.
+    /// </summary>
+    [JSInvokable]
+    public async Task OnContextMenuAsync(int index, double x, double y)
+    {
+        CodeReference reference = Document.References[index];
+        List<IronMenuItem> menu = [];
+        if (!reference.IsDefinition)
+        {
+            menu.Add(new IronMenuItem("Go to Definition", () => OnLinkAsync(index, false)));
+        }
+        menu.Add(new IronMenuItem("Open in New Tab", () => OnLinkAsync(index, true)));
+        menu.Add(IronMenuItem.Separator);
+        menu.Add(new IronMenuItem("Analyze", () => TryAsync(() => Document.Analyze?.Invoke(reference))));
+        await Iron.ShowContextMenuAsync(x, y, menu);
+    }
+
+    static async Task TryAsync(Func<Task?> action)
+    {
         try
         {
-            await (Document.Follow?.Invoke(reference, Tab, newTab) ?? Task.CompletedTask);
+            await (action() ?? Task.CompletedTask);
         }
         catch (Exception ex)
         {

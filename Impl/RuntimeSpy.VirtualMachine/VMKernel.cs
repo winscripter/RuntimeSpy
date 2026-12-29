@@ -60,6 +60,11 @@ namespace RuntimeSpy.VirtualMachine {
         private uint nextId = FirstId;
 
         /// <summary>
+        /// How many instructions the processes that have ended executed.
+        /// </summary>
+        private ulong endedInstructions;
+
+        /// <summary>
         /// Creates an empty VM.
         /// </summary>
         /// <param name="ram">Size of the VM's physical memory in bytes, a positive multiple of 4096.</param>
@@ -77,7 +82,8 @@ namespace RuntimeSpy.VirtualMachine {
             Console = console;
             SafetyCheck = safetyCheck;
             StartTime = startTime;
-            Namespace = new KernelNamespace { Launcher = this };
+            Namespace = new KernelNamespace { Launcher = this, Notify = Scheduler.Notify };
+            Scheduler.HostCanEndWait = HostCanEndPipeIo;
             this.allowProcessCreation = allowProcessCreation;
         }
 
@@ -98,15 +104,46 @@ namespace RuntimeSpy.VirtualMachine {
         public KernelNamespace Namespace { get; }
 
         /// <summary>
+        /// Held while the VM runs a slice, and while the host changes something in it: so the
+        /// host can use pipes and start processes from other threads than the one that runs
+        /// the VM, where it has threads.
+        /// </summary>
+        public object SyncRoot { get; } = new();
+
+        /// <summary>
         /// The processes that haven't exited, in the order they started.
         /// </summary>
         public IReadOnlyList<VMProcess> Processes => processes;
+
+        /// <summary>
+        /// How many instructions all processes have executed so far, including those that have ended.
+        /// </summary>
+        public ulong InstructionsRetired {
+            get {
+                ulong total = endedInstructions;
+
+                foreach (VMProcess process in processes)
+                    total += process.InstructionsRetired;
+
+                return total;
+            }
+        }
+
+        /// <summary>
+        /// Raised when the host did something that may let the VM go on, such as writing to a pipe.
+        /// </summary>
+        public event Action? HostActivity;
 
         /// <summary>
         /// Raised for each process that starts, by the host or by another process, before
         /// any of its code runs.
         /// </summary>
         public event Action<VMProcess>? ProcessStarted;
+
+        /// <summary>
+        /// Raised for each process that ends after it started.
+        /// </summary>
+        public event Action<VMProcess>? ProcessExited;
 
         /// <summary>
         /// Checks the VM's start time, taking one that isn't marked as UTC as UTC: converting
@@ -169,6 +206,34 @@ namespace RuntimeSpy.VirtualMachine {
         }
 
         /// <summary>
+        /// Raises <see cref="HostActivity"/>.
+        /// </summary>
+        public void NotifyHostActivity() => HostActivity?.Invoke();
+
+        /// <summary>
+        /// Ends the process whose code made the VM throw, so that the others can go on: the
+        /// one whose thread runs. If none does, there's no telling, and all of them end.
+        /// </summary>
+        /// <param name="error">What was thrown.</param>
+        public void FailRunningProcess(Exception error) {
+            ScheduledProcess? running = Scheduler.Running?.Process;
+
+            foreach (VMProcess process in processes.ToArray()) {
+                if (running is null || process.IsScheduledAs(running))
+                    process.Fail(error);
+            }
+        }
+
+        /// <summary>
+        /// Whether a pipe operation in progress could be completed from outside the VM: the
+        /// host holds the pipe's other end or, while the host runs the VM in real time, could
+        /// still connect to it.
+        /// </summary>
+        private bool HostCanEndPipeIo() {
+            return Namespace.PendingIo.Exists(o => o.Target is PipeEndObject end && (end.Instance.HasHostEnd || (Scheduler.Paced && o.Kind == IoKind.Connect)));
+        }
+
+        /// <summary>
         /// Starts a process: loads its executable and DLLs, and makes its main thread ready
         /// (or suspended).
         /// </summary>
@@ -178,12 +243,14 @@ namespace RuntimeSpy.VirtualMachine {
         /// <param name="currentDirectory">Its current directory, a full path.</param>
         /// <param name="suspended">Whether its main thread starts suspended.</param>
         /// <param name="freeMemoryOnExit">Whether its memory is given back when it ends.</param>
+        /// <param name="console">Its console; the VM's if null.</param>
         /// <returns>The process. It may have exited already, if a DLL it needs was missing.</returns>
         /// <exception cref="FileNotFoundException">There is no such file on the VM's disk.</exception>
         /// <exception cref="InvalidOperationException">The safety check refused the file.</exception>
         /// <exception cref="BadImageFormatException">The file isn't a valid executable.</exception>
         /// <exception cref="OutOfMemoryException">The VM's memory is too small for it, or it runs <see cref="MaxProcesses"/> already.</exception>
-        public VMProcess StartProcess(string fullPath, IVMEnvironment environment, string? commandLine, string currentDirectory, bool suspended, bool freeMemoryOnExit) {
+        public VMProcess StartProcess(string fullPath, IVMEnvironment environment, string? commandLine, string currentDirectory, bool suspended, bool freeMemoryOnExit,
+            IVMConsole? console = null) {
             if (processes.Count >= MaxProcesses)
                 throw new OutOfMemoryException($"The VM runs {MaxProcesses} processes already.");
 
@@ -191,7 +258,7 @@ namespace RuntimeSpy.VirtualMachine {
             VMProcess process;
 
             try {
-                process = new VMProcess(this, id, fullPath, environment, commandLine, currentDirectory, suspended, freeMemoryOnExit);
+                process = new VMProcess(this, id, fullPath, environment, commandLine, currentDirectory, suspended, freeMemoryOnExit, console ?? Console);
             } catch {
                 ReleaseId(id);
                 throw;
@@ -210,11 +277,16 @@ namespace RuntimeSpy.VirtualMachine {
         /// </summary>
         /// <param name="process">The process.</param>
         public void OnProcessEnded(VMProcess process) {
-            processes.Remove(process);
+            bool started = processes.Remove(process);
             ReleaseId(process.Id);
 
             // Threads waiting for it can go on.
             Scheduler.Notify();
+
+            if (started) {
+                endedInstructions += process.InstructionsRetired;
+                ProcessExited?.Invoke(process);
+            }
         }
 
         /// <inheritdoc/>
@@ -232,7 +304,7 @@ namespace RuntimeSpy.VirtualMachine {
 
             try {
                 child = StartProcess(launch.ImagePath, new VMEnvironment(launch.Environment), launch.CommandLine, launch.CurrentDirectory, launch.Suspended,
-                    freeMemoryOnExit: true);
+                    freeMemoryOnExit: true, launch.Console);
             } catch (FileNotFoundException) {
                 return ERROR_FILE_NOT_FOUND;
             } catch (InvalidOperationException) {

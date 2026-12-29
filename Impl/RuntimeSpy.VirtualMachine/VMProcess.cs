@@ -93,6 +93,9 @@ namespace RuntimeSpy.VirtualMachine {
         private const uint ERROR_SIGNAL_REFUSED = 156;
 
         private const uint STATUS_ACCESS_VIOLATION = 0xC0000005;
+        private const uint STATUS_BREAKPOINT = 0x80000003;
+        private const uint STATUS_UNSUCCESSFUL = 0xC0000001;
+        private const uint STATUS_ILLEGAL_INSTRUCTION = 0xC000001D;
 
         /// <summary>
         /// STATUS_NO_MEMORY: a thread that can't get its static TLS exits with it.
@@ -223,13 +226,15 @@ namespace RuntimeSpy.VirtualMachine {
         /// <param name="currentDirectory">Its current directory, a full path.</param>
         /// <param name="suspended">Whether the main thread starts suspended.</param>
         /// <param name="freeMemoryOnExit">Whether its memory is given back when it ends.</param>
+        /// <param name="console">Its console.</param>
         /// <exception cref="FileNotFoundException">There is no such file on the VM's disk.</exception>
         /// <exception cref="InvalidOperationException">The safety check refused the file.</exception>
         /// <exception cref="BadImageFormatException">The file isn't a valid executable.</exception>
         /// <exception cref="OutOfMemoryException">The VM's memory is too small for the program, its stack or its thread environment.</exception>
         internal VMProcess(VMKernel kernel, uint id, string fullPath, IVMEnvironment environment, string? commandLine, string currentDirectory,
-            bool suspended, bool freeMemoryOnExit) {
+            bool suspended, bool freeMemoryOnExit, IVMConsole console) {
             this.kernel = kernel;
+            Console = console;
             this.freeMemoryOnExit = freeMemoryOnExit;
             Id = id;
             ImagePath = fullPath;
@@ -314,7 +319,7 @@ namespace RuntimeSpy.VirtualMachine {
                 () => TryCreateThread(threadPoolThunk, 0, 0, 0, suspended: false, out uint worker) == ERROR_SUCCESS ? worker : 0,
                 exitCode => ExitCurrentThread(exitCode, _ => { }));
 
-            wm = new(new DebugService(this), processService, kernel.Console, guestMemory, kernel.Disk, exceptions, modules, environment, tls,
+            wm = new(new DebugService(this), processService, console, guestMemory, kernel.Disk, exceptions, modules, environment, tls,
                 new VMClock(x86, kernel.StartTime, () => scheduler.RunningThreadCycles), scheduler, new ThreadService(this), threadPool, CommandLine, bitness);
             wm.Namespace = kernel.Namespace;
             wm.QueueGuestCalls = modules.QueueCalls;
@@ -387,9 +392,22 @@ namespace RuntimeSpy.VirtualMachine {
         public VMExceptionInfo? UnhandledException { get; private set; }
 
         /// <summary>
+        /// What the VM itself threw while running the program, which ended it; or null. It's
+        /// something the VM doesn't implement, such as an instruction, or a
+        /// <see cref="VMBreakpointException"/>. Only set by <see cref="VirtualMachine.RunSlice"/>:
+        /// the other ways to run the VM let the exception through.
+        /// </summary>
+        public Exception? Failure { get; private set; }
+
+        /// <summary>
         /// The process's ID.
         /// </summary>
         public uint Id { get; }
+
+        /// <summary>
+        /// The console it writes to and reads from, unless its standard handles are redirected.
+        /// </summary>
+        public IVMConsole Console { get; }
 
         /// <summary>
         /// The executable's full path on the VM's disk.
@@ -432,6 +450,27 @@ namespace RuntimeSpy.VirtualMachine {
         /// Instructions its processor has executed, by all its threads; a call into an API counts as one.
         /// </summary>
         public ulong InstructionsRetired => x86.InstructionsRetired;
+
+        /// <summary>
+        /// Whether it's a 32-bit or a 64-bit program: 32 or 64.
+        /// </summary>
+        public int Bitness => bitness;
+
+        /// <summary>
+        /// How many of its threads haven't ended yet.
+        /// </summary>
+        public int ThreadCount => scheduledProcess.ThreadCount;
+
+        /// <summary>
+        /// How much memory it has committed, in bytes: the programs' and DLLs' images, stacks,
+        /// heaps and whatever else it allocated.
+        /// </summary>
+        public long CommittedBytes => memory.CommittedPages * VirtualMemory.PageSize;
+
+        /// <summary>
+        /// The most memory it has had committed at once, in bytes.
+        /// </summary>
+        public long PeakCommittedBytes => memory.PeakCommittedPages * VirtualMemory.PageSize;
 
         /// <summary>
         /// Instructions its processor had to decode, because its cache of decoded instructions didn't have them.
@@ -478,6 +517,29 @@ namespace RuntimeSpy.VirtualMachine {
 
             ExitCode = exitCode;
             Finish(exitCode);
+        }
+
+        /// <summary>
+        /// Whether the scheduler knows the process as <paramref name="process"/>.
+        /// </summary>
+        /// <param name="process">A process of the scheduler.</param>
+        /// <returns>Whether it's this one.</returns>
+        internal bool IsScheduledAs(ScheduledProcess process) => scheduledProcess == process;
+
+        /// <summary>
+        /// Ends the process because running it made the VM throw.
+        /// </summary>
+        /// <param name="error">What was thrown.</param>
+        internal void Fail(Exception error) {
+            if (finished)
+                return;
+
+            Failure = error;
+            Terminate(error switch {
+                VMBreakpointException => STATUS_BREAKPOINT,
+                NotSupportedException => STATUS_ILLEGAL_INSTRUCTION,
+                _ => STATUS_UNSUCCESSFUL,
+            });
         }
 
         /// <summary>

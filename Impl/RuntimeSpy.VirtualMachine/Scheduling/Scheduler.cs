@@ -119,7 +119,8 @@ namespace RuntimeSpy.VirtualMachine.Scheduling {
     /// A blocked thread's wait: what ends it, and what to do then.
     /// </summary>
     internal sealed class Wait {
-        public Wait(Func<bool> trySatisfy, ulong? deadline, Func<VMWaitOutcome, ulong> completed, Func<bool>? timedOut) {
+        public Wait(Func<bool> trySatisfy, ulong? deadline, Func<VMWaitOutcome, ulong> completed, Func<bool>? timedOut, bool hostCanEnd = false) {
+            HostCanEnd = hostCanEnd;
             TrySatisfy = trySatisfy;
             Deadline = deadline;
             Completed = completed;
@@ -140,6 +141,32 @@ namespace RuntimeSpy.VirtualMachine.Scheduling {
         /// Decides whether the wait ends when it times out, or null if it always does.
         /// </summary>
         public Func<bool>? TimedOut { get; }
+
+        /// <summary>
+        /// Whether something outside the VM can end the wait, so that it's never a deadlock.
+        /// </summary>
+        public bool HostCanEnd { get; }
+    }
+
+    /// <summary>
+    /// Why <see cref="Scheduler.Step"/> had nothing to run.
+    /// </summary>
+    internal enum SchedulerStop {
+        /// <summary>
+        /// Every process has ended, or only suspended threads are left.
+        /// </summary>
+        Finished,
+
+        /// <summary>
+        /// Every thread waits, and the first timeout is <see cref="Scheduler.IdleCycles"/>
+        /// away. Only while <see cref="Scheduler.Paced"/>.
+        /// </summary>
+        Idle,
+
+        /// <summary>
+        /// Every thread waits, with no timeout, and only something outside the VM can wake one.
+        /// </summary>
+        WaitingForHost,
     }
 
     /// <summary>
@@ -159,6 +186,13 @@ namespace RuntimeSpy.VirtualMachine.Scheduling {
     /// thread, so waiting costs no host time. When no blocked thread has a timeout either,
     /// nothing could ever wake them: the thread that blocked last gets
     /// <see cref="VMWaitOutcome.Deadlocked"/>.
+    /// </para>
+    /// <para>
+    /// Both change when something outside the VM takes part. While <see cref="Paced"/>, time
+    /// doesn't move on by itself: <see cref="Step"/> returns false, and the host lets the
+    /// time pass (<see cref="PassTime"/>). And while something outside could end a wait, such
+    /// as the user typing, there's no deadlock: <see cref="Step"/> returns false as well.
+    /// <see cref="Stop"/> tells which.
     /// </para>
     /// <para>
     /// A thread that ends leaves the scheduler: what it owned is for its creator to free.
@@ -210,6 +244,28 @@ namespace RuntimeSpy.VirtualMachine.Scheduling {
         }
 
         public ulong Quantum { get; }
+
+        /// <summary>
+        /// Whether the host lets time pass while every thread waits, rather than it moving
+        /// straight on to the next timeout.
+        /// </summary>
+        public bool Paced { get; set; }
+
+        /// <summary>
+        /// Whether the host could end a wait that isn't marked so itself
+        /// (<see cref="Wait.HostCanEnd"/>), such as one for data from the host's end of a pipe.
+        /// </summary>
+        public Func<bool>? HostCanEndWait { get; set; }
+
+        /// <summary>
+        /// Why the last <see cref="Step"/> that returned false had nothing to run.
+        /// </summary>
+        public SchedulerStop Stop { get; private set; }
+
+        /// <summary>
+        /// How long until the first timeout, in cycles, after a <see cref="SchedulerStop.Idle"/>.
+        /// </summary>
+        public ulong IdleCycles { get; private set; }
 
         /// <summary>
         /// The thread on the processor, or null while none is.
@@ -360,7 +416,7 @@ namespace RuntimeSpy.VirtualMachine.Scheduling {
         }
 
         /// <inheritdoc/>
-        public void Block(Func<bool> trySatisfy, ulong? timeoutMilliseconds, Func<VMWaitOutcome, ulong> completed, Func<bool>? timedOut = null) {
+        public void Block(Func<bool> trySatisfy, ulong? timeoutMilliseconds, Func<VMWaitOutcome, ulong> completed, Func<bool>? timedOut = null, bool hostCanEnd = false) {
             ulong? deadline = null;
 
             if (timeoutMilliseconds is ulong milliseconds) {
@@ -369,7 +425,7 @@ namespace RuntimeSpy.VirtualMachine.Scheduling {
                 deadline = ulong.MaxValue - now < cycles ? ulong.MaxValue : now + cycles;
             }
 
-            pendingBlock = new Wait(trySatisfy, deadline, completed, timedOut);
+            pendingBlock = new Wait(trySatisfy, deadline, completed, timedOut, hostCanEnd);
         }
 
         /// <summary>
@@ -389,10 +445,18 @@ namespace RuntimeSpy.VirtualMachine.Scheduling {
         }
 
         /// <summary>
+        /// Lets time pass while every thread waits.
+        /// </summary>
+        /// <param name="cycles">How long, in cycles (nanoseconds).</param>
+        public void PassTime(ulong cycles) {
+            time.Idle(cycles);
+        }
+
+        /// <summary>
         /// Runs one instruction of the running thread, switching threads before or after it
         /// as needed.
         /// </summary>
-        /// <returns>False if there's nothing left to run: every process has ended, or only suspended threads could run.</returns>
+        /// <returns>False if there's nothing to run (now): see <see cref="Stop"/>.</returns>
         public bool Step() {
             if (running is null && !TrySwitchIn())
                 return false;
@@ -510,7 +574,7 @@ namespace RuntimeSpy.VirtualMachine.Scheduling {
         /// lets time pass if all are blocked, and resolves a deadlock if nothing could ever
         /// wake them.
         /// </summary>
-        /// <returns>False if no thread is left that could run.</returns>
+        /// <returns>False if no thread can run (now): see <see cref="Stop"/>.</returns>
         private bool TrySwitchIn() {
             while (true) {
                 WakeFinishedWaits();
@@ -522,6 +586,7 @@ namespace RuntimeSpy.VirtualMachine.Scheduling {
 
                 ScheduledThread? earliest = null;
                 ScheduledThread? latest = null;
+                bool hostCanEnd = false;
 
                 // A suspended thread couldn't run even if its wait ended, so only the
                 // others are worth letting time pass for, or giving up a wait.
@@ -534,6 +599,8 @@ namespace RuntimeSpy.VirtualMachine.Scheduling {
 
                     if (latest is null || thread.BlockedOrder > latest.BlockedOrder)
                         latest = thread;
+
+                    hostCanEnd |= thread.Wait.HostCanEnd;
                 }
 
                 if (earliest is not null) {
@@ -541,14 +608,28 @@ namespace RuntimeSpy.VirtualMachine.Scheduling {
                     ulong now = time.Cycles;
                     ulong deadline = earliest.Wait!.Deadline!.Value;
 
-                    if (deadline > now)
+                    if (deadline > now) {
+                        if (Paced) {
+                            IdleCycles = deadline - now;
+                            Stop = SchedulerStop.Idle;
+                            return false;
+                        }
+
                         time.Idle(deadline - now);
+                    }
 
                     continue;
                 }
 
-                if (latest is null)
+                if (latest is null) {
+                    Stop = SchedulerStop.Finished;
                     return false;
+                }
+
+                if (hostCanEnd || HostCanEndWait?.Invoke() == true) {
+                    Stop = SchedulerStop.WaitingForHost;
+                    return false;
+                }
 
                 Wake(latest, VMWaitOutcome.Deadlocked);
             }

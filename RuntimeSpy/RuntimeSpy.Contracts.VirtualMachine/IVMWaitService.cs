@@ -72,7 +72,11 @@ namespace RuntimeSpy.Contracts.VirtualMachine {
         /// until <paramref name="trySatisfy"/> returns true. A condition variable sleep that
         /// times out still has to get its lock back, for one.
         /// </param>
-        void Block(Func<bool> trySatisfy, ulong? timeoutMilliseconds, Func<VMWaitOutcome, ulong> completed, Func<bool>? timedOut = null);
+        /// <param name="hostCanEnd">
+        /// Whether something outside the VM can end the wait, such as the user typing in the
+        /// console: then it's never a deadlock.
+        /// </param>
+        void Block(Func<bool> trySatisfy, ulong? timeoutMilliseconds, Func<VMWaitOutcome, ulong> completed, Func<bool>? timedOut = null, bool hostCanEnd = false);
 
         /// <summary>
         /// Checks blocked threads' waits now, because something they may wait for was

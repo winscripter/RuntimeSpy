@@ -25,6 +25,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using Zio;
 
 // The VM's physical memory: what programs can commit in total (image, stack and
@@ -151,6 +153,16 @@ const int Ram = 8 * 1024 * 1024;
     // processes, redirected output, environments, TerminateProcess, OpenProcess, named
     // events and pipes between processes), and in a SingleApplicationExecutor, which refuses.
     ("Processes", RunProcessesTest),
+
+    // ReadFile, ReadConsoleW, fgets, fgetc and fread on a console the host types in.
+    ("ConsoleInput", RunConsoleInputTest),
+
+    // Named pipes between a program and the host (VirtualMachine.Pipes), both ways round,
+    // with timeouts that take real time (VMRunner).
+    ("HostPipes", RunHostPipesTest),
+
+    // A program the VM throws on ends alone: the other one goes on.
+    ("DebugBreak", RunIsolationTest),
 };
 
 // Tests of features that only exist for 64-bit programs; they have no 32-bit exe.
@@ -248,7 +260,245 @@ static bool RunProcessesTest(string name) {
         return false;
     }
 
+    // A process the host starts gets a copy of the VM's environment, unless it's given its own.
+    vm.Environment = new VMEnvironment(new KeyValuePair<string, string>[] { new("PULLET", "chirp") });
+
+    foreach ((IVMEnvironment? own, string value) in new (IVMEnvironment?, string)[] { (null, "chirp"), (new VMEnvironment(), "(none)") }) {
+        ulong before = vm.InstructionsRetired;
+        CapturingConsole output = new(64);
+        VMProcess process = vm.StartProcess(new VMProcessStartInfo(@"C:\Tests\Child.exe") { CommandLine = "Child.exe env", Console = output, Environment = own });
+
+        if (process.ThreadCount != 1 || process.CommittedBytes <= 0 || process.Bitness != (name.EndsWith("64", StringComparison.Ordinal) ? 64 : 32)) {
+            Console.WriteLine($"FAIL {name}: wrong figures: {process.ThreadCount} threads, {process.CommittedBytes} bytes, {process.Bitness}-bit.");
+            return false;
+        }
+
+        vm.Run(1_000_000);
+
+        if (!process.HasExited || Encoding.ASCII.GetString(output.Output) != value) {
+            Console.WriteLine($"FAIL {name}: PULLET should have been {value}, not {Encoding.ASCII.GetString(output.Output)}.");
+            return false;
+        }
+
+        if (vm.InstructionsRetired - before != process.InstructionsRetired) {
+            Console.WriteLine($"FAIL {name}: the VM counted {vm.InstructionsRetired - before} instructions, the process {process.InstructionsRetired}.");
+            return false;
+        }
+    }
+
     Console.WriteLine($"PASS {name}: all checks passed after {steps} instructions in {started} child processes, and a SingleApplicationExecutor refused to start one.");
+    return true;
+}
+
+// ConsoleInput.exe reads the lines typed here. The first is typed only once it waits, by
+// key, with a mistake that Backspace corrects; the rest are typed ahead.
+static bool RunConsoleInputTest(string name) {
+    const string Success = "All console input checks passed.\r\n";
+    VMDisk disk = new();
+    Install(disk, name + ".exe", GetInstallPath(name));
+    using VirtualMachine vm = new(Ram, disk, new CapturingConsole(4096));
+    TypingConsole console = new();
+    VMRunner runner = new(vm);
+    console.Input.InputAvailable += runner.Wake;
+    VMProcess process = vm.StartProcess(new VMProcessStartInfo(GetInstallPath(name)) { Console = console });
+    Task running = runner.Start();
+
+    if (!SpinWait.SpinUntil(() => console.Text.Contains("Ready"), 10_000)) {
+        Console.WriteLine($"FAIL {name}: the program didn't get ready.");
+        return false;
+    }
+
+    // It must wait now: neither read nothing, nor be told it's a deadlock.
+    Thread.Sleep(100);
+
+    if (process.HasExited) {
+        Console.WriteLine($"FAIL {name}: the program didn't wait for input: {console.Text}");
+        return false;
+    }
+
+    foreach (char key in "firzt\u007F\u007Fst\u001B[A\r")
+        console.Input.Type(key.ToString());
+
+    console.Input.Type("second\rthird\r\u00E9\U0001F424\rok\r\u001A\rfgets\rx\rab\rcd\r\u001A\r");
+
+    if (!WaitForExit(name, running, process))
+        return false;
+
+    if (!console.Text.Contains("firzt\b \b\b \bst\r\n") || !console.Text.EndsWith(Success, StringComparison.Ordinal)) {
+        Console.WriteLine($"FAIL {name}: unexpected output: {console.Text}");
+        return false;
+    }
+
+    Console.WriteLine($"PASS {name}: the program read what was typed.");
+    return true;
+}
+
+// HostPipes.exe is a pipe's server first, which the host connects to before it even
+// starts, then a client of a server the host created.
+static bool RunHostPipesTest(string name) {
+    const string Success = "All host pipe checks passed.\r\n";
+    VMDisk disk = new();
+    Install(disk, name + ".exe", GetInstallPath(name));
+    using VirtualMachine vm = new(Ram, disk, new CapturingConsole(4096));
+    TypingConsole console = new();
+    VMRunner runner = new(vm);
+
+    // Ends the host's side if the program fails before it does its part.
+    using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(20));
+    Task host = TalkAsync(vm, timeout.Token);
+    VMProcess process = vm.StartProcess(new VMProcessStartInfo(GetInstallPath(name)) { Console = console });
+    Task running = runner.Start();
+
+    if (!WaitForExit(name, running, process))
+        return false;
+
+    try {
+        host.GetAwaiter().GetResult();
+    } catch (Exception e) {
+        Console.WriteLine($"FAIL {name}: the host's side failed: {e}");
+        return false;
+    }
+
+    if (console.Text != Success) {
+        Console.WriteLine($"FAIL {name}: unexpected output: {console.Text}");
+        return false;
+    }
+
+    if (vm.Pipes.Names.Count != 0) {
+        Console.WriteLine($"FAIL {name}: pipes are left: {string.Join(", ", vm.Pipes.Names)}");
+        return false;
+    }
+
+    Console.WriteLine($"PASS {name}: the program and the host talked both ways.");
+    return true;
+
+    static async Task TalkAsync(VirtualMachine vm, CancellationToken token) {
+        byte[] buffer = new byte[8192];
+
+        await using VMPipeStream server = vm.Pipes.CreateServer(@"\\.\pipe\host-server");
+
+        await using (VMPipeStream client = await vm.Pipes.ConnectAsync("PULLET-HOST", cancellationToken: token)) {
+            await client.WriteAsync(Encoding.ASCII.GetBytes("ping"), token);
+            await client.WriteAsync(Encoding.ASCII.GetBytes("ping2"), token);
+
+            // A message at a time, and in two parts if the buffer is too small.
+            int count = await client.ReadAsync(buffer.AsMemory(0, 3), token);
+            Expect(count == 3 && !client.IsMessageComplete, "the first part of a message");
+            count = await client.ReadAsync(buffer, token);
+            Expect(count == 1 && buffer[0] == (byte)'g' && client.IsMessageComplete, "the rest of a message");
+
+            for (int i = 0; i < 16; i++) {
+                count = await client.ReadAsync(buffer, token);
+                Expect(count == 4096 && buffer.AsSpan(0, count).IndexOfAnyExcept((byte)i) < 0, $"block {i}");
+            }
+
+            // Nothing more comes: cancelling must leave the pipe usable.
+            using CancellationTokenSource soon = new(20);
+
+            try {
+                _ = await client.ReadAsync(buffer, soon.Token);
+                Expect(false, "cancelling a read");
+            } catch (OperationCanceledException) {
+                Expect(client.IsConnected, "still being connected after cancelling");
+            }
+        }
+
+        await server.WaitForConnectionAsync(token);
+        int read = await server.ReadAsync(buffer, token);
+        Expect(Encoding.ASCII.GetString(buffer, 0, read) == "hello", "the program's hello");
+        await Task.Delay(100, token);
+        await server.WriteAsync(Encoding.ASCII.GetBytes("world"), token);
+
+        // The program closes its end.
+        Expect(await server.ReadAsync(buffer, token) == 0, "the end of the pipe");
+
+        try {
+            await server.WriteAsync(buffer, token);
+            Expect(false, "a write failing after the program closed its end");
+        } catch (IOException) {
+            // As expected.
+        }
+    }
+
+    static void Expect(bool ok, string what) {
+        if (!ok)
+            throw new InvalidOperationException($"Failed: {what}.");
+    }
+}
+
+// DebugBreak.exe makes the VM throw. Run by a VMRunner, that must end it alone, while
+// ConsoleInput.exe next to it goes on waiting for input until it's terminated.
+static bool RunIsolationTest(string name) {
+    string other = name.EndsWith("64", StringComparison.Ordinal) ? "ConsoleInput64" : "ConsoleInput";
+
+    if (!File.Exists(other + ".exe")) {
+        Console.WriteLine($"FAIL {name}: {other}.exe hasn't been built.");
+        return false;
+    }
+
+    VMDisk disk = new();
+    Install(disk, name + ".exe", GetInstallPath(name));
+    Install(disk, other + ".exe", GetInstallPath(other));
+    using VirtualMachine vm = new(Ram, disk, new CapturingConsole(4096));
+    VMRunner runner = new(vm);
+    long pagesBefore = vm.CommittedPages;
+    VMProcess waiting = vm.StartProcess(new VMProcessStartInfo(GetInstallPath(other)) { Console = new TypingConsole() });
+    VMProcess breaking = vm.StartProcess(new VMProcessStartInfo(GetInstallPath(name)));
+    Task running = runner.Start();
+
+    if (!SpinWait.SpinUntil(() => breaking.HasExited, 10_000) || breaking.Failure is not VMBreakpointException || breaking.ExitCode != 0x80000003) {
+        Console.WriteLine($"FAIL {name}: it should have ended with a breakpoint, but: {breaking.Failure?.ToString() ?? "no failure"}, exit code {breaking.ExitCode:X}.");
+        return false;
+    }
+
+    Thread.Sleep(50);
+
+    if (waiting.HasExited) {
+        Console.WriteLine($"FAIL {name}: the program next to it ended too.");
+        return false;
+    }
+
+    vm.TerminateProcess(waiting, 0xC000013A);
+
+    if (!running.Wait(10_000) || waiting.ExitCode != 0xC000013A || !vm.Halted) {
+        Console.WriteLine($"FAIL {name}: terminating the program next to it didn't stop the runner.");
+        return false;
+    }
+
+    if (vm.CommittedPages != pagesBefore) {
+        Console.WriteLine($"FAIL {name}: the programs left {vm.CommittedPages - pagesBefore} pages committed.");
+        return false;
+    }
+
+    VMImageInfo info = vm.GetImageInfo(GetInstallPath(name));
+
+    if (info.Subsystem != VMSubsystem.WindowsConsole || info.IsDll || info.Bitness != (name.EndsWith("64", StringComparison.Ordinal) ? 64 : 32)) {
+        Console.WriteLine($"FAIL {name}: wrong image info: {info}.");
+        return false;
+    }
+
+    Console.WriteLine($"PASS {name} in a VMRunner: it ended alone.");
+    return true;
+}
+
+// Waits until the runner stops, and checks the program exited with 0.
+static bool WaitForExit(string name, Task running, VMProcess process) {
+    try {
+        if (!running.Wait(30_000)) {
+            Console.WriteLine($"FAIL {name}: it's still running after 30 seconds.");
+            return false;
+        }
+    } catch (AggregateException e) {
+        Console.WriteLine($"FAIL {name}: the runner failed: {e.InnerException}");
+        return false;
+    }
+
+    if (process.Failure is not null || process.UnhandledException is not null || process.ExitCode != 0) {
+        Console.WriteLine($"FAIL {name}: exit code {process.ExitCode:X}; {process.Failure?.ToString() ?? process.UnhandledException?.ToString()} " +
+            $"{(process.Console as TypingConsole)?.Text}");
+        return false;
+    }
+
     return true;
 }
 
@@ -569,5 +819,39 @@ internal sealed class CapturingConsole : IVMConsole {
 
         if (stream == VMStandardStream.Output && room > 0)
             captured.Write(data.Slice(0, Math.Min(room, data.Length)));
+    }
+}
+
+/// <summary>
+/// A console a test types in: records what the program writes, with the echo of what's typed.
+/// </summary>
+internal sealed class TypingConsole : IVMInteractiveConsole {
+    private readonly MemoryStream shown = new();
+
+    public TypingConsole() {
+        Input = new VMConsoleInput(echo => Show(Encoding.UTF8.GetBytes(echo)));
+    }
+
+    public VMConsoleInput Input { get; }
+
+    /// <summary>
+    /// What a terminal would have been sent so far.
+    /// </summary>
+    public string Text {
+        get {
+            lock (shown)
+                return Encoding.UTF8.GetString(shown.ToArray());
+        }
+    }
+
+    public bool HasInput => Input.HasInput;
+
+    public int Read(Span<byte> destination) => Input.Read(destination);
+
+    public void Write(VMStandardStream stream, ReadOnlySpan<byte> data) => Show(data);
+
+    private void Show(ReadOnlySpan<byte> data) {
+        lock (shown)
+            shown.Write(data);
     }
 }

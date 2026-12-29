@@ -79,6 +79,11 @@ namespace RuntimeSpy.DecompilerProjects.Managed.Decompilation {
         public const string PROTECTED_INTERNAL = "asmtree-protected-internal";
         public const string PUBLIC = "asmtree-public";
 
+        /// <summary>
+        /// A primitive type that code names with a keyword, such as string. CodeMirror's class for keywords.
+        /// </summary>
+        public const string PRIMITIVE = "keyword";
+
         // For the box next to the mouse only.
         public const string KEYWORD = "asm-tooltip-keyword";
         public const string PARAMETER = "asm-tooltip-parameter";

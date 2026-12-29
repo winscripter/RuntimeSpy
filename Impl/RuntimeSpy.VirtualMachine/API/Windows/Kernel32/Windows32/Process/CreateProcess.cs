@@ -20,10 +20,10 @@ using RuntimeSpy.VirtualMachine.Memory;
 
 namespace RuntimeSpy.VirtualMachine.API.Windows {
     // Starting processes. Every process runs in the same VM, from the VM's disk, sharing
-    // its console, its clock, its physical memory and the namespaces of named objects and
+    // its clock, its physical memory and the namespaces of named objects and
     // pipes; each has its own address space, handles and environment.
     //
-    // A process gets the console's standard handles, or with STARTF_USESTDHANDLES and
+    // A process shares its creator's console, and gets its standard handles, or with STARTF_USESTDHANDLES and
     // bInheritHandles, the creator's handles STARTUPINFO names. Other handles aren't
     // inherited. In a VM that runs one program only (SingleApplicationExecutor),
     // CreateProcess throws VMProcessCreationException out of the VM instead.
@@ -149,6 +149,7 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
 
             ProcessLaunch launch = new(imagePath, commandLine ?? applicationName!, newDirectory, variables) {
                 Suspended = (flags & CREATE_SUSPENDED) != 0,
+                Console = console,
             };
 
             // STARTUPINFO: dwFlags, then the standard handles at its end.

@@ -1,0 +1,64 @@
+.usage {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 90px;
+}
+
+.usage-header, .usage-axis {
+    display: flex;
+    flex: none;
+    justify-content: space-between;
+}
+
+.usage-header {
+    padding-bottom: 4px;
+}
+
+.usage-title {
+    font-weight: 600;
+}
+
+.usage-axis {
+    padding-top: 2px;
+    color: #a0a0a0;
+    font-size: 11px;
+}
+
+svg {
+    display: block;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    background: #1e1e1e;
+    border: 1px solid #3f3f46;
+    box-sizing: border-box;
+}
+
+path {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+}
+
+.usage-grid {
+    stroke: #333337;
+}
+
+.usage-line {
+    stroke: #3987e5;
+    stroke-width: 2px;
+    stroke-linejoin: round;
+}
+
+.usage-area {
+    fill: #3987e5;
+    fill-opacity: 0.15;
+}
+
+.usage-cursor {
+    stroke: #c8c8c8;
+}
+
+.usage-hit {
+    fill: transparent;
+}

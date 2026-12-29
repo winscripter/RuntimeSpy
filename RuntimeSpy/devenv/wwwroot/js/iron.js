@@ -1085,6 +1085,7 @@ function FeCreateEditor(o) {
         matchBrackets: true,
         autoCloseBrackets: true,
         styleActiveLine: true,
+        braceGuides: true,
         indentUnit: 2,
         tabSize: 2,
         extraKeys: {

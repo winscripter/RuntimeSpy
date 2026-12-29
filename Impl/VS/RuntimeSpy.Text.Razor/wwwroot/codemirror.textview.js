@@ -63,6 +63,7 @@ export function create(element, dotnet, initJson) {
         dragDrop: false,
         undoDepth: 1,
         styleActiveLine: true,
+        braceGuides: true,      // devenv/wwwroot/js/brace-guides.js; ignored without it
         matchBrackets: true,
         electricChars: false,
         smartIndent: false,

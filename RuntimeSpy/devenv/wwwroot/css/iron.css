@@ -603,6 +603,15 @@ html, body {
     border-width: 2px;
 }
 
+/* The dots between curly brackets (brace-guides.js) */
+.fe-brace-guide {
+    position: absolute;
+    z-index: 1;     /* above the active line, below the text */
+    width: 1px;
+    background: repeating-linear-gradient(#808080 0 1px, transparent 1px 4px);
+    pointer-events: none;
+}
+
 .cm-s-vs .cm-keyword, .cm-s-vs .cm-atom, .cm-s-vs .cm-tag {
     color: #569cd6;
 }
@@ -632,8 +641,17 @@ html, body {
 }
 
 .cm-s-vs .CodeMirror-matchingbracket {
-    background: #3a3d41;
-    color: #fff !important;
+    animation: cm-s-vs-matching-bracket 1s infinite;
+}
+
+@keyframes cm-s-vs-matching-bracket {
+    0%, 100% {
+        color: dodgerblue;
+    }
+
+    50% {
+        color: #fff;
+    }
 }
 
 .fe-tree {

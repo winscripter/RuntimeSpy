@@ -21,6 +21,7 @@ and Visual Studio.
 - Solution and project system built on top of the Visual Studio SDK
 - Help Viewer that can view CHM and HLP files (Compiled Help &amp; WinHelp, respectively)
 - Icons from Visual Studio 2017
+- Brace matching
 
 # Credits ❤️
 - Decompiler engine powered by [ILSpy](https://github.com/icsharpcode/ilspy)

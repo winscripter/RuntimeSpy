@@ -25,4 +25,7 @@ and Visual Studio.
 # Credits ❤️
 - Decompiler engine powered by [ILSpy](https://github.com/icsharpcode/ilspy)
 - Code editor powered by [CodeMirror](https://github.com/codemirror/codemirror)
+- In-memory file system implemented using [Zio](https://github.com/xoofx/zio)
+- Disassembler powered by [Iced](https://github.com/icedland/iced) (x86) and [AsmArm64](https://github.com/xoofx/asmarm64) (ARM64)
+- PE parser powered by [PeNet](https://github.com/secana/penet)
 - Lots of things would've taken decades to build. [Claude Code](https://claude.ai) helped build components that were impossible for one person.

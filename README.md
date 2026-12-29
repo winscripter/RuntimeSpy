@@ -1,7 +1,6 @@
-<center>
-	<h1>RuntimeSpy</h1>
-	<img src="media/QuickGlance.png">
-</center>
+<h1 align="center">RuntimeSpy</h1>
+<img src="media/QuickGlance.png" align="left">
+<img src="media/decompiling-example.gif" align="right">
 
 <hr />
 

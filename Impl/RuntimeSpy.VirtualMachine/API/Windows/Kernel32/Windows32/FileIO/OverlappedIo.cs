@@ -37,15 +37,15 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
     // does the starting thread's exit, as on Windows.
     public partial class WindowsMethods {
         // NTSTATUS values operations complete with.
-        private const uint STATUS_SUCCESS = 0;
-        private const uint STATUS_PENDING = 0x103;
-        private const uint STATUS_BUFFER_OVERFLOW = 0x80000005;
-        private const uint STATUS_END_OF_FILE = 0xC0000011;
-        private const uint STATUS_PIPE_DISCONNECTED = 0xC00000B0;
-        private const uint STATUS_PIPE_CLOSING = 0xC00000B1;
-        private const uint STATUS_PIPE_LISTENING = 0xC00000B3;
-        private const uint STATUS_CANCELLED = 0xC0000120;
-        private const uint STATUS_PIPE_BROKEN = 0xC000014B;
+        internal const uint STATUS_SUCCESS = 0;
+        internal const uint STATUS_PENDING = 0x103;
+        internal const uint STATUS_BUFFER_OVERFLOW = 0x80000005;
+        internal const uint STATUS_END_OF_FILE = 0xC0000011;
+        internal const uint STATUS_PIPE_DISCONNECTED = 0xC00000B0;
+        internal const uint STATUS_PIPE_CLOSING = 0xC00000B1;
+        internal const uint STATUS_PIPE_LISTENING = 0xC00000B3;
+        internal const uint STATUS_CANCELLED = 0xC0000120;
+        internal const uint STATUS_PIPE_BROKEN = 0xC000014B;
 
         private const uint ERROR_HANDLE_EOF = 38;
         private const uint ERROR_BROKEN_PIPE = 109;

@@ -16,9 +16,13 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
+using ClassicUI;
+using ClassicUI.Core;
+using Microsoft.AspNetCore.Components;
+
 namespace devenv.Layout {
     public partial class MainLayout {
-        private static MainLayout? instance;
+        static MainLayout? instance;
 
         public static MainLayout Instance {
             get => instance!;
@@ -29,6 +33,71 @@ namespace devenv.Layout {
             }
         }
 
+        #region ClassicUI
+
+        //
+        // ClassicUI
+        //
+
+        readonly List<RenderFragment> cuiRenderables = [];
+
+        ClassicTheme cuiTheme = ClassicTheme.Windows8;
+        string? cuiAccent = null;
+        bool cuiDark = false;
+        bool cuiAccentTitleBars = true;
+        bool cuiAccentBorders = true;
+        bool cuiAccentShell = true;
+
+        public ClassicTheme CuiTheme {
+            get => cuiTheme;
+            set {
+                cuiTheme = value;
+                StateHasChanged();
+            }
+        }
+
+        public string? CuiAccent {
+            get => cuiAccent;
+            set {
+                cuiAccent = value;
+                StateHasChanged();
+            }
+        }
+
+        public bool CuiDark {
+            get => cuiDark;
+            set {
+                cuiDark = value;
+                StateHasChanged();
+            }
+        }
+
+        public bool CuiAccentTitleBars {
+            get => cuiAccentTitleBars;
+            set {
+                cuiAccentTitleBars = value;
+                StateHasChanged();
+            }
+        }
+
+        public bool CuiAccentBorders {
+            get => cuiAccentBorders;
+            set {
+                cuiAccentBorders = value;
+                StateHasChanged();
+            }
+        }
+
+        public bool CuiAccentShell {
+            get => cuiAccentShell;
+            set {
+                cuiAccentShell = value;
+                StateHasChanged();
+            }
+        }
+
+        #endregion
+
         public bool ShowLockScreen { get; set; }
 
         public void Update() => StateHasChanged();
@@ -36,6 +105,13 @@ namespace devenv.Layout {
         protected override void OnAfterRender(bool firstRender) {
             if (firstRender) {
                 Instance = this;
+            }
+        }
+
+        public sealed class ScopedClassicUIComponents : IScopedClassicUIComponents {
+            public void Add(RenderFragment fragment) {
+                Instance.cuiRenderables.Add(fragment);
+                Instance.Update();
             }
         }
     }

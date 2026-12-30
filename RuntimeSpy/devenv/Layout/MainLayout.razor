@@ -1,6 +1,21 @@
-﻿@inherits LayoutComponentBase
+﻿@using ClassicUI
+@inherits LayoutComponentBase
 <div class="page">
+    <div class="cui-desktop-no-background">
+        <ApplyClassicUI Theme="cuiTheme"
+                        Accent="@cuiAccent"
+                        DarkMode="cuiDark"
+                        AccentTitleBars="cuiAccentTitleBars"
+                        AccentBorders="cuiAccentBorders"
+                        AccentShell="cuiAccentShell">
+            @foreach (RenderFragment renderable in cuiRenderables)
+            {
+                @renderable
+            }
+        </ApplyClassicUI>
+    </div>
     @Body
+    <RuntimeSpy.UI.Razor.Iron.IronNotificationArea />
     @if (ShowLockScreen) {
         <LockScreen />
     }

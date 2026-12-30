@@ -44,6 +44,12 @@ namespace RuntimeSpy.VirtualMachine.X86 {
         public void Retire() => Instructions++;
 
         /// <summary>
+        /// Counts instructions retired.
+        /// </summary>
+        /// <param name="count">How many.</param>
+        public void Retire(ulong count) => Instructions += count;
+
+        /// <summary>
         /// Lets time pass while no CPU does anything.
         /// </summary>
         /// <param name="cycles">How long, in cycles (nanoseconds).</param>

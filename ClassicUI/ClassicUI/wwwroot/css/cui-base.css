@@ -1,0 +1,772 @@
+/* ClassicUI base: structure and layout shared by every theme. Themes supply the look. */
+
+.cui-theme {
+    font-family: var(--cui-font);
+    font-size: var(--cui-font-size);
+    color: var(--cui-text);
+    line-height: normal;
+}
+
+.cui-theme :is([class^="cui-"], [class*=" cui-"]),
+.cui-theme :is([class^="cui-"], [class*=" cui-"])::before,
+.cui-theme :is([class^="cui-"], [class*=" cui-"])::after {
+    box-sizing: border-box;
+}
+
+/* Internal buttons start from nothing; each theme styles them. */
+.cui-raw {
+    appearance: none;
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+    text-align: inherit;
+    min-width: 0;
+    min-height: 0;
+}
+
+/* ---------- Icons ---------- */
+.cui-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    font-size: 13px;
+    line-height: 1;
+    object-fit: contain;
+    overflow: hidden;
+    font-style: normal;
+}
+
+.cui-icon-fallback {
+    border-radius: 2px;
+    background: var(--cui-accent);
+    color: var(--cui-accent-fg);
+    font-size: 0.65em;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+/* ---------- Windows ---------- */
+.cui-window-host {
+    display: contents;
+}
+
+.cui-window {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
+    color: var(--cui-text);
+    text-align: left;
+}
+
+.cui-window.cui-floating {
+    position: absolute;
+    max-width: none;
+}
+
+.cui-window.cui-maximized {
+    position: absolute;
+    inset: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: none;
+}
+
+.cui-window.cui-minimized {
+    display: none;
+}
+
+.cui-titlebar {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 4px;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    cursor: default;
+}
+
+.cui-title-icon {
+    flex: none;
+}
+
+.cui-title-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.cui-caption-buttons {
+    display: flex;
+    flex: none;
+    align-items: center;
+}
+
+.cui-cap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    cursor: default;
+}
+
+/* Caption glyphs are drawn with CSS; each theme sizes them through these variables. */
+.cui-glyph {
+    position: relative;
+    display: block;
+    width: var(--cui-glyph-w, 10px);
+    height: var(--cui-glyph-h, 10px);
+    pointer-events: none;
+}
+
+.cui-glyph::before,
+.cui-glyph::after {
+    position: absolute;
+    box-sizing: border-box;
+}
+
+.cui-cap-min .cui-glyph::before {
+    content: "";
+    left: 0;
+    right: var(--cui-glyph-min-right, 0);
+    top: var(--cui-glyph-min-top, 4.5px);
+    height: var(--cui-glyph-min-h, 1px);
+    background: currentColor;
+}
+
+.cui-cap-max .cui-glyph::before {
+    content: "";
+    inset: 0;
+    border: var(--cui-glyph-stroke, 1px) solid currentColor;
+    border-top-width: var(--cui-glyph-top, var(--cui-glyph-stroke, 1px));
+    border-radius: var(--cui-glyph-radius, 0);
+}
+
+.cui-cap-restore .cui-glyph::before,
+.cui-cap-restore .cui-glyph::after {
+    content: "";
+    width: calc(100% - var(--cui-glyph-restore-offset, 2px));
+    height: calc(100% - var(--cui-glyph-restore-offset, 2px));
+    border: var(--cui-glyph-stroke, 1px) solid currentColor;
+    border-top-width: var(--cui-glyph-top, var(--cui-glyph-stroke, 1px));
+    border-radius: var(--cui-glyph-radius, 0);
+}
+
+.cui-cap-restore .cui-glyph::before {
+    top: 0;
+    right: 0;
+    clip-path: polygon(0 0, 100% 0, 100% 100%,
+            calc(100% - var(--cui-glyph-restore-offset, 2px)) 100%,
+            calc(100% - var(--cui-glyph-restore-offset, 2px)) var(--cui-glyph-restore-offset, 2px),
+            0 var(--cui-glyph-restore-offset, 2px));
+}
+
+.cui-cap-restore .cui-glyph::after {
+    left: 0;
+    bottom: 0;
+}
+
+.cui-cap-close .cui-glyph::before,
+.cui-cap-close .cui-glyph::after {
+    content: "";
+    left: 50%;
+    top: 50%;
+    width: var(--cui-glyph-x-len, 13.5px);
+    height: var(--cui-glyph-x-stroke, 1px);
+    background: currentColor;
+    transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.cui-cap-close .cui-glyph::after {
+    transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.cui-glyph-help {
+    width: auto;
+    height: auto;
+    font-weight: bold;
+    line-height: 1;
+}
+
+.cui-window-client {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    background: var(--cui-face);
+}
+
+.cui-window-menubar,
+.cui-window-toolbar,
+.cui-window-statusbar {
+    flex: none;
+}
+
+.cui-window-body {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+/* Resize handles (floating windows) */
+.cui-resize {
+    position: absolute;
+    z-index: 3;
+}
+
+.cui-resize-n { top: -4px; left: 8px; right: 8px; height: 8px; cursor: n-resize; }
+.cui-resize-s { bottom: -4px; left: 8px; right: 8px; height: 8px; cursor: s-resize; }
+.cui-resize-e { right: -4px; top: 8px; bottom: 8px; width: 8px; cursor: e-resize; }
+.cui-resize-w { left: -4px; top: 8px; bottom: 8px; width: 8px; cursor: w-resize; }
+.cui-resize-ne { right: -4px; top: -4px; width: 12px; height: 12px; cursor: ne-resize; }
+.cui-resize-nw { left: -4px; top: -4px; width: 12px; height: 12px; cursor: nw-resize; }
+.cui-resize-se { right: -4px; bottom: -4px; width: 12px; height: 12px; cursor: se-resize; }
+.cui-resize-sw { left: -4px; bottom: -4px; width: 12px; height: 12px; cursor: sw-resize; }
+
+/* ---------- Desktop ---------- */
+.cui-desktop-no-background {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    z-index: 200;
+    pointer-events: none;
+    height: 100vh;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+/* The overlay lets clicks through to the page; the windows on it must take them back
+   (pointer-events is inherited, so without this the windows are click-through too). */
+.cui-desktop-no-background .cui-window,
+.cui-desktop-no-background .cui-menu {
+    pointer-events: auto;
+}
+
+.cui-desktop {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--cui-wallpaper, var(--cui-desktop-bg, #3a6ea5));
+    background-size: cover;
+    background-position: center;
+}
+
+.cui-desktop-workarea {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+}
+
+.cui-desktop.cui-has-taskbar > .cui-desktop-workarea {
+    bottom: var(--cui-taskbar-height, 40px);
+}
+
+.cui-desktop > .cui-taskbar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.cui-desktop-icons {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 4px;
+    padding: 6px;
+    pointer-events: none;
+}
+
+.cui-desktop-icon {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    width: 76px;
+    padding: 3px 2px;
+    color: #fff;
+    text-align: center;
+    cursor: default;
+    user-select: none;
+    outline: none;
+    border: 1px solid transparent;
+}
+
+.cui-desktop-icon .cui-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 28px;
+}
+
+.cui-desktop-icon .cui-icon-fallback {
+    font-size: 16px;
+    border-radius: 4px;
+}
+
+.cui-desktop-icon-label {
+    padding: 0 2px;
+    line-height: 1.25;
+    word-break: break-word;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.cui-desktop-icon:focus .cui-desktop-icon-label {
+    background: var(--cui-highlight);
+    color: var(--cui-highlight-text);
+    text-shadow: none;
+}
+
+/* ---------- Popups & menus ---------- */
+.cui-popup-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    background: transparent;
+}
+
+.cui-menu {
+    position: absolute;
+    z-index: 9001;
+    display: flex;
+    flex-direction: column;
+    min-width: 160px;
+    color: var(--cui-text);
+    text-align: left;
+    white-space: nowrap;
+    cursor: default;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.cui-menu-static {
+    position: relative;
+    display: inline-flex;
+    z-index: auto;
+    vertical-align: top;
+}
+
+.cui-contextmenu {
+    position: fixed;
+}
+
+.cui-contextmenu-target {
+    display: contents;
+}
+
+.cui-menu-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    outline: none;
+}
+
+.cui-menu-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 22px;
+    align-self: stretch;
+}
+
+.cui-menu-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.cui-menu-shortcut {
+    flex: none;
+    margin-left: 24px;
+}
+
+.cui-menu-arrow {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 14px;
+    margin-left: 8px;
+}
+
+.cui-menu-arrow::before {
+    content: "";
+    border: 4px solid transparent;
+    border-left-color: currentColor;
+    border-right-width: 0;
+}
+
+.cui-menu-checkmark {
+    display: block;
+    width: 5px;
+    height: 9px;
+    margin-top: -2px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.cui-menu-item.cui-default .cui-menu-text {
+    font-weight: bold;
+}
+
+.cui-submenu {
+    display: none;
+    left: 100%;
+    top: -3px;
+}
+
+.cui-menu-item:not(.cui-disabled):hover > .cui-submenu,
+.cui-menu-item:not(.cui-disabled):focus-within > .cui-submenu {
+    display: flex;
+}
+
+/* ---------- Menu bar ---------- */
+.cui-menubar {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.cui-menubar-item {
+    position: relative;
+    z-index: 9001;
+    display: flex;
+    align-items: center;
+    cursor: default;
+}
+
+.cui-menubar-item > .cui-dropdown {
+    top: 100%;
+    left: 0;
+}
+
+/* ---------- Taskbar & Start menu ---------- */
+.cui-taskbar {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: stretch;
+    height: var(--cui-taskbar-height, 40px);
+    user-select: none;
+    -webkit-user-select: none;
+    isolation: isolate;
+}
+
+.cui-taskbar-main {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: stretch;
+    min-width: 0;
+}
+
+.cui-taskbar-buttons {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: stretch;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.cui-taskbar-button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: 0 1 160px;
+    min-width: 0;
+    overflow: hidden;
+    cursor: default;
+}
+
+.cui-taskbar-title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.cui-start-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    flex: none;
+    cursor: default;
+}
+
+.cui-start-logo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 1px;
+    width: 16px;
+    height: 16px;
+    flex: none;
+}
+
+.cui-start-logo > i {
+    display: block;
+    background: currentColor;
+}
+
+.cui-tray {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 6px;
+}
+
+.cui-clock {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.25;
+    white-space: nowrap;
+    cursor: default;
+}
+
+.cui-start-menu {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    z-index: 9001;
+    display: flex;
+    min-width: 240px;
+    max-height: 80vh;
+    color: var(--cui-text);
+    text-align: left;
+    isolation: isolate;
+}
+
+.cui-start-banner {
+    display: none;
+}
+
+.cui-start-main {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+}
+
+.cui-start-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+}
+
+.cui-start-avatar.cui-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 20px;
+}
+
+.cui-start-body {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.cui-start-items,
+.cui-start-side {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.cui-start-items {
+    flex: 1 1 auto;
+}
+
+.cui-start-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    flex: none;
+}
+
+.cui-start-menu .cui-menu-item {
+    cursor: default;
+}
+
+/* ---------- Ribbon ---------- */
+.cui-ribbon {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+    -webkit-user-select: none;
+    --cui-ribbon-content-h: 66px;
+}
+
+.cui-ribbon-tabstrip {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+}
+
+.cui-ribbon-tab,
+.cui-ribbon-app {
+    white-space: nowrap;
+    cursor: default;
+}
+
+.cui-ribbon-panel {
+    display: flex;
+}
+
+.cui-ribbon.cui-collapsed .cui-ribbon-panel {
+    display: none;
+}
+
+.cui-ribbon-tabpanel {
+    display: flex;
+    align-items: stretch;
+    gap: 3px;
+    width: 100%;
+    padding: 3px;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.cui-ribbon-group {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    padding: 2px 3px 0;
+}
+
+.cui-ribbon-group-content {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 0 2px;
+    height: var(--cui-ribbon-content-h);
+}
+
+.cui-ribbon-group-title {
+    flex: none;
+    padding: 1px 4px 2px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.cui-ribbon-button {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 2px 5px;
+    white-space: nowrap;
+    cursor: default;
+}
+
+.cui-ribbon-button.cui-large {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 2px;
+    height: 100%;
+    min-width: 44px;
+    padding: 3px 4px;
+}
+
+.cui-ribbon-button.cui-large .cui-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 26px;
+}
+
+.cui-ribbon-button.cui-large .cui-ribbon-label {
+    max-width: 72px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+}
+
+.cui-ribbon-button:disabled {
+    opacity: 0.45;
+}
+
+.cui-ribbon-appmenu {
+    top: 100%;
+    left: 0;
+}
+
+/* ---------- Tab control ---------- */
+.cui-tabcontrol {
+    display: flex;
+    flex-direction: column;
+}
+
+.cui-tabstrip {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+}
+
+.cui-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    cursor: default;
+}
+
+.cui-tabpanel {
+    position: relative;
+    flex: 1 1 auto;
+}
+
+/* ---------- Status bar ---------- */
+.cui-statusbar {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    min-height: 22px;
+    user-select: none;
+}
+
+.cui-statusbar-panel {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 4px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+/* ---------- Group box ---------- */
+.cui-groupbox {
+    min-width: 0;
+}

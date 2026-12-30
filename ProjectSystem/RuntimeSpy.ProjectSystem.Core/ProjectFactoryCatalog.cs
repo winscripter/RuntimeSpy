@@ -126,7 +126,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
     /// </summary>
     [Export(typeof(ProjectFactoryCatalog))]
     public class ProjectFactoryCatalog {
-        readonly Lazy<IVsProjectFactory, ProjectFactoryMetadata>[] factories;
+        readonly List<Lazy<IVsProjectFactory, ProjectFactoryMetadata>> factories;
 
         /// <summary>
         /// Creates the catalog from the exported factories.
@@ -134,7 +134,20 @@ namespace RuntimeSpy.ProjectSystem.Core {
         /// <param name="factories">The factories and their metadata.</param>
         [ImportingConstructor]
         public ProjectFactoryCatalog([ImportMany] IEnumerable<Lazy<IVsProjectFactory, ProjectFactoryMetadata>> factories) {
-            this.factories = factories.ToArray();
+            this.factories = factories.ToList();
+        }
+
+        /// <summary>
+        /// Registers a factory without MEF, for example from an extension of the IDE.
+        /// </summary>
+        /// <param name="factory">The factory.</param>
+        /// <param name="metadata">Its project type, file extension...</param>
+        /// <exception cref="ArgumentException">The project type is registered already.</exception>
+        public void Register(IVsProjectFactory factory, ProjectFactoryMetadata metadata) {
+            if (TryGetRegistration(metadata.ProjectType, out _)) {
+                throw new ArgumentException($"The project type {metadata.ProjectType:B} is registered already", nameof(metadata));
+            }
+            factories.Add(new Lazy<IVsProjectFactory, ProjectFactoryMetadata>(() => factory, metadata));
         }
 
         /// <summary>

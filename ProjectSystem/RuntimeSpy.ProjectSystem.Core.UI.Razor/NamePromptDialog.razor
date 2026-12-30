@@ -1,0 +1,50 @@
+@using RuntimeSpy.ProjectSystem.Core
+@using RuntimeSpy.UI.Razor.Iron
+
+<form class="name-prompt" data-fe-local-keys @onsubmit="AcceptAsync" @onkeydown="OnKeyDownAsync">
+    <label>
+        @Label
+        <input spellcheck="false" onfocus="this.select()" @ref="input" @bind="value" @bind:event="oninput" />
+    </label>
+    <p class="name-prompt-error">@StoragePaths.ValidateName(value)</p>
+    <div class="name-prompt-buttons">
+        <button type="submit" class="fe-simple-btn" disabled="@(StoragePaths.ValidateName(value) is not null)">Add</button>
+        <button type="button" class="fe-simple-btn" @onclick="CloseAsync">Cancel</button>
+    </div>
+</form>
+
+@code {
+    ElementReference input;
+    string value = "";
+
+    [Parameter]
+    public string Label { get; set; } = "";
+
+    [Parameter]
+    public string InitialValue { get; set; } = "";
+
+    [Parameter]
+    public Action<string>? OnResult { get; set; }
+
+    [CascadingParameter]
+    public IronWindow? Window { get; set; }
+
+    protected override void OnInitialized() => value = InitialValue;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender) {
+        if (firstRender) {
+            await input.FocusAsync();
+        }
+    }
+
+    async Task AcceptAsync() {
+        if (StoragePaths.ValidateName(value) is null) {
+            OnResult?.Invoke(value);
+            await CloseAsync();
+        }
+    }
+
+    Task OnKeyDownAsync(KeyboardEventArgs e) => e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+
+    Task CloseAsync() => Window?.CloseAsync() ?? Task.CompletedTask;
+}

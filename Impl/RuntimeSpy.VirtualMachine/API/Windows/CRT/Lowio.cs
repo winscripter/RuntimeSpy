@@ -196,6 +196,11 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
 
             ulong count = 0;
 
+            if (NeedsConsoleInput(crtStream)) {
+                WaitForConsoleString(crtStream, str, (ulong)(numChars - 1));
+                return 0;
+            }
+
             while (count < (ulong)(numChars - 1)) {
                 int c = ReadCrtByte(crtStream);
 
@@ -215,6 +220,40 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
 
             WriteByte(str + count, 0);
             return str;
+        }
+
+        /// <summary>
+        /// fgets on the console, once the user finishes a line. The thread blocks, and gets the
+        /// result when it goes on.
+        /// </summary>
+        private void WaitForConsoleString(CrtStream stream, ulong str, ulong maxChars) {
+            ulong count = 0;
+            bool failed = false;
+
+            WaitForConsole(() => {
+                while (count < maxChars) {
+                    if (NeedsConsoleInput(stream))
+                        return false;
+
+                    int c = ReadCrtByte(stream);
+
+                    if (c < 0) {
+                        failed = count == 0 || stream.Error;
+                        break;
+                    }
+
+                    WriteByte(str + count, (byte)c);
+                    count++;
+
+                    if (c == '\n')
+                        break;
+                }
+
+                if (!failed)
+                    WriteByte(str + count, 0);
+
+                return true;
+            }, () => failed ? 0 : str);
         }
 
         /// <summary>

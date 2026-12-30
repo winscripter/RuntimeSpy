@@ -1,0 +1,24 @@
+@namespace ClassicUI
+
+<div class="cui-desktop-icon @Class" tabindex="0" role="button" title="@Title"
+     @ondblclick="OnOpen" @onkeydown="OnKeyDownAsync" @attributes="AdditionalAttributes">
+    <ClassicIcon Value="@Icon" Fallback="@(Text is { Length: > 0 } ? Text[..1] : null)" Class="cui-desktop-icon-image" />
+    <span class="cui-desktop-icon-label">@Text</span>
+</div>
+
+@code {
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public EventCallback OnOpen { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await OnOpen.InvokeAsync();
+    }
+}

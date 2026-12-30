@@ -3005,6 +3005,42 @@ namespace RuntimeSpy.VirtualMachine.ABI {
             registers.Esp = Win32Memory.Add(esp, 24);
         }
 
+        public static void Invoke_ReadConsoleA(WindowsMethods host, IVMABIWin32Registers registers, GuestMemory memory) {
+            uint esp = registers.Esp;
+            ulong raw0 = Win32Memory.ReadUInt32(memory, Win32Memory.Add(esp, 4));
+            ulong arg0 = raw0;
+            ulong raw1 = Win32Memory.ReadUInt32(memory, Win32Memory.Add(esp, 8));
+            ulong arg1 = raw1;
+            ulong raw2 = Win32Memory.ReadUInt32(memory, Win32Memory.Add(esp, 12));
+            uint arg2 = unchecked((uint)raw2);
+            ulong raw3 = Win32Memory.ReadUInt32(memory, Win32Memory.Add(esp, 16));
+            ulong arg3 = raw3;
+            ulong raw4 = Win32Memory.ReadUInt32(memory, Win32Memory.Add(esp, 20));
+            ulong arg4 = raw4;
+            bool result = host.ReadConsoleA(arg0, arg1, arg2, arg3, arg4);
+            registers.Eax = result ? 1u : 0u;
+            registers.Eip = Win32Memory.ReadUInt32(memory, esp);
+            registers.Esp = Win32Memory.Add(esp, 24);
+        }
+
+        public static void Invoke_ReadConsoleW(WindowsMethods host, IVMABIWin32Registers registers, GuestMemory memory) {
+            uint esp = registers.Esp;
+            ulong raw0 = Win32Memory.ReadUInt32(memory, Win32Memory.Add(esp, 4));
+            ulong arg0 = raw0;
+            ulong raw1 = Win32Memory.ReadUInt32(memory, Win32Memory.Add(esp, 8));
+            ulong arg1 = raw1;
+            ulong raw2 = Win32Memory.ReadUInt32(memory, Win32Memory.Add(esp, 12));
+            uint arg2 = unchecked((uint)raw2);
+            ulong raw3 = Win32Memory.ReadUInt32(memory, Win32Memory.Add(esp, 16));
+            ulong arg3 = raw3;
+            ulong raw4 = Win32Memory.ReadUInt32(memory, Win32Memory.Add(esp, 20));
+            ulong arg4 = raw4;
+            bool result = host.ReadConsoleW(arg0, arg1, arg2, arg3, arg4);
+            registers.Eax = result ? 1u : 0u;
+            registers.Eip = Win32Memory.ReadUInt32(memory, esp);
+            registers.Esp = Win32Memory.Add(esp, 24);
+        }
+
         public static void Invoke_WriteConsoleW(WindowsMethods host, IVMABIWin32Registers registers, GuestMemory memory) {
             uint esp = registers.Esp;
             ulong raw0 = Win32Memory.ReadUInt32(memory, Win32Memory.Add(esp, 4));
@@ -7013,6 +7049,12 @@ namespace RuntimeSpy.VirtualMachine.ABI {
                 case "WriteConsoleA":
                     Invoke_WriteConsoleA(host, registers, memory);
                     return true;
+                case "ReadConsoleA":
+                    Invoke_ReadConsoleA(host, registers, memory);
+                    return true;
+                case "ReadConsoleW":
+                    Invoke_ReadConsoleW(host, registers, memory);
+                    return true;
                 case "WriteConsoleW":
                     Invoke_WriteConsoleW(host, registers, memory);
                     return true;
@@ -8084,6 +8126,8 @@ namespace RuntimeSpy.VirtualMachine.ABI {
                 case "lstrlenA":
                 case "lstrlenW":
                 case "WriteConsoleA":
+                case "ReadConsoleA":
+                case "ReadConsoleW":
                 case "WriteConsoleW":
                 case "cosh":
                 case "cos":

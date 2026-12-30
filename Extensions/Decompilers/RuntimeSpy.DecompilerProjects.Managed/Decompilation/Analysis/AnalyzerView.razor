@@ -1,0 +1,223 @@
+@* The content of the Analyzer window. *@
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+@using RuntimeSpy.UI.Razor.Iron
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject IronRuntime Iron
+
+<div class="analyzer" tabindex="0" role="tree" aria-label="Analyzer" @ref="element" @onkeydown="OnKeyAsync">
+    @if (rows.Count == 0)
+    {
+        <div class="analyzer-empty">To find out where a type or member is used, right-click it in Solution Explorer or in decompiled code, and choose Analyze.</div>
+    }
+    <Virtualize Items="rows" ItemSize="ROW_HEIGHT" OverscanCount="10" Context="node">
+        <div @key="node" class="analyzer-row @(node == Tree.Selected ? "analyzer-selected" : "")" style="padding-left: @(4 + (node.Depth * 16))px"
+             role="treeitem" aria-level="@(node.Depth + 1)" aria-selected="@(node == Tree.Selected ? "true" : "false")"
+             @onmousedown="() => Tree.Selected = node" @onclick="e => OnClickAsync(node, e)" @oncontextmenu="e => ShowMenuAsync(node, e)" @oncontextmenu:preventDefault>
+            <span class="analyzer-twist" @onclick="node.ToggleAsync" @onclick:stopPropagation="true">@(!node.IsExpandable ? "" : node.IsExpanded ? "▾" : "▸")</span>
+            @switch (node)
+            {
+                case AnalyzedItemNode { Item: AnalyzedItem item }:
+                    <img src="@AsmIcons.Of(item.Kind, item.Accessibility)" width="16" height="16" alt="" draggable="false" />
+                    <span class="analyzer-name" title="@TooltipOf(item)">@if (item.TypeName is not null)
+                    {<span class="@item.TypeClasses">@item.TypeName</span>@("." )}<span class="@AsmClasses.Of(item.Kind) @AsmClasses.Of(item.Accessibility)">@item.Name</span></span>
+                    <span class="analyzer-dim">@item.Namespace</span>
+                    break;
+                case AnalyzedItemNode loading:
+                    <span class="analyzer-name">@loading.Title</span>
+                    break;
+                case AnalysisNode analysis:
+                    <span>@analysis.Label</span>
+                    @if (analysis.Count is int count)
+                    {
+                        <span class="analyzer-dim">@($"({count:N0}{(analysis.IsTruncated ? "+" : "")})")</span>
+                    }
+                    break;
+                case MessageNode message:
+                    @if (message.Kind == MessageKind.Progress)
+                    {
+                        <span class="analyzer-spinner"></span>
+                    }
+                    <span class="@(message.Kind == MessageKind.Error ? "analyzer-error" : "analyzer-dim")" title="@message.Text">@message.Text</span>
+                    @if (message.Kind == MessageKind.Progress)
+                    {
+                        <button type="button" class="analyzer-cancel" @onclick="message.Parent!.Cancel" @onclick:stopPropagation="true">Cancel</button>
+                    }
+                    break;
+            }
+        </div>
+    </Virtualize>
+</div>
+
+@code {
+    // The height of .analyzer-row
+    const int ROW_HEIGHT = 20;
+
+    ElementReference element;
+    IJSObjectReference? module;
+    List<AnalyzerNode> rows = [];
+    AnalyzerNode? shownSelection;
+    bool isDisposed;
+
+    [Parameter, EditorRequired] public AnalyzerTree Tree { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        Tree.Changed += OnChanged;
+        rows = Tree.GetVisibleNodes();
+        shownSelection = Tree.Selected;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", WorkerDecompilerEngine.MODULE);
+            if (!isDisposed)
+            {
+                await module.InvokeVoidAsync("attachList", element);
+            }
+        }
+    }
+
+    void OnChanged() => _ = InvokeAsync(async () =>
+    {
+        if (isDisposed)
+        {
+            return;
+        }
+        rows = Tree.GetVisibleNodes();
+        if (Tree.Selected is not null && !rows.Contains(Tree.Selected))
+        {
+            // It was below what is now collapsed, or was replaced by the results.
+            AnalyzerNode? shown = Tree.Selected;
+            while (shown is not null && !rows.Contains(shown))
+            {
+                shown = shown.Parent;
+            }
+            Tree.Selected = shown;
+        }
+        StateHasChanged();
+        if (Tree.Selected != shownSelection)
+        {
+            await RevealSelectionAsync();
+        }
+    });
+
+    async Task RevealSelectionAsync()
+    {
+        shownSelection = Tree.Selected;
+        int index = shownSelection is null ? -1 : rows.IndexOf(shownSelection);
+        if (index >= 0 && module is not null && !isDisposed)
+        {
+            await module.InvokeVoidAsync("revealRow", element, index * ROW_HEIGHT, ROW_HEIGHT);
+        }
+    }
+
+    Task OnClickAsync(AnalyzerNode node, MouseEventArgs e)
+    {
+        shownSelection = node;      // the user sees it, so there is no need to scroll
+        // The second click of a double-click would undo the first.
+        return e.Detail > 1 ? Task.CompletedTask : ActivateAsync(node, e.CtrlKey || e.MetaKey);
+    }
+
+    Task ActivateAsync(AnalyzerNode node, bool newTab) => node switch
+    {
+        AnalyzedItemNode item => TryAsync(() => item.OpenAsync(newTab)),
+        AnalysisNode analysis => analysis.ToggleAsync(),
+        _ => Task.CompletedTask
+    };
+
+    async Task OnKeyAsync(KeyboardEventArgs e)
+    {
+        if (Tree.Selected is not AnalyzerNode node)
+        {
+            return;
+        }
+        int index = rows.IndexOf(node);
+        switch (e.Key)
+        {
+            case "ArrowDown" when index < rows.Count - 1:
+                Tree.Selected = rows[index + 1];
+                break;
+            case "ArrowUp" when index > 0:
+                Tree.Selected = rows[index - 1];
+                break;
+            case "ArrowRight" when node is { IsExpandable: true, IsExpanded: false }:
+                await node.ToggleAsync();
+                break;
+            case "ArrowRight" when node.IsExpanded && node.Children.Count > 0:
+                Tree.Selected = node.Children[0];
+                break;
+            case "ArrowLeft" when node.IsExpanded:
+                await node.ToggleAsync();
+                break;
+            case "ArrowLeft" when node.Parent is not null:
+                Tree.Selected = node.Parent;
+                break;
+            case "Enter":
+                await ActivateAsync(node, e.CtrlKey);
+                break;
+            case "Delete":
+                Tree.Remove(node);
+                break;
+        }
+        await RevealSelectionAsync();
+    }
+
+    Task ShowMenuAsync(AnalyzerNode node, MouseEventArgs e)
+    {
+        List<IronMenuItem> menu = [];
+        if (node is AnalyzedItemNode { Item: AnalyzedItem analyzed } item)
+        {
+            menu.Add(new IronMenuItem("Open", () => TryAsync(() => item.OpenAsync(false))));
+            menu.Add(new IronMenuItem("Open in New Tab", () => TryAsync(() => item.OpenAsync(true))));
+            if (item.Parent is not null)
+            {
+                menu.Add(new IronMenuItem("Analyze", () => Tree.AddAsync(item.Source, item.Path, item.Token, analyzed.Name)));
+            }
+            menu.Add(IronMenuItem.Separator);
+        }
+        else if (node is AnalysisNode analysis)
+        {
+            menu.Add(new IronMenuItem("Search Again", analysis.SearchAsync));
+            menu.Add(IronMenuItem.Separator);
+        }
+        if (node.Parent is null)
+        {
+            menu.Add(new IronMenuItem("Remove", () => Tree.Remove(node)) { Shortcut = "Del" });
+        }
+        menu.Add(new IronMenuItem("Remove All", Tree.Clear));
+        return Iron.ShowContextMenuAsync(e.ClientX, e.ClientY, menu);
+    }
+
+    static async Task TryAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            _ = IronMessageBox.ShowAsync(ex.Message, "RuntimeSpy", IronMessageBoxButtons.OK, IronMessageBoxIcon.Error);
+        }
+    }
+
+    static string TooltipOf(AnalyzedItem item)
+    {
+        string type = item.TypeName is null ? "" : item.TypeName + ".";
+        string scope = item.Namespace.Length == 0 ? "" : item.Namespace + ".";
+        return $"{scope}{type}{item.Name}\n{item.Path}";
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        isDisposed = true;
+        Tree.Changed -= OnChanged;
+        if (module is not null)
+        {
+            await module.DisposeAsync();
+        }
+    }
+}

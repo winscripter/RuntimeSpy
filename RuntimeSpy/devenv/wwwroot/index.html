@@ -10,8 +10,11 @@
     <link rel="stylesheet" href="css/app.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
     <link rel="stylesheet" href="css/xterm.css" />
-    <link rel="icon" type="image/png" href="favicon.png" />
+    <!-- MethodFriend of RuntimeSpy.ImageCatalog; the PNG is for browsers without SVG icons -->
+    <link rel="icon" type="image/png" sizes="16x16" href="favicon.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg" />
     <link href="devenv.styles.css" rel="stylesheet" />
+    <link rel="stylesheet" href="_content/ClassicUI/css/cui10.css" />
     <link rel="stylesheet" href="css/iron.css" />
     <script type="importmap"></script>
 </head>
@@ -32,7 +35,7 @@
     </div>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/csharp/csharp.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
@@ -40,10 +43,12 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+    <script src="js/brace-guides.js"></script>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
     <script src="js/dom.js"></script>
     <script src="js/iron.js"></script>
     <script src="js/iron-blazor-ext.js"></script>
+    <script src="js/scripteng.js"></script>
     <script src="js/xterm.js"></script>
     <script src="js/xterm-bind.js"></script>
 </body>

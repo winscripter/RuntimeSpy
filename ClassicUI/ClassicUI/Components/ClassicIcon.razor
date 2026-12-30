@@ -1,0 +1,33 @@
+@namespace ClassicUI
+
+@*
+    Renders an icon given as a string: an image URL (anything containing '/' or '.', or a data: URI)
+    becomes an <img>; anything else (an emoji, a symbol) is rendered as text.
+*@
+
+@if (!string.IsNullOrEmpty(Value))
+{
+    if (IsImage)
+    {
+        <img class="cui-icon @Class" src="@Value" alt="" draggable="false" />
+    }
+    else
+    {
+        <span class="cui-icon cui-icon-text @Class" aria-hidden="true">@Value</span>
+    }
+}
+else if (!string.IsNullOrEmpty(Fallback))
+{
+    <span class="cui-icon cui-icon-fallback @Class" aria-hidden="true">@Fallback</span>
+}
+
+@code {
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public string? Fallback { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private bool IsImage =>
+        Value!.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ||
+        Value.Contains('/') ||
+        (Value.Contains('.') && !Value.Any(char.IsWhiteSpace));
+}

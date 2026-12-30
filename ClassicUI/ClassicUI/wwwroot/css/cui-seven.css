@@ -1,0 +1,875 @@
+/* ClassicUI - Windows 7: Aero (glass) and Basic (opaque). The accent color tints the glass. */
+
+@scope (.cui-fam-seven) to (.cui-theme) {
+
+    :scope {
+        --cui-font: "Segoe UI", Tahoma, sans-serif;
+        --cui-font-size: 12px;
+        --cui-text: #000;
+        --cui-face: #f0f0f0;
+        --cui-window-bg: #fff;
+        --cui-highlight: #3399ff;
+        --cui-highlight-text: #fff;
+        --cui-gray-text: #6d6d6d;
+        --cui-accent: #74b8fc;
+        --cui-accent-light: #b4d8fd;
+        --cui-accent-dark: #2e6fb5;
+        --cui-accent-fg: #000;
+        --cui-taskbar-height: 40px;
+        --cui-window-anim-duration: 0.3s;
+        --cui-window-close-duration: 0.2s;
+        --cui-window-anim-scale: 0.9;
+        --cui-window-anim-easing: cubic-bezier(0.2, 0.8, 0.3, 1);
+        --cui-desktop-bg:
+            radial-gradient(ellipse 60% 45% at 62% 42%, rgba(255, 255, 255, 0.35), transparent 70%),
+            radial-gradient(ellipse at 65% 40%, #4fb0e8 0, #1b6fb8 40%, #0b3d7e 75%, #062347 100%);
+
+        --cui-glyph-w: 10px;
+        --cui-glyph-h: 8px;
+        --cui-glyph-stroke: 1px;
+        --cui-glyph-top: 3px;
+        --cui-glyph-min-top: 5px;
+        --cui-glyph-min-h: 3px;
+        --cui-glyph-min-right: 1px;
+        --cui-glyph-x-len: 12px;
+        --cui-glyph-x-stroke: 2.5px;
+        --cui-glyph-restore-offset: 2px;
+
+        /* Glass layers: highlight streaks over the tinted frame color. */
+        --seven-glass-streaks:
+            linear-gradient(115deg, transparent 0 28%, rgba(255, 255, 255, 0.2) 29% 33%, transparent 34% 41%, rgba(255, 255, 255, 0.14) 42% 46%, transparent 47%),
+            linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.1) 40px, rgba(255, 255, 255, 0.05));
+        --seven-frame: color-mix(in srgb, var(--cui-accent) 55%, rgba(120, 150, 180, 0.15));
+        --seven-frame-inactive: color-mix(in srgb, var(--cui-accent) 22%, rgba(225, 232, 240, 0.55));
+        --seven-shell: color-mix(in srgb, var(--cui-accent) 30%, rgba(20, 34, 52, 0.62));
+        --seven-blur: blur(7px) saturate(1.3);
+        --seven-btn: linear-gradient(180deg, #f2f2f2 0%, #ebebeb 50%, #dddddd 51%, #cfcfcf 100%);
+        --seven-btn-hover: linear-gradient(180deg, #eaf6fd 0%, #d9f0fc 50%, #bee6fd 51%, #a7d9f5 100%);
+        --seven-btn-press: linear-gradient(180deg, #e5f4fc 0%, #c4e5f6 50%, #98d1ef 51%, #68b3db 100%);
+        --seven-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z'/%3E%3C/svg%3E");
+    }
+
+    :scope.cui-win7-basic {
+        --cui-accent: #6d9bd1;
+        --cui-accent-light: #a9c6e6;
+        --cui-accent-dark: #3d6aa3;
+        --cui-window-anim-duration: 0s;
+        --cui-window-close-duration: 0s;
+        --seven-frame: linear-gradient(180deg,
+                color-mix(in srgb, var(--cui-accent) 40%, white) 0,
+                color-mix(in srgb, var(--cui-accent) 62%, white) 30px,
+                color-mix(in srgb, var(--cui-accent) 55%, white) 100%);
+        --seven-frame-inactive: linear-gradient(180deg, #e9eef4, #dfe6ee);
+        --seven-shell: linear-gradient(180deg, #5d82b0 0, #3f6090 50%, #30507c 51%, #3a5c88 100%);
+        --seven-glass-streaks: linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 30px);
+        --seven-blur: none;
+    }
+
+    /* ---------- Window ---------- */
+    .cui-window {
+        isolation: isolate;
+        padding: 0 7px 7px;
+        border: 1px solid rgba(0, 0, 0, 0.7);
+        border-radius: 7px;
+        background: transparent;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), 0 0 18px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Glass lives on a pseudo-element so the window does not become a containing block for fixed popups. */
+    .cui-window::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        background: var(--seven-glass-streaks), var(--seven-frame);
+        backdrop-filter: var(--seven-blur);
+        -webkit-backdrop-filter: var(--seven-blur);
+        pointer-events: none;
+    }
+
+    .cui-window.cui-inactive::before {
+        background: var(--seven-glass-streaks), var(--seven-frame-inactive);
+    }
+
+    .cui-window.cui-inactive {
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 0 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .cui-window.cui-accent-border {
+        border-color: color-mix(in srgb, var(--cui-accent), black 50%);
+    }
+
+    .cui-window.cui-maximized {
+        border-radius: 0;
+        padding: 0;
+    }
+
+    .cui-titlebar {
+        height: 30px;
+        padding-left: 1px;
+        gap: 5px;
+        overflow: visible;
+        color: #000;
+    }
+
+    .cui-title-text {
+        padding: 0 6px;
+        text-shadow: 0 0 8px #fff, 0 0 8px #fff, 0 0 4px #fff;
+    }
+
+    .cui-window.cui-inactive .cui-title-text {
+        color: #444;
+    }
+
+    .cui-caption-buttons {
+        align-self: flex-start;
+        margin-top: -1px;
+        overflow: hidden;
+        border: 1px solid rgba(0, 0, 0, 0.55);
+        border-top: 0;
+        border-radius: 0 0 5px 5px;
+        box-shadow: 0 1px rgba(255, 255, 255, 0.5);
+    }
+
+    .cui-cap {
+        width: 26px;
+        height: 19px;
+        border-left: 1px solid rgba(0, 0, 0, 0.4);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.25) 45%, rgba(0, 0, 0, 0.08) 50%, rgba(255, 255, 255, 0.2));
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+        color: #fff;
+    }
+
+    .cui-cap:first-child {
+        border-left: 0;
+    }
+
+    .cui-cap .cui-glyph {
+        filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9));
+    }
+
+    .cui-cap:hover {
+        background: linear-gradient(180deg, #b6e0ff, #6bb6f0 45%, #2a8ee0 50%, #6fcaff);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4), 0 0 8px #5bf;
+    }
+
+    .cui-cap:active {
+        background: linear-gradient(180deg, #8cb8de, #4a85bd 45%, #1a5c9a 50%, #3f8fc8);
+    }
+
+    .cui-cap-close {
+        width: 45px;
+        background: linear-gradient(180deg, #e9a99b, #d67e6f 45%, #c4442d 50%, #d6765c);
+    }
+
+    .cui-cap-close:hover {
+        background: linear-gradient(180deg, #ffb3a3, #f0816a 45%, #e8401f 50%, #ff8f62);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4), 0 0 8px #f53;
+    }
+
+    .cui-cap-close:active {
+        background: linear-gradient(180deg, #d88a7a, #c0503a 45%, #9e2510 50%, #c04a2c);
+    }
+
+    .cui-window.cui-inactive .cui-cap:not(:hover) {
+        background: rgba(255, 255, 255, 0.25);
+    }
+
+    .cui-window.cui-inactive .cui-cap:not(:hover) .cui-glyph {
+        opacity: 0.75;
+    }
+
+    .cui-window-client {
+        border: 1px solid rgba(0, 0, 0, 0.5);
+        background: var(--cui-face);
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+    }
+
+    .cui-window.cui-maximized .cui-window-client {
+        border-width: 1px 0 0;
+    }
+
+    /* ---------- Menus ---------- */
+    .cui-menu {
+        padding: 2px;
+        border: 1px solid #979797;
+        background: #f0f0f0 linear-gradient(90deg, transparent 27px, #e2e3e3 27px 28px, #fff 28px 29px, transparent 29px);
+        box-shadow: 3px 3px 3px -1px rgba(0, 0, 0, 0.35);
+        color: #000;
+    }
+
+    .cui-menu-item {
+        min-height: 22px;
+        padding-right: 18px;
+        border: 1px solid transparent;
+        border-radius: 3px;
+    }
+
+    .cui-menu-icon {
+        width: 26px;
+        margin-right: 6px;
+    }
+
+    .cui-menu-item:not(.cui-disabled):hover,
+    .cui-menu-item:focus-visible {
+        border-color: #aecff7;
+        background: linear-gradient(180deg, rgba(241, 247, 254, 0.95), rgba(214, 231, 252, 0.95));
+    }
+
+    .cui-menu-item.cui-disabled {
+        color: var(--cui-gray-text);
+    }
+
+    .cui-menu-item.cui-disabled:hover {
+        border-color: #d9d9d9;
+        background: rgba(0, 0, 0, 0.03);
+    }
+
+    .cui-menu-separator {
+        height: 2px;
+        margin: 3px 2px 3px 32px;
+        border-top: 1px solid #e0e0e0;
+        border-bottom: 1px solid #fff;
+    }
+
+    .cui-menubar {
+        padding: 1px 2px;
+        border-bottom: 1px solid #d8dfea;
+        background: linear-gradient(180deg, #fcfdfe, #e6ecf5);
+    }
+
+    .cui-menubar-item {
+        padding: 2px 7px;
+        border: 1px solid transparent;
+        border-radius: 3px;
+    }
+
+    .cui-menubar-item:not(.cui-disabled):hover {
+        border-color: #b8d6fb;
+        background: linear-gradient(180deg, #fafbfd, #e3eefc);
+    }
+
+    .cui-menubar-item.cui-open {
+        border-color: #8ea3c0;
+        background: linear-gradient(180deg, #e3e8ef, #d4dde8);
+        box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.15);
+    }
+
+    .cui-menubar-item.cui-disabled {
+        color: var(--cui-gray-text);
+    }
+
+    /* ---------- Desktop ---------- */
+    .cui-desktop-icon {
+        border-radius: 3px;
+    }
+
+    .cui-desktop-icon:hover {
+        border-color: rgba(180, 215, 255, 0.5);
+        background: rgba(180, 215, 255, 0.18);
+    }
+
+    .cui-desktop-icon:focus {
+        border-color: rgba(180, 215, 255, 0.8);
+        background: rgba(160, 200, 255, 0.35);
+    }
+
+    .cui-desktop-icon:focus .cui-desktop-icon-label {
+        background: none;
+        color: #fff;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85);
+    }
+
+    /* ---------- Taskbar ---------- */
+    .cui-taskbar {
+        border-top: 1px solid rgba(0, 0, 0, 0.6);
+        box-shadow: inset 0 1px rgba(255, 255, 255, 0.35);
+        color: #fff;
+    }
+
+    .cui-taskbar::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04) 50%, rgba(0, 0, 0, 0.08) 51%), var(--seven-shell);
+        backdrop-filter: var(--seven-blur);
+        -webkit-backdrop-filter: var(--seven-blur);
+    }
+
+    .cui-start-button {
+        width: 56px;
+        padding: 0;
+    }
+
+    .cui-start-text {
+        display: none;
+    }
+
+    .cui-start-logo {
+        width: 36px;
+        height: 36px;
+        padding: 10px;
+        gap: 2px;
+        border: 1px solid rgba(0, 0, 0, 0.6);
+        border-radius: 50%;
+        background:
+            radial-gradient(circle at 50% 22%, rgba(255, 255, 255, 0.85) 0 16%, transparent 42%),
+            radial-gradient(circle at 50% 100%, #8fd0ff 0, #3a8ad6 45%, #0f3f86 75%, #0a2a5a);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35), 0 0 6px rgba(120, 190, 255, 0.5);
+        transition: box-shadow 0.2s;
+    }
+
+    .cui-start-logo > i {
+        border-radius: 1px;
+        background: rgba(255, 255, 255, 0.92);
+    }
+
+    .cui-start-button:hover .cui-start-logo,
+    .cui-start-button.cui-pressed .cui-start-logo {
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 0 14px #7cf;
+    }
+
+    .cui-taskbar-buttons {
+        gap: 2px;
+        padding: 1px 2px;
+    }
+
+    .cui-taskbar-button {
+        flex: 0 0 60px;
+        justify-content: center;
+        border: 1px solid transparent;
+        border-radius: 3px;
+    }
+
+    .cui-taskbar-title {
+        display: none;
+    }
+
+    .cui-taskbar-icon.cui-icon {
+        width: 24px;
+        height: 24px;
+        font-size: 20px;
+    }
+
+    .cui-taskbar-button.cui-running {
+        border-color: rgba(0, 0, 0, 0.45);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.02) 51%, rgba(255, 255, 255, 0.12));
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+    }
+
+    .cui-taskbar-button.cui-active {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.2) 50%, rgba(255, 255, 255, 0.12) 51%, rgba(255, 255, 255, 0.3));
+    }
+
+    .cui-taskbar-button:hover {
+        background: radial-gradient(ellipse at 50% 100%, rgba(140, 200, 255, 0.65), transparent 75%), linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.1));
+        border-color: rgba(0, 0, 0, 0.45);
+    }
+
+    .cui-tray {
+        padding: 0 4px 0 10px;
+    }
+
+    .cui-clock {
+        padding: 0 6px;
+        text-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
+    }
+
+    /* ---------- Start menu ---------- */
+    .cui-start-menu {
+        width: 400px;
+        padding: 8px 6px 6px;
+        border: 1px solid rgba(0, 0, 0, 0.7);
+        border-radius: 6px 6px 0 0;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4), 0 0 10px rgba(0, 0, 0, 0.5);
+        color: #fff;
+    }
+
+    .cui-start-menu::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        background: var(--seven-glass-streaks), var(--seven-shell);
+        backdrop-filter: var(--seven-blur);
+        -webkit-backdrop-filter: var(--seven-blur);
+    }
+
+    .cui-start-header {
+        padding: 0 4px 8px;
+        justify-content: flex-end;
+        text-shadow: 0 0 6px rgba(0, 0, 0, 0.7);
+        font-size: 13px;
+    }
+
+    .cui-start-avatar.cui-icon {
+        order: 2;
+        width: 44px;
+        height: 44px;
+        border: 2px solid rgba(255, 255, 255, 0.8);
+        border-radius: 4px;
+        background: linear-gradient(135deg, #8fd0ff, #2a6fc0);
+        color: #fff;
+        font-size: 24px;
+        box-shadow: 0 0 6px rgba(0, 0, 0, 0.5);
+    }
+
+    .cui-start-body {
+        gap: 6px;
+    }
+
+    .cui-start-items {
+        min-height: 300px;
+        padding: 4px;
+        border: 1px solid rgba(0, 0, 0, 0.6);
+        border-radius: 4px;
+        background: #fff;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4);
+        color: #000;
+    }
+
+    .cui-start-side {
+        width: 150px;
+        flex: none;
+        padding: 2px;
+    }
+
+    .cui-start-menu .cui-menu-item {
+        min-height: 32px;
+        padding-right: 8px;
+        border: 1px solid transparent;
+        border-radius: 3px;
+    }
+
+    .cui-start-menu .cui-menu-icon {
+        width: 34px;
+    }
+
+    .cui-start-menu .cui-menu-icon .cui-icon {
+        width: 24px;
+        height: 24px;
+        font-size: 20px;
+    }
+
+    .cui-start-items .cui-menu-item:not(.cui-disabled):hover {
+        border-color: #aecff7;
+        background: linear-gradient(180deg, #f1f7fe, #d6e7fc);
+    }
+
+    .cui-start-side .cui-menu-item {
+        min-height: 30px;
+        text-shadow: 0 0 6px rgba(0, 0, 0, 0.7);
+    }
+
+    .cui-start-side .cui-menu-icon {
+        width: 8px;
+    }
+
+    .cui-start-side .cui-menu-icon .cui-icon {
+        display: none;
+    }
+
+    .cui-start-side .cui-menu-item:not(.cui-disabled):hover {
+        border-color: rgba(255, 255, 255, 0.45);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.12));
+    }
+
+    .cui-start-footer {
+        padding: 6px 2px 0;
+    }
+
+    /* ---------- Ribbon (Windows 7 scenic ribbon) ---------- */
+    .cui-ribbon {
+        border-bottom: 1px solid #b9c9da;
+        background: linear-gradient(180deg, #dfe9f5, #eaf0f8);
+    }
+
+    .cui-ribbon-tabstrip {
+        gap: 2px;
+        padding: 3px 4px 0;
+    }
+
+    .cui-ribbon-app {
+        padding: 3px 14px 4px;
+        border: 1px solid #1c4e8a;
+        border-bottom: 0;
+        border-radius: 3px 3px 0 0;
+        background: linear-gradient(180deg, #4f94dd, #2563ad 50%, #164c90 51%, #2b72c4);
+        color: #fff;
+        text-shadow: 0 0 3px rgba(0, 0, 0, 0.5);
+    }
+
+    .cui-ribbon-app:hover,
+    .cui-ribbon-app.cui-pressed {
+        filter: brightness(1.12);
+    }
+
+    .cui-ribbon-tab {
+        padding: 3px 12px 4px;
+        border: 1px solid transparent;
+        border-bottom: 0;
+        border-radius: 3px 3px 0 0;
+        color: #1e395b;
+    }
+
+    .cui-ribbon-tab:hover {
+        border-color: #c5d2df;
+        background: rgba(255, 255, 255, 0.5);
+    }
+
+    .cui-ribbon-tab.cui-selected {
+        position: relative;
+        z-index: 1;
+        margin-bottom: -1px;
+        padding-bottom: 5px;
+        border-color: #b9c9da;
+        background: linear-gradient(180deg, #fff, #fbfcfe);
+    }
+
+    .cui-ribbon-panel {
+        border-top: 1px solid #b9c9da;
+        background: linear-gradient(180deg, #fdfeff 0, #edf2fa 85%, #dce7f5 100%);
+    }
+
+    .cui-ribbon-group {
+        border: 1px solid #c5d2df;
+        border-radius: 3px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(220, 231, 245, 0.6));
+    }
+
+    .cui-ribbon-group-title {
+        color: #4c607a;
+    }
+
+    .cui-ribbon-button {
+        border: 1px solid transparent;
+        border-radius: 3px;
+    }
+
+    .cui-ribbon-button:not(:disabled):hover {
+        border-color: #a8c8eb;
+        background: linear-gradient(180deg, #fbfdff, #e1effd 50%, #cbe2fb 51%, #e1f0fd);
+    }
+
+    .cui-ribbon-button:not(:disabled):active,
+    .cui-ribbon-button.cui-pressed {
+        border-color: #7fa3ce;
+        background: linear-gradient(180deg, #c8daf0, #bad1ee 50%, #a9c6ea 51%, #c6dcf3);
+    }
+
+    .cui-ribbon-appmenu {
+        margin-top: -1px;
+    }
+
+    /* ---------- Tab control ---------- */
+    .cui-tabstrip {
+        padding-left: 2px;
+    }
+
+    .cui-tab {
+        margin-top: 2px;
+        margin-right: -1px;
+        padding: 2px 8px 3px;
+        border: 1px solid #898c95;
+        border-bottom: 0;
+        border-radius: 2px 2px 0 0;
+        background: var(--seven-btn);
+    }
+
+    .cui-tab:not(.cui-selected):hover {
+        border-color: #3c7fb1;
+        background: var(--seven-btn-hover);
+    }
+
+    .cui-tab.cui-selected {
+        z-index: 2;
+        margin: 0 -1px -1px -2px;
+        padding: 3px 10px 4px;
+        background: #fff;
+    }
+
+    .cui-tabpanel {
+        padding: 10px;
+        border: 1px solid #898c95;
+        background: #fff;
+    }
+
+    /* ---------- Status bar ---------- */
+    .cui-statusbar {
+        gap: 0;
+        border-top: 1px solid #d7d7d7;
+        background: linear-gradient(180deg, #f6f8fb, #e9eef5);
+    }
+
+    .cui-statusbar-panel + .cui-statusbar-panel {
+        border-left: 1px solid #d7d7d7;
+    }
+
+    /* ---------- Native controls ---------- */
+    :scope :where(.classic :is(button, input[type=button], input[type=submit], input[type=reset]):not(.cui-raw), :is(button, input[type=button], input[type=submit], input[type=reset]).classic) {
+        min-width: 75px;
+        min-height: 23px;
+        padding: 0 10px;
+        border: 1px solid #707070;
+        border-radius: 3px;
+        background: var(--seven-btn);
+        box-shadow: inset 0 0 0 1px #fcfcfc;
+        color: #000;
+        font: inherit;
+
+        &.cui-primary {
+            border-color: #3c7fb1;
+            box-shadow: inset 0 0 0 1px #48d7fb;
+        }
+
+        &:not(:disabled):hover {
+            border-color: #3c7fb1;
+            background: var(--seven-btn-hover);
+        }
+
+        &:focus-visible {
+            outline: 1px dotted #000;
+            outline-offset: -4px;
+        }
+
+        &:not(:disabled):active {
+            border-color: #2c628b;
+            background: var(--seven-btn-press);
+            box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        &:disabled {
+            border-color: #adb2b5;
+            background: #f4f4f4;
+            box-shadow: none;
+            color: #838383;
+        }
+    }
+
+    :scope :where(.classic :is(input:not([type]), input[type=text], input[type=password], input[type=email], input[type=number], input[type=search], input[type=url], input[type=tel], input[type=date], input[type=time], input[type=datetime-local], textarea):not(.cui-raw), :is(input:not([type]), input[type=text], input[type=password], input[type=email], input[type=number], input[type=search], input[type=url], input[type=tel], input[type=date], input[type=time], input[type=datetime-local], textarea).classic) {
+        min-height: 23px;
+        padding: 2px 4px;
+        border: 1px solid;
+        border-color: #abadb3 #dbdfe6 #e3e9ef #e2e3ea;
+        border-radius: 2px;
+        background: #fff;
+        color: #000;
+        font: inherit;
+        outline: none;
+
+        &:hover {
+            border-color: #5794bf #b7d5ea #c7e2f1 #c5daed;
+        }
+
+        &:focus {
+            border-color: #3d7bad #a4c9e3 #b7d9ed #b5cfe7;
+        }
+
+        &:disabled {
+            border-color: #afafaf;
+            background: #f4f4f4;
+            color: #6d6d6d;
+        }
+    }
+
+    :scope :where(.classic select:not(.cui-raw), select.classic) {
+        appearance: none;
+        height: 23px;
+        padding: 1px 22px 1px 6px;
+        border: 1px solid #707070;
+        border-radius: 3px;
+        background: var(--seven-arrow) no-repeat right 7px center, var(--seven-btn);
+        box-shadow: inset 0 0 0 1px #fcfcfc;
+        color: #000;
+        font: inherit;
+        outline: none;
+
+        &:hover {
+            border-color: #3c7fb1;
+            background: var(--seven-arrow) no-repeat right 7px center, var(--seven-btn-hover);
+        }
+
+        &[multiple],
+        &[size]:not([size="1"]) {
+            height: auto;
+            padding: 1px;
+            border-color: #abadb3;
+            border-radius: 2px;
+            background: #fff;
+            box-shadow: none;
+        }
+    }
+
+    :scope :where(.classic input[type=checkbox]:not(.cui-raw), input[type=checkbox].classic) {
+        appearance: none;
+        width: 13px;
+        height: 13px;
+        margin: 0 4px 0 0;
+        padding: 2px;
+        border: 1px solid #8e8f8f;
+        border-radius: 0;
+        background: linear-gradient(135deg, #cacdd1, #f6f6f6) content-box, #fff;
+        vertical-align: -2px;
+
+        &:hover {
+            border-color: #3c7fb1;
+            background: linear-gradient(135deg, #b1dffd, #e9f7fe) content-box, #fff;
+        }
+
+        &:checked {
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'%3E%3Cpath d='M1 4.5l2.4 2.4L8 1.5' stroke='%234a5f97' stroke-width='1.8' fill='none'/%3E%3C/svg%3E") no-repeat center / 9px 9px, linear-gradient(135deg, #f4f4f4, #fff) content-box, #fff;
+        }
+
+        &:disabled {
+            border-color: #b1b1b1;
+            background: #f4f4f4;
+        }
+    }
+
+    :scope :where(.classic input[type=radio]:not(.cui-raw), input[type=radio].classic) {
+        appearance: none;
+        width: 13px;
+        height: 13px;
+        margin: 0 4px 0 0;
+        border: 1px solid #8e8f8f;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, #fff, #d4d4d4);
+        vertical-align: -2px;
+
+        &:hover {
+            border-color: #3c7fb1;
+            background: radial-gradient(circle at 35% 35%, #fff, #b1dffd);
+        }
+
+        &:checked {
+            background: radial-gradient(circle at 42% 42%, #a2e3fd 0, #4192d0 2px, #1f5c99 3.3px, transparent 3.8px), radial-gradient(circle at 35% 35%, #fff, #d4d4d4);
+        }
+    }
+
+    :scope :where(.classic progress:not(.cui-raw), progress.classic) {
+        appearance: none;
+        height: 15px;
+        border: 1px solid #bcbcbc;
+        border-radius: 3px;
+        background: linear-gradient(180deg, #f3f3f3, #e2e2e2 50%, #dadada 51%, #e6e6e6);
+
+        &::-webkit-progress-bar {
+            background: transparent;
+        }
+
+        &::-webkit-progress-value {
+            border-radius: 2px;
+            background: linear-gradient(180deg, #c3f3c0 0%, #6ee06f 45%, #06b025 46%, #0db427 100%);
+        }
+
+        &::-moz-progress-bar {
+            border-radius: 2px;
+            background: linear-gradient(180deg, #c3f3c0 0%, #6ee06f 45%, #06b025 46%, #0db427 100%);
+        }
+    }
+
+    :scope :where(.classic input[type=range]:not(.cui-raw), input[type=range].classic) {
+        appearance: none;
+        height: 22px;
+        background: transparent;
+
+        &::-webkit-slider-runnable-track {
+            height: 4px;
+            border: 1px solid #d6d6d6;
+            border-radius: 1px;
+            background: #e7eaea;
+        }
+
+        &::-webkit-slider-thumb {
+            appearance: none;
+            width: 11px;
+            height: 20px;
+            margin-top: -9px;
+            border: 1px solid #707070;
+            border-radius: 2px;
+            background: var(--seven-btn);
+        }
+
+        &:hover::-webkit-slider-thumb {
+            border-color: #3c7fb1;
+            background: var(--seven-btn-hover);
+        }
+
+        &::-moz-range-track {
+            height: 4px;
+            border: 1px solid #d6d6d6;
+            background: #e7eaea;
+        }
+
+        &::-moz-range-thumb {
+            width: 11px;
+            height: 20px;
+            border: 1px solid #707070;
+            border-radius: 2px;
+            background: var(--seven-btn);
+        }
+    }
+
+    :scope :where(.classic fieldset:not(.cui-raw), fieldset.classic) {
+        margin: 0;
+        padding: 8px 10px 10px;
+        border: 1px solid #d5dfe5;
+        border-radius: 3px;
+        box-shadow: inset 0 0 0 1px #fff;
+
+        & > legend {
+            padding: 0 3px;
+        }
+    }
+
+    /* Scrollbars (Chromium / Safari) */
+    :scope :where(.classic *, .classic)::-webkit-scrollbar {
+        width: 17px;
+        height: 17px;
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-track {
+        background: linear-gradient(90deg, #e5e5e5, #f0f0f0 20%, #f0f0f0 80%, #e5e5e5);
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-thumb,
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button {
+        border: 1px solid #9b9b9b;
+        border-radius: 2px;
+        background-color: #e8e8e8;
+        background-image: linear-gradient(90deg, #f6f6f6, #e5e5e5 50%, #d7d7d7 51%, #d0d0d0);
+        box-shadow: inset 0 0 0 1px #fcfcfc;
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-thumb:hover {
+        border-color: #3c7fb1;
+        background-image: linear-gradient(90deg, #e5f4fc, #c4e5f6 50%, #98d1ef 51%, #a6d8f5);
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button {
+        display: block;
+        width: 17px;
+        height: 17px;
+        background-repeat: no-repeat;
+        background-position: center;
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button:vertical:decrement {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4' shape-rendering='crispEdges'%3E%3Cpath fill='%23333' d='M3 0h1v1h1v1h1v1h1v1H0V3h1V2h1V1h1z'/%3E%3C/svg%3E");
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button:vertical:increment {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4' shape-rendering='crispEdges'%3E%3Cpath fill='%23333' d='M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z'/%3E%3C/svg%3E");
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button:horizontal:decrement {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7' shape-rendering='crispEdges'%3E%3Cpath fill='%23333' d='M3 0h1v7H3V6H2V5H1V4H0V3h1V2h1V1h1z'/%3E%3C/svg%3E");
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button:horizontal:increment {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7' shape-rendering='crispEdges'%3E%3Cpath fill='%23333' d='M0 0h1v1h1v1h1v1h1v1H3v1H2v1H1v1H0z'/%3E%3C/svg%3E");
+    }
+}

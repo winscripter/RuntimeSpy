@@ -20,6 +20,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\ClassicUI\ClassicUI\ClassicUI.csproj" />
+    <ProjectReference Include="..\..\..\SoundServer\SoundServer.Binding\SoundServer.Binding.csproj" />
     <ProjectReference Include="..\..\RuntimeSpy.Contracts.Application\RuntimeSpy.Contracts.Application.csproj" />
     <ProjectReference Include="..\..\RuntimeSpy.ImageCatalog\RuntimeSpy.ImageCatalog.csproj" />
   </ItemGroup>

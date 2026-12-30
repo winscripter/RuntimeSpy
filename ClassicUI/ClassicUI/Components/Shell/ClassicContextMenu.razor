@@ -1,0 +1,77 @@
+@namespace ClassicUI
+@implements IClassicMenuHost
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@*
+    Wraps an area (ChildContent) and shows the Menu items at the pointer when it is right-clicked.
+    The wrapper uses display:contents, so it does not affect layout.
+*@
+
+<div class="cui-contextmenu-target" @oncontextmenu="OpenAsync" @oncontextmenu:preventDefault="!Disabled" @oncontextmenu:stopPropagation="!Disabled">
+    @ChildContent
+</div>
+
+@if (_open)
+{
+    <div class="cui-popup-overlay" @onpointerdown="CloseMenu" @oncontextmenu="CloseMenu" @oncontextmenu:preventDefault="true"></div>
+    <CascadingValue TValue="IClassicMenuHost" Value="this" IsFixed="true">
+        <div @ref="_menuElement" class="cui-menu cui-contextmenu @Class" role="menu"
+             style="@FormattableString.Invariant($"left:{_x}px;top:{_y}px;")"
+             @oncontextmenu:preventDefault="true">
+            @Menu
+        </div>
+    </CascadingValue>
+}
+
+@code {
+    private bool _open;
+    private bool _needsFit;
+    private double _x, _y;
+    private ElementReference _menuElement;
+    private IJSObjectReference? _module;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Menu { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnOpen { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    public bool IsOpen => _open;
+
+    public void Show(double clientX, double clientY)
+    {
+        _x = clientX;
+        _y = clientY;
+        _open = true;
+        _needsFit = true;
+        StateHasChanged();
+    }
+
+    public void CloseMenu()
+    {
+        if (!_open)
+            return;
+        _open = false;
+        StateHasChanged();
+    }
+
+    private async Task OpenAsync(MouseEventArgs e)
+    {
+        if (Disabled)
+            return;
+        Show(e.ClientX, e.ClientY);
+        await OnOpen.InvokeAsync(e);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_needsFit || !_open)
+            return;
+        _needsFit = false;
+        _module ??= await ClassicJs.TryImportAsync(JS);
+        await ClassicJs.TryInvokeVoidAsync(_module, "fitToViewport", _menuElement);
+    }
+
+    public async ValueTask DisposeAsync() => await ClassicJs.TryDisposeAsync(_module);
+}

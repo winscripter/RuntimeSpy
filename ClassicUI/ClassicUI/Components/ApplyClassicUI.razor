@@ -1,0 +1,56 @@
+@namespace ClassicUI
+
+@*
+    Everything inside <ApplyClassicUI> is styled with the selected theme: native controls
+    (buttons, inputs, selects, checkboxes...) and every ClassicUI component.
+    Outside of it, give an element the "classic" class and put it inside an element that
+    carries theme classes (see ClassicThemeExtensions.ToThemeRootClasses).
+*@
+
+<CascadingValue Value="_context">
+    <div class="@RootClass" style="@RootStyle" @attributes="AdditionalAttributes">
+        @ChildContent
+    </div>
+</CascadingValue>
+
+@code {
+    private readonly ClassicUIContext _context = new();
+
+    [Parameter] public ClassicTheme Theme { get; set; } = ClassicTheme.Windows11;
+    [Parameter] public bool DarkMode { get; set; }
+    [Parameter] public string? Accent { get; set; }
+    [Parameter] public string? AccentForeground { get; set; }
+    [Parameter] public bool AccentTitleBars { get; set; }
+    [Parameter] public bool AccentBorders { get; set; }
+    [Parameter] public bool AccentShell { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Style { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        _context.Theme = Theme;
+        _context.DarkMode = DarkMode && Theme.SupportsDarkMode();
+        _context.Accent = Accent;
+        _context.AccentTitleBars = AccentTitleBars;
+        _context.AccentBorders = AccentBorders;
+        _context.AccentShell = AccentShell;
+    }
+
+    private string RootClass =>
+        $"classic {Theme.ToThemeRootClasses(DarkMode)}" +
+        (AccentShell ? " cui-accent-shell" : "") +
+        (string.IsNullOrWhiteSpace(Class) ? "" : " " + Class);
+
+    private string? RootStyle
+    {
+        get
+        {
+            var style = AccentCss.Build(Accent, AccentForeground) + Style;
+            return style.Length == 0 ? null : style;
+        }
+    }
+}

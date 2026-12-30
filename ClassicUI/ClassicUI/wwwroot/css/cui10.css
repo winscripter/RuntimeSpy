@@ -1,0 +1,78 @@
+/*
+    ClassicUI 1.0 - entry stylesheet.
+
+    Reference it once from the host page:
+        <link rel="stylesheet" href="_content/ClassicUI/css/cui10.css" />
+
+    Structure:
+        cui-base.css     layout shared by every theme
+        cui-classic.css  Windows 98, Windows 7 Classic
+        cui-luna.css     Windows XP
+        cui-seven.css    Windows 7 Aero, Windows 7 Basic
+        cui-metro.css    Windows 8 / 8.1 (and the Win32 controls of Windows 10)
+        cui-modern.css   Windows 10, Windows 11
+
+    Each theme file is wrapped in @scope (.cui-fam-xxx) to (.cui-theme), so a theme root
+    styles only its own subtree and stops at a nested theme root: themes can be mixed and nested.
+*/
+@import url("cui-base.css");
+@import url("cui-classic.css");
+@import url("cui-luna.css");
+@import url("cui-seven.css");
+@import url("cui-metro.css");
+@import url("cui-modern.css");
+
+/*
+    .CUI-AnimateWindowDisplay
+
+    Objects marked with this class provide the animation Windows
+    uses when a window shows up. Each theme sets the duration, scale and easing
+    (Windows 98/XP/Classic show windows instantly; Aero and later zoom and fade in).
+    The animation also plays when a minimized window is restored.
+
+    When the window closes it gets .cui-closing, which plays the reverse animation
+    (--cui-window-close-duration); the window is removed once it finishes.
+*/
+.CUI-AnimateWindowDisplay {
+    animation-name: cui-window-show;
+    animation-duration: var(--cui-window-anim-duration, 0s);
+    animation-timing-function: var(--cui-window-anim-easing, cubic-bezier(0.1, 0.9, 0.2, 1));
+    animation-fill-mode: backwards;
+}
+
+.CUI-AnimateWindowDisplay.cui-closing {
+    animation-name: cui-window-hide;
+    animation-duration: var(--cui-window-close-duration, 0s);
+    animation-timing-function: var(--cui-window-close-easing, cubic-bezier(0.4, 0, 1, 1));
+    animation-fill-mode: forwards;
+    pointer-events: none;
+}
+
+/*
+    --cui-window-anim-tilt tips the window back around its horizontal axis
+    (negative = top toward the viewer, bottom away) and straightens it as it
+    opens, as Windows 8 does. 0deg (the default) means no tilt.
+*/
+@keyframes cui-window-show {
+    from {
+        opacity: 0;
+        transform: perspective(var(--cui-window-anim-perspective, 1000px))
+                   translateY(var(--cui-window-anim-offset, 0))
+                   rotateX(var(--cui-window-anim-tilt, 0deg))
+                   scale(var(--cui-window-anim-scale, 0.92));
+    }
+}
+
+@keyframes cui-window-hide {
+    to {
+        opacity: 0;
+        transform: translateY(var(--cui-window-anim-offset, 0)) scale(var(--cui-window-anim-scale, 0.92));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .CUI-AnimateWindowDisplay,
+    .CUI-AnimateWindowDisplay.cui-closing {
+        animation: none;
+    }
+}

@@ -16,6 +16,8 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
+using RuntimeSpy.Contracts.VirtualMachine;
+
 namespace RuntimeSpy.VirtualMachine.API.Windows {
     /// <summary>
     /// What CreateProcess asks for: the program, how it starts, and what it gets.
@@ -49,6 +51,11 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
         /// Whether its main thread starts suspended (CREATE_SUSPENDED).
         /// </summary>
         public bool Suspended { get; set; }
+
+        /// <summary>
+        /// The console it shares with its creator, or null for the VM's.
+        /// </summary>
+        public IVMConsole? Console { get; set; }
 
         /// <summary>
         /// Whether it gets <see cref="StandardInput"/>, <see cref="StandardOutput"/> and

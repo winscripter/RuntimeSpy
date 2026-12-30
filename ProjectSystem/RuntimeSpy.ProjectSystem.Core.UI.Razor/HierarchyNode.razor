@@ -1,30 +1,43 @@
-﻿@using RuntimeSpy.Contracts.ProjectSystem.Basic
+@using RuntimeSpy.ProjectSystem.Core
 
-<div class="hierarchy-node @(Node.AlwaysExpanded || Node.IsEmpty ? "hierarchy-node-empty" : "hierarchy-node-not-empty")">
-    @if (Node.AlwaysExpanded || Node.IsEmpty)
+<div class="hierarchy-node @(IsSelected ? "selected" : "") @string.Join(' ', Node.Classes)"
+     style="padding-left: @(4 + (Depth * 14))px"
+     title="@Node.Name"
+     data-fe-file-drop="@(DropTarget is not null)"
+     data-fe-storage-drop="@(DropTarget is not null)"
+     @ondrop="OnDropAsync"
+     @onmousedown="() => State.Select(Node)"
+     @onclick="OnClickAsync"
+     @ondblclick="OnDoubleClickAsync"
+     @oncontextmenu="e => State.ShowContextMenu(Node, e)" @oncontextmenu:preventDefault>
+    <span class="hierarchy-node-twist" @onclick="() => State.Toggle(Node)" @onclick:stopPropagation="Node.IsExpandable" @ondblclick:stopPropagation>@(!Node.IsExpandable ? "" : IsExpanded ? "▾" : "▸")</span>
+    @if (Node.Icon is not null)
     {
-        <img src="@Node.Icon" width="16" height="16" />
-        <span class="hierarchy-node-text">@Node.Name</span>
+        <img src="@Node.Icon" width="16" height="16" alt="" draggable="false" />
+    }
+    @if (IsRenaming)
+    {
+        <input class="hierarchy-node-rename"
+               spellcheck="false"
+               data-fe-local-keys
+               onfocus="this.select()"
+               @ref="renameInput"
+               @bind="newName" @bind:event="oninput"
+               @onkeydown="OnRenameKeyDownAsync" @onkeydown:stopPropagation
+               @onblur="CommitRenameAsync"
+               @onmousedown:stopPropagation
+               @onclick:stopPropagation
+               @ondblclick:stopPropagation />
     }
     else
     {
-        <details>
-            <summary>
-                <img src="@Node.Icon" width="16" height="16" />
-                <span class="hierarchy-node-text">@Node.Name</span>
-            </summary>
-            @foreach (IBpsNode childNode in Node.Children)
-            {
-                <HierarchyNode Node="@childNode" />
-            }
-        </details>
-    }
-
-    @if (Node.AlwaysExpanded || Node.IsEmpty)
-    {
-        @foreach (IBpsNode childNode in Node.Children)
-        {
-            <HierarchyNode Node="@childNode" />
-        }
+        <span class="hierarchy-node-text">@Node.Name</span>
     }
 </div>
+@if (IsExpanded)
+{
+    @foreach (HierarchyItem child in Node.Children)
+    {
+        <HierarchyNode @key="child" Node="child" Depth="Depth + 1" />
+    }
+}

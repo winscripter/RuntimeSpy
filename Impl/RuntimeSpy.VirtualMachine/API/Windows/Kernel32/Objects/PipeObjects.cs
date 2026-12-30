@@ -140,6 +140,59 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
         }
 
         /// <summary>
+        /// Reads bytes, across chunks, into host memory.
+        /// </summary>
+        /// <param name="destination">Where they go.</param>
+        /// <returns>How many bytes were read.</returns>
+        public int Read(Span<byte> destination) {
+            int total = 0;
+
+            // Empty messages are nothing to read here, so they're dropped on the way.
+            while (chunks.Count > 0) {
+                byte[] chunk = chunks.Peek();
+
+                if (headOffset == chunk.Length) {
+                    chunks.Dequeue();
+                    headOffset = 0;
+                    continue;
+                }
+
+                if (total == destination.Length)
+                    break;
+
+                int count = Math.Min(destination.Length - total, chunk.Length - headOffset);
+                chunk.AsSpan(headOffset, count).CopyTo(destination.Slice(total));
+                headOffset += count;
+                Count -= count;
+                total += count;
+            }
+
+            return total;
+        }
+
+        /// <summary>
+        /// Reads from the first message only, into host memory.
+        /// </summary>
+        /// <param name="destination">Where it goes.</param>
+        /// <param name="more">Whether some of the message didn't fit; it stays, for the next read.</param>
+        /// <returns>How many bytes were read.</returns>
+        public int ReadMessage(Span<byte> destination, out bool more) {
+            byte[] message = chunks.Peek();
+            int count = Math.Min(destination.Length, message.Length - headOffset);
+            message.AsSpan(headOffset, count).CopyTo(destination);
+            headOffset += count;
+            Count -= count;
+            more = headOffset < message.Length;
+
+            if (!more) {
+                chunks.Dequeue();
+                headOffset = 0;
+            }
+
+            return count;
+        }
+
+        /// <summary>
         /// Reads from the first message only, into guest memory.
         /// </summary>
         /// <param name="destination">Where it goes.</param>
@@ -260,6 +313,17 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
         /// Whether a client can connect now.
         /// </summary>
         public bool IsAvailable => State == PipeState.Listening && Client is null;
+
+        /// <summary>
+        /// Whether the server has called ConnectNamedPipe since the instance was created or
+        /// last disconnected, so it expects a client.
+        /// </summary>
+        public bool ConnectCalled { get; set; }
+
+        /// <summary>
+        /// Whether one of its ends is held outside the VM (see <see cref="VMPipes"/>).
+        /// </summary>
+        public bool HasHostEnd => Server is { IsHost: true } || Client is { IsHost: true };
     }
 
     /// <summary>
@@ -295,6 +359,12 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
         public bool MessageRead { get; set; }
 
         public bool NoWait { get; set; }
+
+        /// <summary>
+        /// Whether it's held outside the VM, by a <see cref="VMPipeStream"/>, rather than by
+        /// a process's handle.
+        /// </summary>
+        public bool IsHost { get; init; }
 
         /// <summary>
         /// Whether the server disconnected this client end: it can't be used any more.
@@ -347,10 +417,33 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
     }
 
     /// <summary>
+    /// Whoever starts I/O operations and has the memory they read into or write from: a
+    /// process's API implementation, or the host.
+    /// </summary>
+    internal interface IIoOwner {
+        /// <summary>
+        /// Performs a pipe operation if it can complete now.
+        /// </summary>
+        /// <param name="operation">The operation, on a pipe end.</param>
+        /// <param name="status">The NTSTATUS it completed with.</param>
+        /// <param name="bytes">The bytes it transferred.</param>
+        /// <returns>Whether it completed; false if it must wait.</returns>
+        bool TryPerformPipeIo(IoOperation operation, out uint status, out uint bytes);
+
+        /// <summary>
+        /// Completes an operation: it's no longer pending, and whoever waits for it hears so.
+        /// </summary>
+        /// <param name="operation">The operation.</param>
+        /// <param name="status">Its NTSTATUS.</param>
+        /// <param name="bytes">The bytes it transferred.</param>
+        void CompleteOperation(IoOperation operation, uint status, uint bytes);
+    }
+
+    /// <summary>
     /// A read, write or connect on a file or pipe, from when it starts until it completes.
     /// </summary>
-    internal sealed class IoOperation {
-        public IoOperation(WindowsMethods owner, KernelObject target, IoKind kind, uint threadId, ulong buffer, uint length) {
+    internal class IoOperation {
+        public IoOperation(IIoOwner owner, KernelObject target, IoKind kind, uint threadId, ulong buffer, uint length) {
             Owner = owner;
             Target = target;
             Kind = kind;
@@ -360,11 +453,11 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
         }
 
         /// <summary>
-        /// The process that started it: its buffer and OVERLAPPED are in that process's
+        /// Who started it. For a process, its buffer and OVERLAPPED are in that process's
         /// memory, and its completion routine runs on one of its threads, so it's that
         /// process's API implementation that completes it.
         /// </summary>
-        public WindowsMethods Owner { get; }
+        public IIoOwner Owner { get; }
 
         /// <summary>
         /// The file or pipe end it's on.
@@ -375,7 +468,7 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
 
         /// <summary>
         /// The thread that started it: CancelIo cancels the calling thread's, and completion
-        /// routines run on it.
+        /// routines run on it. 0 for the host's operations.
         /// </summary>
         public uint ThreadId { get; }
 

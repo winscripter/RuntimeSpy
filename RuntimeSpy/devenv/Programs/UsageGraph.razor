@@ -1,0 +1,86 @@
+@using System.Globalization
+@using System.Text
+
+@* How much of something was used over the last minute, 0 to 100%, with the newest value at the right. *@
+<div class="usage">
+    <div class="usage-header">
+        <span class="usage-title">@Title</span>
+        <span class="usage-value">@ValueText</span>
+    </div>
+    <svg viewBox="0 0 @Intervals 100" preserveAspectRatio="none" role="img" aria-label="@($"{Title}: {ValueText}")" @onmouseleave="() => hovered = null">
+        <path class="usage-grid" d="M0 25H@(Intervals)M0 50H@(Intervals)M0 75H@(Intervals)" />
+        @if (Values.Count > 1)
+        {
+            <path class="usage-area" d="@AreaPath" />
+            <path class="usage-line" d="@LinePath" />
+        }
+        @if (HoveredAge is int age)
+        {
+            <path class="usage-cursor" d="@($"M{Intervals - age} 0V100")" />
+        }
+        @for (int i = 0; i <= Intervals; i++)
+        {
+            int position = i;
+            <rect class="usage-hit" x="@Number(i - 0.5)" y="0" width="1" height="100" @onmouseenter="() => hovered = Intervals - position" />
+        }
+    </svg>
+    <div class="usage-axis">
+        <span>60 seconds ago</span>
+        <span>now</span>
+    </div>
+</div>
+
+@code {
+    /// <summary>
+    /// How many seconds the graph shows. It takes one value more than that.
+    /// </summary>
+    public const int Intervals = 60;
+
+    /// <summary>
+    /// How long ago the value under the mouse was, in values.
+    /// </summary>
+    int? hovered;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The values from 0 to 100, one per second, oldest first.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<double> Values { get; set; } = [];
+
+    /// <summary>
+    /// Writes a value as text.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public Func<double, string> Format { get; set; } = default!;
+
+    int? HoveredAge => hovered < Values.Count ? hovered : null;
+
+    string ValueText {
+        get {
+            if (Values.Count == 0) {
+                return string.Empty;
+            }
+            return HoveredAge is int age and > 0
+                ? $"{Format(Values[Values.Count - 1 - age])}, {age} s ago"
+                : Format(Values[Values.Count - 1]);
+        }
+    }
+
+    string LinePath {
+        get {
+            StringBuilder path = new();
+            for (int i = 0; i < Values.Count; i++) {
+                path.Append(i == 0 ? 'M' : 'L').Append(Intervals - (Values.Count - 1 - i)).Append(' ').Append(Number(100 - Values[i]));
+            }
+            return path.ToString();
+        }
+    }
+
+    string AreaPath => $"{LinePath}V100H{Intervals - (Values.Count - 1)}Z";
+
+    // SVG wants a decimal point whatever the user's language is.
+    static string Number(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+}

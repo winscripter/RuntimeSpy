@@ -16,8 +16,22 @@ function Fepel(tag, cls, text) {
     return e;
 }
 
+// The title bar icons, with the shapes of Visual Studio 2012-2019, on a grid of 12 x 12 pixels.
+var FepWndIcons = {
+    minimize: "M1 7H10V10H1Z",
+    maximize: "M1 1H10V10H1ZM2 4V9H9V4Z",
+    restore: "M3 1H10V7H8V6H9V3H4V4H3ZM1 4H8V10H1ZM2 6V9H7V6Z",
+    close: "M1 2H3L6 5L9 2H11L7 6L11 10H9L6 7L3 10H1L5 6Z"
+};
+
+function Fepsetwndicon(el, name) {
+    el.innerHTML = '<svg class="fe-wicon ' + name + '" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">'
+        + '<path fill="currentColor" fill-rule="evenodd" d="' + FepWndIcons[name] + '"/></svg>';
+}
+
+// Marks the active part of the IDE: a tool window, a floating window, or the document well (.fe-center).
 function Fepsetfocus(el) {
-    var a = document.querySelectorAll(".fe-panel.act, .fe-win.act");
+    var a = document.querySelectorAll(".fe-panel.act, .fe-win.act, .fe-center.act");
     for (var i = 0; i < a.length; i++) {
         a[i].classList.remove("act");
     }
@@ -66,9 +80,16 @@ function Fepdrag(handle, start, move, end) {
     });
 }
 
-document.addEventListener("mousedown", function (e) {
-    Fepsetfocus(e.target.closest(".fe-panel, .fe-win"));
-});
+// The rest of the IDE, such as the menus, does not take the focus from the active part.
+function Fepfollowfocus(e) {
+    var el = e.target.closest && e.target.closest(".fe-panel, .fe-win, .fe-center");
+    if (el) {
+        Fepsetfocus(el);
+    }
+}
+
+document.addEventListener("focusin", Fepfollowfocus);
+document.addEventListener("mousedown", Fepfollowfocus);
 
 document.addEventListener("keydown", function (e) {
     // Components with their own keyboard handling (such as the file explorer) opt out of
@@ -77,6 +98,10 @@ document.addEventListener("keydown", function (e) {
         return;
     }
     var k =(e.ctrlKey ? "Ctrl+" : "") + (e.altKey ? "Alt+" : "") + (e.shiftKey ? "Shift+" : "") + (e.key.length === 1 ? e.key.toUpperCase() : e.key);
+    // Text boxes undo and select their own text, not that of the active document.
+    if (/^Ctrl\+(Z|Y|A)$/.test(k) && e.target.matches && e.target.matches("input, textarea") && !e.target.closest(".CodeMirror")) {
+        return;
+    }
     var f = FepKeyMap[k];
     if (f) {
         e.preventDefault();
@@ -278,19 +303,22 @@ function FeCreateShell(o) {
             o.onClose();
         }
     };
-    function btn(glyph, cls, fn) {
-        var b = Fepel("div", "fe-wbtn " + cls, glyph);
+    function btn(icon, cls, fn, title) {
+        var b = Fepel("div", "fe-wbtn " + cls);
+        Fepsetwndicon(b, icon);
+        b.title = title;
         b.addEventListener("click", fn);
         btns.appendChild(b);
         return b;
     }
-    btn("—", "", shell.FeMinimize);
-    var mx = btn("▢", "", shell.FeMaximize);
-    btn("✕", "x", shell.FeClose);
+    btn("minimize", "", shell.FeMinimize, "Minimize");
+    var mx = btn("maximize", "", shell.FeMaximize, "Maximize");
+    btn("close", "x", shell.FeClose, "Close");
     document.addEventListener("fullscreenchange", function () {
-        mx.textContent = document.fullscreenElement ? "❐" : "▢";
+        Fepsetwndicon(mx, document.fullscreenElement ? "restore" : "maximize");
+        mx.title = document.fullscreenElement ? "Restore Down" : "Maximize";
     });
-    tb.appendChild(Fepel("span", "fe-icon", "Fe"));
+    tb.appendChild(Fepel("span", "fe-icon"));
     tb.appendChild(title);
     tb.appendChild(btns);
     tb.addEventListener("dblclick", function (e) {
@@ -326,6 +354,7 @@ function FeCreateWindow(o) {
     var min = false;
     var max = false;
     var moved = false;
+    var mx = null;
     var ww = o.width || 400;
     var wh = o.height || 260;
     if (o.modal) {
@@ -345,13 +374,21 @@ function FeCreateWindow(o) {
         max = false;
         w.classList.remove("max");
         w.classList.toggle("min", min);
+        updmx();
     };
     api.FeMaximize = function () {
         max = !max;
         min = false;
         w.classList.remove("min");
         w.classList.toggle("max", max);
+        updmx();
     };
+    function updmx() {
+        if (mx) {
+            Fepsetwndicon(mx, max ? "restore" : "maximize");
+            mx.title = max ? "Restore Down" : "Maximize";
+        }
+    }
     api.FeClose = function () {
         if (o.onClose && o.onClose() === false) {
             return;
@@ -395,6 +432,9 @@ function FeCreateWindow(o) {
         Fepbegin(dctx(e), dmove, dend);
     };
     h.appendChild(t);
+    if (o.tool) {
+        h.appendChild(Fepel("span", "fe-grip"));
+    }
     (o.buttons || []).forEach(function (b) {
         var el = wbtn(b.glyph, "", function (e) {
             e.stopPropagation();
@@ -402,13 +442,14 @@ function FeCreateWindow(o) {
         }, b.title);
     });
     if (!o.modal && o.minimizable !== false) {
-        wbtn("—", "", api.FeMinimize);
+        Fepsetwndicon(wbtn("", "", api.FeMinimize, "Minimize"), "minimize");
     }
     if (!o.modal && o.maximizable !== false) {
-        wbtn("▢", "", api.FeMaximize);
+        mx = wbtn("", "", api.FeMaximize);
+        updmx();
         h.addEventListener("dblclick", api.FeMaximize);
     }
-    wbtn("✕", "x", api.FeClose);
+    Fepsetwndicon(wbtn("", "x", api.FeClose, "Close"), "close");
     if (o.content) {
         body.appendChild(o.content);
     }
@@ -461,19 +502,6 @@ function FeCreateWindow(o) {
         Fepsetfocus(w);
     }
     return api;
-}
-
-function FeShowAbout(o) {
-    var c = Fepel("div", "fe-about");
-    c.appendChild(Fepel("h1", "", o.name));
-    c.appendChild(Fepel("p", "", "Version " + o.version));
-    c.appendChild(Fepel("p", "", o.text));
-    var ok = Fepel("div", "fe-ok", "OK");
-    var win = FeCreateWindow({ title: "About " + o.name, content: c, width: 420, height: 230, modal: true });
-    ok.addEventListener("click", win.FeClose);
-    win.body.style.position = "relative";
-    win.body.appendChild(ok);
-    return win;
 }
 
 function FeCreateTabs(o) {
@@ -549,6 +577,10 @@ function FeCreateTabs(o) {
     api.FeCloseTab = function (id, silent) {
         var t = api.tabs[id];
         if (!t) {
+            return;
+        }
+        // Not asked for silent closes, which only move the tab elsewhere.
+        if (!silent && o.onClosing && o.onClosing(t) === false) {
             return;
         }
         t.head.remove();
@@ -705,6 +737,7 @@ function Fepmakepanel(dock, side, fly, strip) {
     p.FeHideFly = function () {
         if (fly) {
             el.style.display = "none";
+            el.classList.remove("act");     // or it would stay open the next time
         }
     };
     p.FeSchedHide = function () {
@@ -755,6 +788,7 @@ function Fepmakepanel(dock, side, fly, strip) {
         pin.style.display = "none";
     }
     hd.appendChild(ttl);
+    hd.appendChild(Fepel("span", "fe-grip"));
     hd.appendChild(chev);
     hd.appendChild(pin);
     hd.appendChild(x);
@@ -873,6 +907,11 @@ function FeCreateDock(center, docTabs) {
             p.FeHideFly();
         }
     }
+    // Whether a document dragged out of the well refuses to close, as its tab could (see FeCloseTab).
+    function Fepkeepopen(d) {
+        var ask = d.doc && dock.docTabs && dock.docTabs.options.onClosing;
+        return !!ask && ask(d) === false;
+    }
     // A document dragged out of the well docks like a tool window, but closing it closes the
     // document: the well's onClose runs as if its tab had been closed.
     function Fepclosedoc(d) {
@@ -883,7 +922,7 @@ function FeCreateDock(center, docTabs) {
     }
     dock.FeHideToolWindow = function (id) {
         var d = dock.defs[id];
-        if (!d) {
+        if (!d || Fepkeepopen(d)) {
             return;
         }
         Fepdetach(d);
@@ -992,6 +1031,9 @@ function FeCreateDock(center, docTabs) {
             onClose: function () {
                 // d.win is still set only when the user closed the window; docking clears it first.
                 var byUser = d.win !== null;
+                if (byUser && Fepkeepopen(d)) {
+                    return false;
+                }
                 d.win = null;
                 if (byUser && d.doc) {
                     Fepclosedoc(d);
@@ -1043,6 +1085,7 @@ function FeCreateEditor(o) {
         matchBrackets: true,
         autoCloseBrackets: true,
         styleActiveLine: true,
+        braceGuides: true,
         indentUnit: 2,
         tabSize: 2,
         extraKeys: {
@@ -1189,13 +1232,7 @@ function FeMain() {
     FeGlobalShell = shell;
     var status = FeCreateStatusBar();
     var counter = 0;
-    status.FeSetPanel("vm.state", "VM: Not Configured");
-    var well = FeCreateDocumentWell({
-        onCursor: function (c) {
-            status.FeSetPanel("ln", "Ln " + (c.line + 1));
-            status.FeSetPanel("col", "Col " + (c.ch + 1));
-        }
-    });
+    var well = FeCreateDocumentWell({});
     var out = Fepel("pre", "fe-out");
     var dock = FeCreateDock(well.el, well.tabs);
     FeGlobalApp = { shell: shell, status: status, well: well, dock: dock };
@@ -1231,9 +1268,10 @@ function FeMain() {
         });
         inp.click();
     }
+    // Tabs opened from C# have no editor here; C# handles these commands for them (see BuiltInMenus.Save).
     function save() {
         var d = well.FeGetActiveDocument();
-        if (!d) {
+        if (!d || !d.editor) {
             return;
         }
         var a = document.createElement("a");
@@ -1251,7 +1289,7 @@ function FeMain() {
     function run() {
         var d = well.FeGetActiveDocument();
         dock.FeShowToolWindow("output");
-        if (!d || !/\.js$/.test(d.title)) {
+        if (!d || !d.editor || !/\.js$/.test(d.title)) {
             log("Active document is not a JavaScript file.");
             return;
         }
@@ -1269,19 +1307,19 @@ function FeMain() {
     }
     function undo() {
         var d = well.FeGetActiveDocument();
-        if (d) {
+        if (d && d.editor) {
             d.editor.cm.undo();
         }
     }
     function redo() {
         var d = well.FeGetActiveDocument();
-        if (d) {
+        if (d && d.editor) {
             d.editor.cm.redo();
         }
     }
     function selectAll() {
         var d = well.FeGetActiveDocument();
-        if (d) {
+        if (d && d.editor) {
             d.editor.cm.execCommand("selectAll");
         }
     }
@@ -1291,27 +1329,16 @@ function FeMain() {
         }
     }
 
-    var fileNodes = Object.keys(FeFiles).map(function (n) {
-        return {
-            label: n, icon: /js$/.test(n) ? "📜" : /html$/.test(n) ? "🌐" : "🎨", menu: [
-                { label: "Open", action: function () { openItem({ label: n }); } },
-                { separator: true },
-                { label: "Rename", disabled: true },
-                { label: "Delete", disabled: true }
-            ]
-        };
-    });
-    var solution = [{ label: "Solution 'Iron.Demo' (1 project)", icon: "📁", children: [{ label: "Iron.Demo", icon: "🧰", children: fileNodes }] }];
     var toolbox = [{
         label: "General", icon: "▸", children: [
             { label: "Pointer", icon: "↖" }, { label: "Button", icon: "▭" }, { label: "Label", icon: "A" }, { label: "TextBox", icon: "▤" }, { label: "CheckBox", icon: "☑" }
         ]
     }];
 
-    dock.FeAddToolWindow("solution", "Solution Explorer", FeCreateTree(solution, openItem), "right");
-    dock.FeAddToolWindow("toolbox", "Toolbox", FeCreateTree(toolbox), "left");
-    dock.FeAddToolWindow("output", "Output", out, "bottom");
-    dock.FeAddToolWindow("errors", "Error List", Fepel("div", "fe-out", "0 Errors   0 Warnings   0 Messages"), "bottom");
+    // Solution Explorer ("solution") is added from C#, by SolutionExplorerExtension.
+    //dock.FeAddToolWindow("toolbox", "Toolbox", FeCreateTree(toolbox), "left");
+    //dock.FeAddToolWindow("output", "Output", out, "bottom");
+    //dock.FeAddToolWindow("errors", "Error List", Fepel("div", "fe-out", "0 Errors   0 Warnings   0 Messages"), "bottom");
 
     // The menu bar is built in C# (RuntimeSpy.UI.Razor.Menus.MenuService, IMenuService), so
     // extensions can add to it. Its built-in items call these commands through
@@ -1332,15 +1359,10 @@ function FeMain() {
         newFloatingWindow: function () {
             var c = Fepel("div", "fe-out", "A floating tool window.");
             FeCreateWindow({ title: "Floating Window", content: c, width: 320, height: 160 });
-        },
-        about: function () {
-            FeShowAbout({ name: "Iron", version: "0.1", text: "A tiny front-end framework for building IDE-style UIs. Fe = Front-End = Iron. 🐤" });
         }
     };
     shell.main.appendChild(dock.el);
     shell.statusHost.appendChild(status.el);
-    status.FeSetPanel("ln", "Ln 1");
-    status.FeSetPanel("col", "Col 1");
     //openItem({label: "Program.js"});
     //openItem({label: "index.html"});
     //well.tabs.FeSelectTab("Program.js");

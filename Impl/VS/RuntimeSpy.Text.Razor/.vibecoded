@@ -1,0 +1,6 @@
+# Everything but the project file
+# is vibecode
+CodeMirrorEditor.razor
+CodeMirrorTextView.cs
+TextEditorHost.cs
+wwwroot\*

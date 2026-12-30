@@ -1,0 +1,58 @@
+.storage-picker {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 100%;
+    padding: 10px 12px;
+    color: #f1f1f1;
+    user-select: none;
+}
+
+    .storage-picker button:disabled {
+        opacity: .4;
+    }
+
+.storage-picker-path {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+}
+
+    .storage-picker-path button {
+        padding: 2px 9px;
+    }
+
+.storage-picker-list {
+    flex: 1;
+    min-height: 0;
+    margin: 8px 0;
+    overflow: auto;
+    background: #1e1e1e;
+    border: 1px solid #3f3f46;
+}
+
+.storage-picker-item {
+    padding: 3px 8px;
+    cursor: default;
+}
+
+    .storage-picker-item:hover {
+        background: #3e3e40;
+    }
+
+    .storage-picker-item.selected {
+        background: #007acc;
+    }
+
+.storage-picker-empty {
+    padding: 0 10px;
+    color: #999;
+}
+
+.storage-picker-buttons {
+    display: flex;
+    flex: none;
+    justify-content: flex-end;
+    gap: 8px;
+}

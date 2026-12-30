@@ -1,0 +1,48 @@
+.missing-assemblies {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
+    height: 100%;
+    padding: 12px;
+    color: #f1f1f1;
+    font-size: 12px;
+}
+
+.missing-assemblies p {
+    margin: 0;
+}
+
+.missing-assemblies-list {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    border: 1px solid #3f3f46;
+    background: #252526;
+    user-select: text;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 4px 8px;
+    text-align: left;
+}
+
+th {
+    position: sticky;
+    top: 0;
+    background: var(--fe-background);
+    font-weight: normal;
+    color: #999;
+}
+
+.missing-assemblies-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: auto;
+}

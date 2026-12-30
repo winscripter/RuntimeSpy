@@ -26,14 +26,21 @@ namespace RuntimeSpy.UI.Razor.Iron {
     /// </summary>
     internal sealed class IronClosedCallback {
         private readonly Action onClosed;
+        private readonly Action onCloseRequested;
 
-        public IronClosedCallback(Action onClosed) {
+        public IronClosedCallback(Action onClosed, Action onCloseRequested) {
             this.onClosed = onClosed;
+            this.onCloseRequested = onCloseRequested;
         }
 
         [JSInvokable("OnClosed")]
         public void OnClosed() {
             onClosed();
+        }
+
+        [JSInvokable("OnCloseRequested")]
+        public void OnCloseRequested() {
+            onCloseRequested();
         }
     }
 }

@@ -1,1 +1,41 @@
 /* CSS for HierarchyNode component */
+.hierarchy-node {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 20px;
+    padding-right: 6px;
+    white-space: nowrap;
+    cursor: default;
+}
+
+    .hierarchy-node:hover {
+        background: #3e3e40;
+    }
+
+    .hierarchy-node.selected {
+        background: #3f3f46;
+    }
+
+    .hierarchy-node img {
+        flex: none;
+    }
+
+.hierarchy-node-twist {
+    flex: none;
+    width: 12px;
+    font-size: 9px;
+    text-align: center;
+}
+
+.hierarchy-node-rename {
+    flex: 1;
+    min-width: 60px;
+    height: 18px;
+    padding: 0 3px;
+    background: #333337;
+    border: 1px solid #007acc;
+    color: #f1f1f1;
+    font: inherit;
+    outline: none;
+}

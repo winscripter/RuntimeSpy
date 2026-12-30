@@ -1,0 +1,39 @@
+@using Microsoft.AspNetCore.Components.Forms
+@using RuntimeSpy.ProjectSystem.Core
+
+<div class="solution-explorer" data-fe-drop-root>
+    @* Gets the files that are dropped from the user's computer (dom.js). *@
+    <InputFile OnChange="OnFilesDroppedAsync" multiple style="display: none" data-fe-dropped-files />
+    <div class="solution-explorer-toolbar">
+        <button title="Home (show the whole solution)" disabled="@(!View.IsScoped)" @onclick="View.Home">🏠</button>
+        <button title="Refresh" disabled="@(!Workspace.IsOpen)" @onclick="View.Refresh">⟳</button>
+        <button title="Collapse All" disabled="@(!Workspace.IsOpen)" @onclick="View.CollapseAll">⊟</button>
+        <button title="Save Solution" disabled="@(!Workspace.IsOpen || !Workspace.HasUnsavedChanges)" @onclick="Host.SaveSolutionAsync">💾</button>
+        <button title="Properties" disabled="@(!Workspace.IsOpen)" @onclick="ShowSelectedProperties">🔧</button>
+    </div>
+    @if (Workspace.IsOpen)
+    {
+        <input class="solution-explorer-search"
+               spellcheck="false"
+               data-fe-local-keys
+               placeholder="Search Solution Explorer"
+               value="@searchText"
+               @oninput="OnSearch" />
+        <div class="solution-explorer-tree" tabindex="0" @onkeydown="OnKeyDownAsync">
+            <CascadingValue Value="state">
+                @foreach (HierarchyItem item in View.VisibleItems)
+                {
+                    <HierarchyNode @key="item" Node="item" />
+                }
+            </CascadingValue>
+        </div>
+    }
+    else
+    {
+        <div class="solution-explorer-empty">
+            <p>There is no open solution.</p>
+            <button class="solution-explorer-link" @onclick="() => Host.ShowNewProjectAsync()">Create a new project</button>
+            <button class="solution-explorer-link" @onclick="Host.ShowOpenSolutionAsync">Open a project or solution</button>
+        </div>
+    }
+</div>

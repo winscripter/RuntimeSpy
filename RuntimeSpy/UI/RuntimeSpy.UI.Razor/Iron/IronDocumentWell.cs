@@ -74,6 +74,15 @@ namespace RuntimeSpy.UI.Razor.Iron {
         }
 
         /// <summary>
+        /// Gets the id of the tab that menu commands such as Save are meant for.
+        /// </summary>
+        /// <param name="lastFocusedId">The tab that had the focus last, if known. It wins if it was dragged out of the well.</param>
+        /// <returns>The id, or null if there is none.</returns>
+        public Task<string?> GetActiveIdAsync(string? lastFocusedId = null) {
+            return runtime.InvokeAsync<string?>("getActiveDocumentId", lastFocusedId);
+        }
+
+        /// <summary>
         /// Makes a tab the active one. Works for any tab, including code editors.
         /// </summary>
         /// <param name="id">The tab id.</param>

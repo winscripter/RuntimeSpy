@@ -1,0 +1,90 @@
+.analyzer {
+    box-sizing: border-box;
+    height: 100%;
+    overflow: auto;
+    outline: none;
+    background: #252526;
+    color: #f1f1f1;
+    cursor: default;
+    user-select: none;
+}
+
+.analyzer-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    height: 20px;       /* ROW_HEIGHT */
+    padding-right: 6px;
+    white-space: nowrap;
+}
+
+    .analyzer-row:hover {
+        background: #3e3e40;
+    }
+
+    .analyzer-row.analyzer-selected {
+        background: #3f3f46;
+    }
+
+    .analyzer-row > * {
+        flex: none;
+    }
+
+    .analyzer-row > .analyzer-name, .analyzer-row > .analyzer-dim, .analyzer-row > .analyzer-error {
+        flex: 0 1 auto;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+.analyzer-twist {
+    width: 12px;
+    font-size: 9px;
+    text-align: center;
+}
+
+.analyzer-dim, .analyzer-empty {
+    color: #999;
+}
+
+.analyzer-row > .analyzer-name + .analyzer-dim {
+    flex-shrink: 100;       /* the name is more important */
+    margin-left: 6px;
+}
+
+.analyzer-empty {
+    padding: 8px 10px;
+}
+
+.analyzer-error {
+    color: #f48771;
+}
+
+.analyzer-cancel {
+    padding: 0 4px;
+    background: none;
+    border: none;
+    color: #3794ff;
+    font: inherit;
+    cursor: pointer;
+}
+
+    .analyzer-cancel:hover {
+        text-decoration: underline;
+    }
+
+.analyzer-spinner {
+    box-sizing: border-box;
+    width: 11px;
+    height: 11px;
+    border: 2px solid #3f3f46;
+    border-top-color: #007acc;
+    border-radius: 50%;
+    animation: analyzer-spin 1s linear infinite;
+}
+
+@keyframes analyzer-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

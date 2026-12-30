@@ -1,0 +1,96 @@
+@using devenv.Explorer
+@using RuntimeSpy
+@using RuntimeSpy.VirtualMachine.DotNet
+@inject IJSRuntime JS
+@inject HttpClient Http
+@inject EnvironmentStore Environment
+@implements IDisposable
+
+@* The .NET runtimes and SDKs of the VM, and a way to install more. *@
+<div class="dotnet">
+    <div class="dotnet-list">
+        <table>
+            <thead>
+                <tr><th>Installed</th><th>Version</th><th>For</th><th class="dotnet-number">Size</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (DotNetInstallation installation in installations)
+                {
+                    <tr @key="installation.Folder.FullName">
+                        <td title="@ExplorerPaths.ToDisplay(installation.Folder)">@GetTitle(installation.Name)</td>
+                        <td>@installation.Version</td>
+                        <td>@($"{installation.Bitness}-bit")</td>
+                        <td class="dotnet-number">@FormatSize(installation.Bytes)</td>
+                        <td class="dotnet-number"><button type="button" class="fe-simple-btn" disabled="@IsBusy" @onclick="() => UninstallAsync(installation)">Uninstall</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (installations.Count == 0)
+        {
+            <p class="dotnet-empty">.NET isn't installed yet.</p>
+        }
+    </div>
+
+    <div class="dotnet-install">
+        <div class="dotnet-row">
+            <label>Install
+                <select disabled="@IsBusy" @bind="kind" @bind:after="LoadVersionsAsync">
+                    <option value="@Kind.Runtime">.NET Runtime</option>
+                    <option value="@Kind.AspNetCore">.NET and ASP.NET Core Runtime</option>
+                    <option value="@Kind.Sdk">.NET SDK</option>
+                </select>
+            </label>
+            <label>Version
+                <select disabled="@(IsBusy || versions.Length == 0)" @bind="version">
+                    @foreach (string item in versions)
+                    {
+                        <option value="@item">@item</option>
+                    }
+                </select>
+            </label>
+            <label>For
+                <select disabled="@IsBusy" @bind="bitness" @bind:after="LoadVersionsAsync">
+                    <option value="64">64-bit programs</option>
+                    <option value="32">32-bit programs</option>
+                </select>
+            </label>
+            @if (kind != Kind.Sdk)
+            {
+                <button type="button" class="fe-simple-btn" disabled="@(IsBusy || version == null)" @onclick="InstallRuntimeAsync">Install</button>
+            }
+        </div>
+
+        @if (kind == Kind.Sdk)
+        {
+            <p>
+                Microsoft doesn't let websites download SDKs, so this takes two steps:
+                @if (version != null)
+                {
+                    <a href="@DotNetDownloads.GetSdkUrl(version, bitness)" target="_blank" rel="noopener noreferrer">download the .zip file</a>
+                }
+                else
+                {
+                    <span>download the .zip file</span>
+                }
+                (about 300 MB), then choose it below.
+            </p>
+            <p class="dotnet-note">An SDK takes 700 MB or more of the browser's memory. Its tools, such as the compiler, need more memory than the virtual machine's @FormatSize(VM.Instance.RAM), so don't expect them to run yet.</p>
+        }
+        else
+        {
+            <p class="dotnet-note">Only .NET 6 is known to run in the virtual machine so far.</p>
+        }
+
+        <div class="dotnet-row">
+            <button type="button" class="fe-simple-btn" disabled="@IsBusy" @onclick="PickFileAsync">Install from a .zip file...</button>
+            <input type="file" accept=".zip" hidden @ref="fileInput" @onchange="InstallFileAsync" />
+            @if (IsBusy)
+            {
+                <progress value="@progress.ToString(System.Globalization.CultureInfo.InvariantCulture)"></progress>
+                <button type="button" class="fe-simple-btn" @onclick="() => work?.Cancel()">Cancel</button>
+            }
+        </div>
+        <p role="status" class="@(isError ? "dotnet-error" : null)">@status</p>
+    </div>
+</div>

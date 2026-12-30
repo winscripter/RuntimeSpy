@@ -30,6 +30,9 @@ namespace RuntimeSpy.ProjectSystem.Core {
         public event PropertyChangedEventHandler? PropertyChanged;
         public event PropertyChangingEventHandler? PropertyChanging;
 
+        protected void RaisePropertyChanged(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        protected void RaisePropertyChanging(string name) => PropertyChanging?.Invoke(this, new PropertyChangingEventArgs(name));
+
         public abstract HierarchyItem GetHierarchy();
         public abstract void Refresh();
         public abstract void CollapseAll();

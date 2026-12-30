@@ -73,6 +73,13 @@ namespace RuntimeSpy.ProjectSystem.Core {
         }
 
         /// <summary>
+        /// Called after the hierarchy was built from the model: on load, and whenever it is built again, which
+        /// removes every node first. Add nodes that are not files here, such as <see cref="CustomHierarchyNode"/>s.
+        /// </summary>
+        protected virtual void OnHierarchyBuilt() {
+        }
+
+        /// <summary>
         /// The code model of a file. None (null) by default.
         /// </summary>
         /// <param name="node">The file.</param>
@@ -120,6 +127,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
                     CreateFileNode(item);
                 }
             }
+            OnHierarchyBuilt();
         }
 
         /// <summary>

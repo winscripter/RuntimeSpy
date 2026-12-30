@@ -10,7 +10,7 @@
 RuntimeSpy is a .NET decompiler that runs fully client-side in your web-browser. Inspired by ILSpy, dnSpy, and Visual Studio.
 
 # Features
-- Visual Studio-like user interface
+- A Visual Studio-like user interface
 - Decompiles to C# and IL
 - Colors members in the hierarchy according to their kind and accessibility
 - Create GUID, Error Lookup tools

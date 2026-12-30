@@ -42,6 +42,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Impl\RuntimeSpy.VirtualMachine\RuntimeSpy.VirtualMachine.csproj" />
+    <ProjectReference Include="..\..\ProjectSystem\RuntimeSpy.ProjectSystem.Core\RuntimeSpy.ProjectSystem.Core.csproj" />
     <ProjectReference Include="..\RuntimeSpy.Contracts.Application\RuntimeSpy.Contracts.Application.csproj" />
     <ProjectReference Include="..\RuntimeSpy.ImageCatalog\RuntimeSpy.ImageCatalog.csproj" />
   </ItemGroup>

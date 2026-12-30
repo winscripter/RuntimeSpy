@@ -32,14 +32,8 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Restore Workloads
-        run: dotnet workload restore
-
-      - name: Install WASM tools
-        run: dotnet workload install wasm-tools-net10
-
-      - name: Publish RuntimeSpy (WASM AOT)
-        run: dotnet publish RuntimeSpy/devenv/devenv.csproj -c Release -o publish -p:RunAOTCompilation=true
+      - name: Publish RuntimeSpy
+        run: dotnet publish RuntimeSpy/devenv/devenv.csproj -c Release -o publish
 
       - name: Prepare GitHub Pages
         run: |

@@ -79,20 +79,14 @@ namespace RuntimeSpy.UI.Razor.Menus {
             IMenu view = menus.Register(KnownMenuIds.View, "View", 2);
             IMenuGroup toolWindows = view.GetOrAddGroup(ViewToolWindowsGroup);
             Add(toolWindows, "Solution Explorer", "🗃️", "Ctrl+Alt+L", Command("toggleToolWindow", "solution"));
-            Add(toolWindows, "Toolbox", "🧰", "Ctrl+Alt+X", Command("toggleToolWindow", "toolbox"));
             Add(toolWindows, "Output", null, "Ctrl+Alt+O", Command("toggleToolWindow", "output"));
-            Add(toolWindows, "Error List", null, "Ctrl+E", Command("toggleToolWindow", "errors"));
             Add(view.GetOrAddGroup(10), "Full Screen", "⛶", "Shift+Alt+Enter", Command("toggleFullscreen"));
 
             IMenu debug = menus.Register(KnownMenuIds.Debug, "Debug", 3);
-            Add(debug.GetOrAddGroup(0), "Start Debugging", "▶", "F5", Command("startDebugging"));
-            Add(debug.GetOrAddGroup(0), "Start Without Debugging", null, "Ctrl+F5", Command("startDebugging"));
             IMenuItem windows = debug.GetOrAddGroup(10).CreateNewMenuWithChildren(0, "Windows");
             Add(windows.Children.GetOrAddGroup(0), "Output", null, null, Command("toggleToolWindow", "output"));
-            Add(windows.Children.GetOrAddGroup(0), "Error List", null, null, Command("toggleToolWindow", "errors"));
 
             IMenu window = menus.Register(KnownMenuIds.Window, "Window", 4);
-            Add(window.GetOrAddGroup(0), "New Floating Window", null, null, Command("newFloatingWindow"));
             Add(window.GetOrAddGroup(10), "Close All Documents", null, null, Command("closeAllDocuments"));
         }
 

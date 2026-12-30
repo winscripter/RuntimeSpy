@@ -171,9 +171,11 @@ namespace RuntimeSpy.IDECore.Windows {
             get => rect.X;
             set {
                 if (rect.X != value) {
+                    Rectangle oldRect = WindowRect;
                     RaisePropertyChanging(nameof(Left));
                     rect.X = value;
                     RaisePropertyChanged(nameof(Left));
+                    RectChanged?.Invoke(this, new WindowRectChangedEventArgs(oldRect, WindowRect));
                 }
             }
         }
@@ -186,9 +188,11 @@ namespace RuntimeSpy.IDECore.Windows {
             get => rect.Y;
             set {
                 if (rect.Y != value) {
+                    Rectangle oldRect = WindowRect;
                     RaisePropertyChanging(nameof(Top));
                     rect.Y = value;
                     RaisePropertyChanged(nameof(Top));
+                    RectChanged?.Invoke(this, new WindowRectChangedEventArgs(oldRect, WindowRect));
                 }
             }
         }
@@ -201,9 +205,11 @@ namespace RuntimeSpy.IDECore.Windows {
             get => rect.Width;
             set {
                 if (rect.Width != value) {
+                    Rectangle oldRect = WindowRect;
                     RaisePropertyChanging(nameof(Width));
                     rect.Width = value;
                     RaisePropertyChanged(nameof(Width));
+                    RectChanged?.Invoke(this, new WindowRectChangedEventArgs(oldRect, WindowRect));
                 }
             }
         }
@@ -216,9 +222,11 @@ namespace RuntimeSpy.IDECore.Windows {
             get => rect.Height;
             set {
                 if (rect.Height != value) {
+                    Rectangle oldRect = WindowRect;
                     RaisePropertyChanging(nameof(Height));
                     rect.Height = value;
                     RaisePropertyChanged(nameof(Height));
+                    RectChanged?.Invoke(this, new WindowRectChangedEventArgs(oldRect, WindowRect));
                 }
             }
         }

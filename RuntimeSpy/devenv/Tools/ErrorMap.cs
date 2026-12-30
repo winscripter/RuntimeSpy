@@ -28,7 +28,7 @@ namespace devenv.Tools {
         [JsonPropertyName("msg")] public string Message { get; set; } = string.Empty;
 
         public static async Task LoadAllAsync(HttpClient httpClient) {
-            HttpResponseMessage message = await httpClient.GetAsync("/data/NTErrorMap.json");
+            HttpResponseMessage message = await httpClient.GetAsync("data/NTErrorMap.json");
             message.EnsureSuccessStatusCode();
 
             await using Stream streamData = await message.Content.ReadAsStreamAsync();

@@ -39,7 +39,7 @@ namespace devenv.Tools {
         public int? SimpleTitlecaseMapping { get; init; }
 
         public static async Task InitAllAsync(HttpClient httpClient) {
-            HttpResponseMessage message = await httpClient.GetAsync("/data/UnicodeData.txt");
+            HttpResponseMessage message = await httpClient.GetAsync("data/UnicodeData.txt");
             message.EnsureSuccessStatusCode();
 
             await using Stream streamData = await message.Content.ReadAsStreamAsync();

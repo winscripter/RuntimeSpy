@@ -1,0 +1,18 @@
+@namespace ClassicUI
+@implements IDisposable
+
+@if (Ribbon?.IsSelected(this) == true)
+{
+    <div class="cui-ribbon-tabpanel" role="tabpanel">@ChildContent</div>
+}
+
+@code {
+    [CascadingParameter] public ClassicRibbon? Ribbon { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public bool Selected { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnInitialized() => Ribbon?.AddTab(this);
+    internal void Refresh() => StateHasChanged();
+    public void Dispose() => Ribbon?.RemoveTab(this);
+}

@@ -181,8 +181,8 @@ namespace RuntimeSpy.VirtualMachine {
         public ulong Run(ulong maxSteps) {
             ulong steps = 0;
 
-            while (steps < maxSteps && kernel.Scheduler.Step())
-                steps++;
+            while (steps < maxSteps && kernel.Scheduler.Run(maxSteps, ref steps)) {
+            }
 
             return steps;
         }

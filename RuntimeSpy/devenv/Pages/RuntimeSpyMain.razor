@@ -1,19 +1,32 @@
 ﻿@page "/"
+@using ClassicUI.Core
 @using RuntimeSpy
 @using RuntimeSpy.Contracts.Application.Extensibility
 @using RuntimeSpy.Contracts.Application.Menus
 @using RuntimeSpy.Contracts.Application.ToolBars
+@using RuntimeSpy.DecompilerProjects.Managed
+@using RuntimeSpy.DecompilerProjects.Managed.Decompilation
 @using RuntimeSpy.Extensions.Decompilers.Disassembly
 @using RuntimeSpy.Extensions.HelpViewer
 @using RuntimeSpy.Extensions.RubberDuck
+@using RuntimeSpy.ProjectSystem.Core.UI.Razor
 @using RuntimeSpy.UI.Razor
 @using RuntimeSpy.UI.Razor.Iron
+@using RuntimeSpy.UI.Razor.Menus
 @using RuntimeSpy.VirtualMachine
+@using SoundServer
 @using Zio
+@using devenv.Boot
+@using devenv.Explorer
+@using devenv.Tools
 @inject IJSRuntime JSR
 @inject HttpClient Http
 @inject IToolBarService ToolBarService
 @inject IronRuntime Iron
+@inject IScopedClassicUIComponents Classic
+@inject devenv.Editor.TextEditorService TextEditor
+@inject devenv.Programs.EnvironmentStore EnvironmentStore
+@inject devenv.Programs.ProgramService Programs
 
 @code {
     protected override async Task OnAfterRenderAsync(bool firstRender) {
@@ -27,6 +40,8 @@
             await app.StartupAsync();
 
             ExtensionServices services = new(app.ToolBarService, app.MenuService);
+            services.MiscellaneousServices.MapService<IScopedClassicUIComponents>(Classic);
+
             RubberDuckExtension rdx = new();
             rdx.Execute(services);
             DisassemblerExtension dx = new();
@@ -36,12 +51,27 @@
 
             BlazorInitializer.Initialize(services);
 
+            SolutionExplorerExtension solutionExplorer = new();
+            solutionExplorer.Execute(services);
+            solutionExplorer.Host.FileOpener = TextEditor.OpenFileAsync;
+            solutionExplorer.Host.FilePreviewer = TextEditor.OpenPreviewAsync;
+            solutionExplorer.Host.Workspace.FileRenamed += TextEditor.OnMoved;
+            ExplorerOperations.Moved += TextEditor.OnMoved;
+            TextEditor.HookMenus();
+            solutionExplorer.Host.Workspace.StorageChanged += (sender, e) => ExplorerOperations.NotifyDiskChanged();
+            DecompilerService decompiler = new(new WorkerDecompilerEngine(JSR), new IronDecompilerHost(Iron, TextEditor.GetHostAsync));
+            ManagedDecompiler.Register(solutionExplorer.Host.Workspace, solutionExplorer.Host.Templates, solutionExplorer.Host, decompiler);
+            await solutionExplorer.ShowToolWindowAsync(Iron);
+
             ToolBarItem explorer = new("🗂️", "File Explorer", false);
             explorer.OnClick += async (sender, e) => await Iron.Documents.OpenAsync<devenv.Explorer.FileExplorerView>("vm-explorer", "File Explorer");
             app.ToolBarService.GetOrAddGroup(3).Add(explorer);
 
             // View > File Explorer, in a group of its own after the tool windows.
             if (app.MenuService.TryGet(KnownMenuIds.View, out IMenu? view)) {
+                IMenuGroup toolWindows = view.GetOrAddGroup(BuiltInMenus.ViewToolWindowsGroup);
+                toolWindows.CreateNewClickableMenu(toolWindows.Items.Count, "Analyzer").Clicked += _ => decompiler.ShowAnalyzerAsync();
+
                 IMenuItem explorerItem = view.GetOrAddGroup(5).CreateNewClickableMenu(0, "File Explorer");
                 explorerItem.Icon = "🗂️";
                 explorerItem.Shortcut = MenuShortcut.Parse("Ctrl+Alt+E");
@@ -62,6 +92,10 @@
                     ProgressText: "Creating virtual machine",
                     StatusBarText: "Getting ready"))) {
                 await app.Iron.Shell.SetCursorAsync("wait");
+
+                Task errorMapInitTask = ErrorMap.LoadAllAsync(Http);
+                Task unicodeInitTask = UnicodeCharacter.InitAllAsync(Http);
+                Task referencesTask = ReferenceAssemblies.InstallAsync(Http, VM.Instance.Disk.FileSystem);
 
                 Console.WriteLine($"VM has {VM.Instance.RAM} bytes of RAM");
 
@@ -89,6 +123,22 @@
                 }
 
                 vmIsStable = procvminit32.ExitCode == 123456789 && procvminit64.ExitCode == 123456789;
+
+                // After the warm-up, which shouldn't depend on what the user changed.
+                await EnvironmentStore.LoadAsync();
+                await Programs.LoadSettingsAsync();
+
+                await errorMapInitTask;
+                await unicodeInitTask;
+                await referencesTask;
+
+                // Composing the text editor takes a moment, so do it now rather than when the first file opens.
+                try {
+                    await TextEditor.GetHostAsync();
+                } catch (Exception ex) {
+                    // Opening a file tries again, and shows the error.
+                    Console.WriteLine(ex);
+                }
             }
 
             await app.Iron.Shell.ResetCursorAsync();
@@ -115,6 +165,16 @@
                 MainLayout.Instance.Update();
                 return Task.CompletedTask;
             };
+
+            BuiltInToolsInitter.InstallAll(Classic, Iron, Programs);
+            About.RegisterAboutDlg(Classic);
+            UIAestheticsMenu.Init();
+            new SoundServerExtension().Execute(services);
+
+            // Any real VS user would remember seeing this cursor for 5s after opening the IDE
+            await app.Iron.Shell.SetCursorAsync("progress");
+            await Task.Delay(5000);
+            await app.Iron.Shell.ResetCursorAsync();
         }
     }
 }

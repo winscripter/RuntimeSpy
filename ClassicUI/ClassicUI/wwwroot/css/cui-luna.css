@@ -1,0 +1,711 @@
+/* ClassicUI - Windows XP (Luna). The accent color replaces Luna blue throughout the chrome. */
+
+@scope (.cui-fam-luna) to (.cui-theme) {
+
+    :scope {
+        --cui-font: Tahoma, "Segoe UI", Verdana, sans-serif;
+        --cui-font-size: 11px;
+        --cui-text: #000;
+        --cui-face: #ece9d8;
+        --cui-window-bg: #fff;
+        --cui-highlight: #316ac5;
+        --cui-highlight-text: #fff;
+        --cui-gray-text: #aca899;
+        --cui-accent: #0054e3;
+        --cui-accent-light: #3d95ff;
+        --cui-accent-dark: #0831d9;
+        --cui-accent-fg: #fff;
+        --cui-taskbar-height: 30px;
+        --cui-window-anim-duration: 0s;
+        --cui-window-close-duration: 0s;
+        --cui-desktop-bg:
+            radial-gradient(ellipse 140% 55% at 35% 100%, #79b84a 0 45%, #5c9a32 60%, transparent 60.5%),
+            linear-gradient(180deg, #2f6fd6 0%, #5c9bf0 45%, #a9d1f7 70%, #cfe6fb 100%);
+
+        --cui-glyph-w: 9px;
+        --cui-glyph-h: 9px;
+        --cui-glyph-stroke: 1px;
+        --cui-glyph-top: 3px;
+        --cui-glyph-min-top: 6px;
+        --cui-glyph-min-h: 3px;
+        --cui-glyph-min-right: 3px;
+        --cui-glyph-x-len: 12px;
+        --cui-glyph-x-stroke: 2px;
+        --cui-glyph-restore-offset: 3px;
+
+        --xp-title: linear-gradient(180deg,
+                var(--cui-accent-light) 0,
+                var(--cui-accent) 10%,
+                var(--cui-accent) 45%,
+                color-mix(in srgb, var(--cui-accent), white 14%) 84%,
+                var(--cui-accent) 93%,
+                var(--cui-accent-dark) 100%);
+        --xp-inactive: color-mix(in srgb, var(--cui-accent) 38%, #dfe7f6);
+        --xp-title-inactive: linear-gradient(180deg,
+                color-mix(in srgb, var(--xp-inactive), white 30%) 0,
+                var(--xp-inactive) 10%,
+                var(--xp-inactive) 84%,
+                color-mix(in srgb, var(--xp-inactive), black 10%) 100%);
+    }
+
+    /* ---------- Window ---------- */
+    .cui-window {
+        padding: 0 3px 3px;
+        border: 1px solid var(--cui-accent-dark);
+        border-top: 0;
+        border-radius: 8px 8px 0 0;
+        background: var(--cui-accent);
+        box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .cui-window.cui-inactive {
+        background: var(--xp-inactive);
+        border-color: color-mix(in srgb, var(--xp-inactive), black 20%);
+    }
+
+    .cui-window.cui-accent-border {
+        border-color: color-mix(in srgb, var(--cui-accent), black 45%);
+    }
+
+    .cui-window.cui-maximized {
+        border-radius: 0;
+    }
+
+    .cui-titlebar {
+        height: 29px;
+        margin: 0 -3px;
+        padding: 0 5px 0 7px;
+        gap: 5px;
+        border-radius: 7px 7px 0 0;
+        background: var(--xp-title);
+        color: #fff;
+        box-shadow: inset 0 1px rgba(255, 255, 255, 0.35);
+    }
+
+    .cui-window.cui-inactive .cui-titlebar {
+        background: var(--xp-title-inactive);
+        color: rgba(255, 255, 255, 0.85);
+    }
+
+    .cui-title-text {
+        font: bold 13px "Trebuchet MS", Tahoma, sans-serif;
+        text-shadow: 1px 1px var(--cui-accent-dark);
+    }
+
+    .cui-window.cui-inactive .cui-title-text {
+        text-shadow: none;
+    }
+
+    .cui-caption-buttons {
+        gap: 2px;
+    }
+
+    .cui-cap {
+        width: 21px;
+        height: 21px;
+        border: 1px solid #fff;
+        border-radius: 3px;
+        background: radial-gradient(circle at 90% 90%,
+                var(--cui-accent-dark) 0,
+                var(--cui-accent) 45%,
+                color-mix(in srgb, var(--cui-accent), white 45%) 95%);
+        color: #fff;
+        box-shadow: inset -1px -1px 1px rgba(0, 0, 0, 0.2);
+    }
+
+    .cui-cap:hover {
+        filter: brightness(1.15);
+    }
+
+    .cui-cap:active {
+        filter: brightness(0.82);
+    }
+
+    .cui-cap-close {
+        background: radial-gradient(circle at 90% 90%, #a82500 0, #e0502a 45%, #f4a389 95%);
+    }
+
+    .cui-window.cui-inactive .cui-cap {
+        opacity: 0.6;
+    }
+
+    .cui-glyph-help {
+        font: bold 13px/1 "Trebuchet MS", sans-serif;
+    }
+
+    .cui-window-client {
+        background: var(--cui-face);
+    }
+
+    /* ---------- Menus ---------- */
+    .cui-menu {
+        padding: 2px;
+        border: 1px solid #aca899;
+        background: #fff;
+        box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.3);
+        color: #000;
+    }
+
+    .cui-menu-item {
+        min-height: 20px;
+        padding-right: 6px;
+    }
+
+    .cui-menu-item:not(.cui-disabled):hover,
+    .cui-menu-item:focus-visible {
+        background: var(--cui-highlight);
+        color: var(--cui-highlight-text);
+    }
+
+    .cui-menu-item.cui-disabled {
+        color: var(--cui-gray-text);
+    }
+
+    .cui-menu-separator {
+        height: 1px;
+        margin: 3px 1px;
+        background: #aca899;
+    }
+
+    .cui-menubar {
+        background: var(--cui-face);
+        border-bottom: 1px solid #fff;
+        box-shadow: 0 1px #d8d2bd;
+    }
+
+    .cui-menubar-item {
+        padding: 2px 7px;
+    }
+
+    .cui-menubar-item:not(.cui-disabled):hover,
+    .cui-menubar-item.cui-open {
+        background: var(--cui-highlight);
+        color: var(--cui-highlight-text);
+    }
+
+    .cui-menubar-item.cui-disabled {
+        color: var(--cui-gray-text);
+    }
+
+    .cui-menubar-item > .cui-dropdown {
+        color: #000;
+    }
+
+    /* ---------- Desktop ---------- */
+    .cui-desktop-icon:focus .cui-desktop-icon-label {
+        background: var(--cui-highlight);
+    }
+
+    /* ---------- Taskbar ---------- */
+    .cui-taskbar {
+        background: linear-gradient(180deg,
+                var(--cui-accent-light) 0,
+                var(--cui-accent) 9%,
+                color-mix(in srgb, var(--cui-accent), white 8%) 50%,
+                var(--cui-accent) 88%,
+                var(--cui-accent-dark) 100%);
+        color: #fff;
+    }
+
+    .cui-start-button {
+        margin-right: 10px;
+        padding: 0 22px 0 9px;
+        gap: 6px;
+        border-radius: 0 12px 12px 0;
+        background: linear-gradient(180deg, #3c9a3c 0, #6ad06a 8%, #3fa83f 20%, #339533 80%, #1f6b1f 100%);
+        box-shadow: inset -2px 0 4px rgba(0, 0, 0, 0.3), 2px 0 4px rgba(0, 0, 0, 0.25);
+        color: #fff;
+        font: italic bold 18px "Trebuchet MS", Tahoma, sans-serif;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.6);
+        text-transform: lowercase;
+    }
+
+    .cui-start-button:hover {
+        filter: brightness(1.1);
+    }
+
+    .cui-start-button.cui-pressed,
+    .cui-start-button:active {
+        filter: brightness(0.85);
+    }
+
+    .cui-start-logo {
+        width: 18px;
+        height: 18px;
+        transform: skewY(-6deg);
+    }
+
+    .cui-start-logo > i {
+        border-radius: 1px;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+    }
+
+    .cui-taskbar-buttons {
+        gap: 3px;
+        padding: 3px 0;
+    }
+
+    .cui-taskbar-button {
+        padding: 0 8px;
+        border-radius: 3px;
+        background: color-mix(in srgb, var(--cui-accent-light) 70%, var(--cui-accent));
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), inset 1px 1px rgba(255, 255, 255, 0.35);
+        color: #fff;
+    }
+
+    .cui-taskbar-button:hover {
+        filter: brightness(1.12);
+    }
+
+    .cui-taskbar-button.cui-active {
+        background: var(--cui-accent-dark);
+        box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.55);
+    }
+
+    .cui-tray {
+        padding: 0 10px;
+        border-left: 1px solid color-mix(in srgb, var(--cui-accent-dark), black 40%);
+        background: linear-gradient(180deg,
+                color-mix(in srgb, var(--cui-accent), #1cb4f0 55%) 0,
+                color-mix(in srgb, var(--cui-accent), #1cb4f0 75%) 12%,
+                color-mix(in srgb, var(--cui-accent), #1cb4f0 62%) 85%,
+                color-mix(in srgb, var(--cui-accent-dark), #1cb4f0 30%) 100%);
+        box-shadow: inset 1px 0 rgba(255, 255, 255, 0.4);
+        color: #fff;
+    }
+
+    .cui-clock-date {
+        display: none;
+    }
+
+    /* ---------- Start menu ---------- */
+    .cui-start-menu {
+        width: 380px;
+        overflow: hidden;
+        border: 1px solid var(--cui-accent-dark);
+        border-radius: 7px 7px 0 0;
+        background: var(--cui-accent);
+        box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .cui-start-header {
+        min-height: 54px;
+        padding: 6px 8px;
+        background: linear-gradient(180deg, var(--cui-accent-light) 0, var(--cui-accent) 18%, var(--cui-accent) 85%, var(--cui-accent-dark) 100%);
+        color: #fff;
+        font: bold 14px "Trebuchet MS", Tahoma, sans-serif;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    .cui-start-avatar.cui-icon {
+        width: 42px;
+        height: 42px;
+        border: 2px solid #fff;
+        border-radius: 3px;
+        background: #f2b046;
+        color: #fff;
+        font-size: 24px;
+        box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.4);
+    }
+
+    .cui-start-body {
+        border-top: 2px solid #f0a050;
+        background: #fff;
+    }
+
+    .cui-start-items {
+        padding: 4px 0;
+        background: #fff;
+        color: #000;
+    }
+
+    .cui-start-side {
+        width: 45%;
+        flex: none;
+        padding: 4px 0;
+        border-left: 1px solid #95bdee;
+        background: #d3e5fa;
+        color: #0a246a;
+    }
+
+    .cui-start-menu .cui-menu-item {
+        min-height: 32px;
+        padding-right: 8px;
+    }
+
+    .cui-start-menu .cui-menu-icon {
+        width: 36px;
+    }
+
+    .cui-start-menu .cui-menu-icon .cui-icon {
+        width: 24px;
+        height: 24px;
+        font-size: 20px;
+    }
+
+    .cui-start-side .cui-menu-item {
+        min-height: 26px;
+        font-weight: bold;
+    }
+
+    .cui-start-footer {
+        padding: 6px 8px;
+        background: linear-gradient(180deg, var(--cui-accent) 0, var(--cui-accent-light) 8%, var(--cui-accent) 30%, var(--cui-accent-dark) 100%);
+        color: #fff;
+    }
+
+    /* ---------- Ribbon (XP had none: rendered as a Luna toolbar) ---------- */
+    .cui-ribbon {
+        border-bottom: 1px solid #c2bfa5;
+        background: linear-gradient(180deg, #fcfcf9, var(--cui-face));
+    }
+
+    .cui-ribbon-tabstrip {
+        gap: 2px;
+        padding: 3px 4px 0;
+    }
+
+    .cui-ribbon-app,
+    .cui-ribbon-tab {
+        padding: 3px 10px 4px;
+        border: 1px solid transparent;
+        border-bottom: 0;
+        border-radius: 3px 3px 0 0;
+    }
+
+    .cui-ribbon-app {
+        background: var(--xp-title);
+        color: #fff;
+        font-weight: bold;
+    }
+
+    .cui-ribbon-tab:hover {
+        border-color: #c2bfa5;
+        box-shadow: inset 0 2px #ffc73c;
+    }
+
+    .cui-ribbon-tab.cui-selected {
+        position: relative;
+        z-index: 1;
+        margin-bottom: -1px;
+        padding-bottom: 5px;
+        border-color: #919b9c;
+        background: #fcfcfe;
+        box-shadow: inset 0 2px #e68b2c;
+    }
+
+    .cui-ribbon-panel {
+        border-top: 1px solid #919b9c;
+        background: #fcfcfe;
+    }
+
+    .cui-ribbon-group {
+        border-right: 1px solid #d8d2bd;
+    }
+
+    .cui-ribbon-group-title {
+        color: #555;
+    }
+
+    .cui-ribbon-button {
+        border: 1px solid transparent;
+        border-radius: 3px;
+    }
+
+    .cui-ribbon-button:not(:disabled):hover {
+        border-color: var(--cui-highlight);
+        background: #c1d2ee;
+    }
+
+    .cui-ribbon-button:not(:disabled):active,
+    .cui-ribbon-button.cui-pressed {
+        border-color: var(--cui-highlight);
+        background: #98b5e2;
+    }
+
+    /* ---------- Tab control ---------- */
+    .cui-tabstrip {
+        padding-left: 2px;
+    }
+
+    .cui-tab {
+        margin-top: 2px;
+        margin-right: -1px;
+        padding: 2px 8px 3px;
+        border: 1px solid #919b9c;
+        border-bottom: 0;
+        border-radius: 3px 3px 0 0;
+        background: linear-gradient(180deg, #fff, #ecebe5 80%, #d8d2bd);
+    }
+
+    .cui-tab:not(.cui-selected):hover {
+        box-shadow: inset 0 2px #ffc73c;
+    }
+
+    .cui-tab.cui-selected {
+        z-index: 2;
+        margin: 0 -1px -1px -2px;
+        padding: 3px 10px 5px;
+        background: #fcfcfe;
+        box-shadow: inset 0 3px #e68b2c;
+    }
+
+    .cui-tabpanel {
+        padding: 10px;
+        border: 1px solid #919b9c;
+        background: #fcfcfe;
+        box-shadow: 1px 1px #d0cec4;
+    }
+
+    /* ---------- Status bar ---------- */
+    .cui-statusbar {
+        gap: 0;
+        border-top: 1px solid #fff;
+        box-shadow: inset 0 1px #d8d2bd;
+    }
+
+    .cui-statusbar-panel + .cui-statusbar-panel {
+        border-left: 1px solid #c2bfa5;
+        box-shadow: inset 1px 0 #fff;
+    }
+
+    /* ---------- Native controls ---------- */
+    :scope :where(.classic :is(button, input[type=button], input[type=submit], input[type=reset]):not(.cui-raw), :is(button, input[type=button], input[type=submit], input[type=reset]).classic) {
+        min-width: 75px;
+        min-height: 23px;
+        padding: 0 12px;
+        border: 1px solid #003c74;
+        border-radius: 3px;
+        background: linear-gradient(180deg, #fff, #ecebe6 86%, #d6d0c5);
+        color: #000;
+        font: inherit;
+
+        &:not(:disabled):hover {
+            box-shadow: inset -1px 1px #fff0cf, inset 1px 2px #fdd889, inset -2px 2px #fbc761, inset 2px -2px #e5a01a;
+        }
+
+        &.cui-primary,
+        &:focus-visible {
+            box-shadow: inset -1px 1px #cee7ff, inset 1px 2px #98b8ea, inset -2px 2px #bcd4f6, inset 1px -1px #89ade4, inset 2px -2px #89ade4;
+        }
+
+        &:focus-visible {
+            outline: 1px dotted #000;
+            outline-offset: -4px;
+        }
+
+        &:not(:disabled):active {
+            background: linear-gradient(180deg, #cdcac3, #e3e3db 8%, #e5e5de 94%, #f2f2f1);
+            box-shadow: none;
+        }
+
+        &:disabled {
+            border-color: #c9c7ba;
+            background: #f5f4ea;
+            color: #a1a192;
+        }
+    }
+
+    :scope :where(.classic :is(input:not([type]), input[type=text], input[type=password], input[type=email], input[type=number], input[type=search], input[type=url], input[type=tel], input[type=date], input[type=time], input[type=datetime-local], textarea):not(.cui-raw), :is(input:not([type]), input[type=text], input[type=password], input[type=email], input[type=number], input[type=search], input[type=url], input[type=tel], input[type=date], input[type=time], input[type=datetime-local], textarea).classic) {
+        min-height: 21px;
+        padding: 2px 3px;
+        border: 1px solid #7f9db9;
+        border-radius: 0;
+        background: #fff;
+        color: #000;
+        font: inherit;
+        outline: none;
+
+        &:disabled {
+            background: #ebebe4;
+            color: #aca899;
+        }
+    }
+
+    :scope :where(.classic select:not(.cui-raw), select.classic) {
+        appearance: none;
+        height: 21px;
+        padding: 1px 20px 1px 3px;
+        border: 1px solid #7f9db9;
+        border-radius: 0;
+        background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='17'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23c1d6fc'/%3E%3Cstop offset='1' stop-color='%23a6c0f5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='.5' y='.5' width='15' height='16' rx='2' fill='url(%23g)' stroke='%23b9cff5'/%3E%3Cpath d='M4.5 7l3.5 3.5L11.5 7' fill='none' stroke='%234d6185' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 1px center / 16px 17px;
+        color: #000;
+        font: inherit;
+        outline: none;
+
+        &[multiple],
+        &[size]:not([size="1"]) {
+            height: auto;
+            padding: 1px;
+            background-image: none;
+        }
+    }
+
+    :scope :where(.classic input[type=checkbox]:not(.cui-raw), input[type=checkbox].classic) {
+        appearance: none;
+        width: 13px;
+        height: 13px;
+        margin: 0 4px 0 0;
+        border: 1px solid #1c5180;
+        border-radius: 0;
+        background: linear-gradient(135deg, #dcdcd7, #fff);
+        vertical-align: -2px;
+
+        &:hover {
+            box-shadow: inset -2px -2px #f8b636, inset 2px 2px #fedf9c;
+        }
+
+        &:checked {
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'%3E%3Cpath fill='%2321a121' d='M0 2h1v3H0zM1 3h1v3H1zM2 4h1v3H2zM3 3h1v3H3zM4 2h1v3H4zM5 1h1v3H5zM6 0h1v3H6z'/%3E%3C/svg%3E") no-repeat center, linear-gradient(135deg, #dcdcd7, #fff);
+        }
+
+        &:disabled {
+            border-color: #cac8bb;
+            background: #fff;
+            box-shadow: none;
+        }
+    }
+
+    :scope :where(.classic input[type=radio]:not(.cui-raw), input[type=radio].classic) {
+        appearance: none;
+        width: 13px;
+        height: 13px;
+        margin: 0 4px 0 0;
+        border: 1px solid #1c5180;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #dcdcd7, #fff);
+        vertical-align: -2px;
+
+        &:hover {
+            box-shadow: inset -2px -2px #f8b636, inset 2px 2px #fedf9c;
+        }
+
+        &:checked {
+            background: radial-gradient(circle, #55d051 0 1.5px, #23a420 2.5px 3.2px, transparent 3.7px), linear-gradient(135deg, #dcdcd7, #fff);
+        }
+    }
+
+    :scope :where(.classic progress:not(.cui-raw), progress.classic) {
+        appearance: none;
+        height: 14px;
+        padding: 1px 2px;
+        border: 1px solid #686868;
+        border-radius: 4px;
+        background: #fff;
+
+        &::-webkit-progress-bar {
+            background: transparent;
+        }
+
+        &::-webkit-progress-value {
+            background:
+                repeating-linear-gradient(90deg, transparent 0 8px, #fff 8px 10px),
+                linear-gradient(180deg, #acedad 0, #7be47d 14%, #4cda50 28%, #2ed330 42%, #42d845 57%, #76e275 71%, #8fe791 85%, #fff 100%);
+        }
+
+        &::-moz-progress-bar {
+            background:
+                repeating-linear-gradient(90deg, transparent 0 8px, #fff 8px 10px),
+                linear-gradient(180deg, #acedad 0, #7be47d 14%, #4cda50 28%, #2ed330 42%, #42d845 57%, #76e275 71%, #8fe791 85%, #fff 100%);
+        }
+    }
+
+    :scope :where(.classic input[type=range]:not(.cui-raw), input[type=range].classic) {
+        appearance: none;
+        height: 22px;
+        background: transparent;
+
+        &::-webkit-slider-runnable-track {
+            height: 4px;
+            border: 1px solid #9d9c99;
+            border-radius: 2px;
+            background: #ecebe4;
+        }
+
+        &::-webkit-slider-thumb {
+            appearance: none;
+            width: 11px;
+            height: 20px;
+            margin-top: -9px;
+            border: 1px solid #b2b5b6;
+            border-radius: 2px;
+            background: linear-gradient(180deg, #fff, #e0dfd8);
+            box-shadow: inset 0 -3px #21a121;
+        }
+
+        &::-moz-range-track {
+            height: 4px;
+            border: 1px solid #9d9c99;
+            border-radius: 2px;
+            background: #ecebe4;
+        }
+
+        &::-moz-range-thumb {
+            width: 11px;
+            height: 20px;
+            border: 1px solid #b2b5b6;
+            border-radius: 2px;
+            background: linear-gradient(180deg, #fff, #e0dfd8);
+            box-shadow: inset 0 -3px #21a121;
+        }
+    }
+
+    :scope :where(.classic fieldset:not(.cui-raw), fieldset.classic) {
+        margin: 0;
+        padding: 8px 10px 10px;
+        border: 1px solid #d0d0bf;
+        border-radius: 4px;
+
+        & > legend {
+            padding: 0 3px;
+            color: #0046d5;
+        }
+    }
+
+    /* Scrollbars (Chromium / Safari) */
+    :scope :where(.classic *, .classic)::-webkit-scrollbar {
+        width: 17px;
+        height: 17px;
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-track {
+        background: #f7f6f1;
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-thumb,
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button {
+        border: 1px solid #fff;
+        border-radius: 3px;
+        background-color: #c4d4fc;
+        box-shadow: inset 0 0 0 1px #9eb4e7;
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-thumb:hover,
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button:hover {
+        background-color: #d7e4ff;
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button {
+        display: block;
+        width: 17px;
+        height: 17px;
+        background-repeat: no-repeat;
+        background-position: center;
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button:vertical:decrement {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4' shape-rendering='crispEdges'%3E%3Cpath fill='%234d6185' d='M3 0h1v1h1v1h1v1h1v1H0V3h1V2h1V1h1z'/%3E%3C/svg%3E");
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button:vertical:increment {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4' shape-rendering='crispEdges'%3E%3Cpath fill='%234d6185' d='M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z'/%3E%3C/svg%3E");
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button:horizontal:decrement {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7' shape-rendering='crispEdges'%3E%3Cpath fill='%234d6185' d='M3 0h1v7H3V6H2V5H1V4H0V3h1V2h1V1h1z'/%3E%3C/svg%3E");
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button:horizontal:increment {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7' shape-rendering='crispEdges'%3E%3Cpath fill='%234d6185' d='M0 0h1v1h1v1h1v1h1v1H3v1H2v1H1v1H0z'/%3E%3C/svg%3E");
+    }
+}

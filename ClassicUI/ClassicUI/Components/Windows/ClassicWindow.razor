@@ -1,0 +1,83 @@
+@namespace ClassicUI
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@if (shown)
+{
+    @* display:contents wrapper; it becomes a theme root when Theme overrides the surrounding theme. *@
+    <div class="@HostClass">
+        <div @ref="element"
+             id="@handle.Id"
+             class="@WindowClass"
+             style="@WindowStyle"
+             role="@(Dialog ? "dialog" : "region")"
+             aria-label="@Title"
+             @onpointerdown="Activate"
+             @attributes="AdditionalAttributes">
+
+            @if (ShowTitleBar)
+            {
+                <div class="cui-titlebar" @ondblclick="OnTitleBarDoubleClickAsync">
+                    @if (!Dialog && !string.IsNullOrEmpty(Icon))
+                    {
+                        <ClassicIcon Value="@Icon" Class="cui-title-icon" />
+                    }
+                    <span class="cui-title-text">@Title</span>
+                    <div class="cui-caption-buttons">
+                        @if (ShowHelp)
+                        {
+                            <button type="button" class="cui-raw cui-cap cui-cap-help" tabindex="-1" aria-label="Help" @onclick="OnHelp">
+                                <span class="cui-glyph cui-glyph-help">?</span>
+                            </button>
+                        }
+                        @if (CanMinimize)
+                        {
+                            <button type="button" class="cui-raw cui-cap cui-cap-min" tabindex="-1" aria-label="Minimize" @onclick="MinimizeAsync">
+                                <span class="cui-glyph"></span>
+                            </button>
+                        }
+                        @if (CanMaximize)
+                        {
+                            <button type="button" class="cui-raw cui-cap @(IsMaximized ? "cui-cap-restore" : "cui-cap-max")" tabindex="-1"
+                                    aria-label="@(IsMaximized ? "Restore" : "Maximize")" @onclick="ToggleMaximizeAsync">
+                                <span class="cui-glyph"></span>
+                            </button>
+                        }
+                        @if (ShowClose)
+                        {
+                            <button type="button" class="cui-raw cui-cap cui-cap-close" tabindex="-1" aria-label="Close" @onclick="CloseAsync">
+                                <span class="cui-glyph"></span>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="cui-window-client">
+                @if (MenuBar is not null)
+                {
+                    <div class="cui-window-menubar">@MenuBar</div>
+                }
+                @if (Toolbar is not null)
+                {
+                    <div class="cui-window-toolbar">@Toolbar</div>
+                }
+                <div class="cui-window-body @BodyClass" style="@BodyStyle">
+                    @ChildContent
+                </div>
+                @if (StatusBar is not null)
+                {
+                    <div class="cui-window-statusbar">@StatusBar</div>
+                }
+            </div>
+
+            @if (CanResize)
+            {
+                @foreach (var edge in RESIZE_EDGES)
+                {
+                    <div class="cui-resize cui-resize-@edge" data-cui-resize="@edge" aria-hidden="true"></div>
+                }
+            }
+        </div>
+    </div>
+}

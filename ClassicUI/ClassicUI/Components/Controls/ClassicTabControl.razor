@@ -1,0 +1,70 @@
+@namespace ClassicUI
+
+<CascadingValue Value="this" IsFixed="true">
+    <div class="cui-tabcontrol @Class" style="@Style">
+        <div class="cui-tabstrip" role="tablist">
+            @foreach (var tabPage in _pages)
+            {
+                <button type="button" role="tab" class="cui-raw cui-tab @(tabPage == _selected ? "cui-selected" : null)"
+                        aria-selected="@(tabPage == _selected ? "true" : "false")" disabled="@tabPage.Disabled"
+                        @onclick="() => Select(tabPage)">
+                    <ClassicIcon Value="@tabPage.Icon" />
+                    <span>@tabPage.Title</span>
+                </button>
+            }
+        </div>
+        <div class="cui-tabpanel" role="tabpanel">
+            @ChildContent
+        </div>
+    </div>
+</CascadingValue>
+
+@code {
+    private readonly List<ClassicTabPage> _pages = new();
+    private ClassicTabPage? _selected;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public int SelectedIndex { get; set; }
+    [Parameter] public EventCallback<int> SelectedIndexChanged { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Style { get; set; }
+
+    internal bool IsSelected(ClassicTabPage page) => page == _selected;
+
+    protected override void OnParametersSet()
+    {
+        if (SelectedIndex >= 0 && SelectedIndex < _pages.Count && _pages[SelectedIndex] != _selected)
+            SetSelected(_pages[SelectedIndex]);
+    }
+
+    internal void AddPage(ClassicTabPage page)
+    {
+        _pages.Add(page);
+        if (_pages.Count - 1 == SelectedIndex || _selected is null)
+            _selected = page;
+        StateHasChanged();
+    }
+
+    internal void RemovePage(ClassicTabPage page)
+    {
+        _pages.Remove(page);
+        if (_selected == page)
+            _selected = _pages.FirstOrDefault();
+        StateHasChanged();
+    }
+
+    private async Task Select(ClassicTabPage page)
+    {
+        SetSelected(page);
+        await SelectedIndexChanged.InvokeAsync(_pages.IndexOf(page));
+    }
+
+    private void SetSelected(ClassicTabPage page)
+    {
+        var previous = _selected;
+        _selected = page;
+        previous?.Refresh();
+        page.Refresh();
+        StateHasChanged();
+    }
+}

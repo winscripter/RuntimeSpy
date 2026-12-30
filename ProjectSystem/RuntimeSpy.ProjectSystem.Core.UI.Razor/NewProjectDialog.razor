@@ -1,0 +1,175 @@
+@using RuntimeSpy.ProjectSystem.Core
+@using RuntimeSpy.UI.Razor.Iron
+@using Zio
+
+<form class="new-project" data-fe-local-keys @onsubmit="SubmitAsync" @onkeydown="OnKeyDownAsync">
+    @if (configuring is null)
+    {
+        <h1>Create a new project</h1>
+        <input class="new-project-search"
+               spellcheck="false"
+               placeholder="Search for templates"
+               @ref="firstInput"
+               @bind="query" @bind:event="oninput" @bind:after="SelectFirst" />
+        <div class="new-project-list">
+            @foreach (NewProjectTemplate template in Host.Templates.Search(query))
+            {
+                <div @key="template"
+                     class="new-project-item @(template == selected ? "selected" : "")"
+                     @onclick="() => selected = template"
+                     @ondblclick="() => Configure(template)">
+                    <img src="@template.Icon" width="32" height="32" alt="" />
+                    <div>
+                        <div class="new-project-name">@template.Name</div>
+                        <div class="new-project-description">@template.Description</div>
+                        @foreach (string tag in template.Tags)
+                        {
+                            <span class="new-project-tag">@tag</span>
+                        }
+                    </div>
+                </div>
+            }
+            @if (!Host.Templates.Search(query).Any())
+            {
+                <p class="new-project-description">No templates match your search.</p>
+            }
+        </div>
+        <div class="new-project-buttons">
+            <button class="fe-simple-btn" type="submit" disabled="@(selected is null)">Next</button>
+        </div>
+    }
+    else
+    {
+        <h1>Configure your new project</h1>
+        <p class="new-project-name">@configuring.Name</p>
+        <label>
+            Name
+            <input spellcheck="false" onfocus="this.select()" @ref="firstInput" @bind="name" @bind:event="oninput" />
+        </label>
+        <label>
+            Location
+            <span class="new-project-location">
+                <input spellcheck="false" @bind="location" @bind:event="oninput" />
+                <button type="button" class="fe-simple-btn" title="Browse" @onclick="BrowseAsync">...</button>
+            </span>
+        </label>
+        <p class="new-project-error">@Problem</p>
+        <div class="new-project-buttons">
+            <button type="button" class="fe-simple-btn" @onclick="Back">Back</button>
+            <button class="fe-simple-btn" type="submit" disabled="@(busy || Problem is not null)">Create</button>
+        </div>
+    }
+</form>
+
+@code {
+    ElementReference firstInput;
+    string? query;
+    NewProjectTemplate? selected;
+    NewProjectTemplate? configuring;
+    string name = "";
+    string location = StoragePaths.ToDisplay(SolutionWorkspace.DefaultLocation);
+    bool focusPending = true;
+    bool busy;
+
+    [Parameter, EditorRequired]
+    public required ProjectSystemHost Host { get; set; }
+
+    [CascadingParameter]
+    public IronWindow? Window { get; set; }
+
+    string? Problem {
+        get {
+            if (StoragePaths.ValidateName(name) is string nameProblem) {
+                return nameProblem;
+            }
+            if (!TryGetLocation(out UPath folder, out string? locationProblem)) {
+                return locationProblem;
+            }
+            // Checked here as well, because the open solution is closed before the new one is created.
+            IFileSystem fileSystem = Host.Workspace.FileSystem;
+            return StoragePaths.FindChild(fileSystem, folder, name) is UPath existing
+                && (fileSystem.FileExists(existing) || fileSystem.EnumeratePaths(existing).Any())
+                ? $"'{StoragePaths.ToDisplay(existing)}' already exists and is not empty."
+                : null;
+        }
+    }
+
+    protected override void OnInitialized() => SelectFirst();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender) {
+        if (focusPending) {
+            focusPending = false;
+            await firstInput.FocusAsync();
+        }
+    }
+
+    void SelectFirst() {
+        if (selected is null || !Host.Templates.Search(query).Contains(selected)) {
+            selected = Host.Templates.Search(query).FirstOrDefault();
+        }
+    }
+
+    void Configure(NewProjectTemplate template) {
+        configuring = template;
+        name = NewProjectTemplateCatalog.SuggestName(template, Host.Workspace.FileSystem,
+            TryGetLocation(out UPath folder, out _) ? folder : SolutionWorkspace.DefaultLocation);
+        focusPending = true;
+    }
+
+    void Back() {
+        configuring = null;
+        focusPending = true;
+    }
+
+    bool TryGetLocation(out UPath folder, out string? problem) {
+        try {
+            folder = StoragePaths.Parse(Host.Workspace.FileSystem, location);
+            problem = null;
+            return true;
+        } catch (ArgumentException) {
+            folder = default;
+            problem = "The location must be a full path on drive C:, such as C:\\source\\repos.";
+            return false;
+        }
+    }
+
+    async Task BrowseAsync() {
+        UPath? start = TryGetLocation(out UPath folder, out _) ? folder : (UPath?)null;
+        UPath? chosen = await Host.PickAsync("Project Location", start, null, pickFolder: true);
+        if (chosen is not null) {
+            location = StoragePaths.ToDisplay(chosen.Value);
+        }
+    }
+
+    async Task OnKeyDownAsync(KeyboardEventArgs e) {
+        if (e.Key == "Escape" && Window is not null) {
+            await Window.CloseAsync();
+        }
+    }
+
+    async Task SubmitAsync() {
+        if (configuring is not null) {
+            await CreateAsync();
+        } else if (selected is not null) {
+            Configure(selected);
+        }
+    }
+
+    async Task CreateAsync() {
+        if (busy || Problem is not null || !TryGetLocation(out UPath folder, out _)) {
+            return;
+        }
+        busy = true;
+        try {
+            // Asks about unsaved changes of the open solution first.
+            if (!await Host.CloseSolutionAsync()) {
+                return;
+            }
+            if (await Host.TryAsync(() => configuring!.CreateAsync(Host.Workspace, folder, name)) && Window is not null) {
+                await Window.CloseAsync();
+            }
+        } finally {
+            busy = false;
+        }
+    }
+}

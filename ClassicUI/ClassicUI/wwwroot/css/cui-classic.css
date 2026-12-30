@@ -1,0 +1,667 @@
+/* ClassicUI - "Windows Classic" family: Windows 98 and Windows 7 Classic (Windows 2000 look). */
+
+@scope (.cui-fam-classic) to (.cui-theme) {
+
+    :scope {
+        --cui-font: "Microsoft Sans Serif", "MS Sans Serif", Tahoma, Arial, sans-serif;
+        --cui-font-size: 11px;
+        --cui-text: #000;
+        --cui-face: #c0c0c0;
+        --cui-hilight: #fff;
+        --cui-light: #dfdfdf;
+        --cui-shadow: #808080;
+        --cui-dkshadow: #000;
+        --cui-window-bg: #fff;
+        --cui-highlight: #000080;
+        --cui-highlight-text: #fff;
+        --cui-gray-text: #808080;
+        --cui-accent: #000080;
+        --cui-accent-light: #1084d0;
+        --cui-accent-dark: #000050;
+        --cui-accent-fg: #fff;
+        --cui-inactive-title: #808080;
+        --cui-inactive-title-2: #c0c0c0;
+        --cui-inactive-title-text: #c0c0c0;
+        --cui-desktop-bg: #008080;
+        --cui-taskbar-height: 28px;
+        --cui-window-anim-duration: 0s;
+        --cui-window-close-duration: 0s;
+
+        --cui-glyph-w: 8px;
+        --cui-glyph-h: 7px;
+        --cui-glyph-stroke: 1px;
+        --cui-glyph-top: 2px;
+        --cui-glyph-min-top: 5px;
+        --cui-glyph-min-h: 2px;
+        --cui-glyph-min-right: 2px;
+        --cui-glyph-x-len: 10px;
+        --cui-glyph-x-stroke: 2px;
+        --cui-glyph-restore-offset: 2px;
+
+        --cui-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='17' shape-rendering='crispEdges'%3E%3Crect width='16' height='17' fill='%23000'/%3E%3Crect width='15' height='16' fill='%23dfdfdf'/%3E%3Crect x='1' y='1' width='14' height='15' fill='%23808080'/%3E%3Crect x='1' y='1' width='13' height='14' fill='%23fff'/%3E%3Crect x='2' y='2' width='12' height='13' fill='%23c0c0c0'/%3E%3Cpath d='M4 7h7v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1z'/%3E%3C/svg%3E");
+
+        /* Bevels: window frame, button, pressed button, sunken field, thin in/out. */
+        --cui-3d-window: inset -1px -1px var(--cui-dkshadow), inset 1px 1px var(--cui-light), inset -2px -2px var(--cui-shadow), inset 2px 2px var(--cui-hilight);
+        --cui-3d-button: inset -1px -1px var(--cui-dkshadow), inset 1px 1px var(--cui-hilight), inset -2px -2px var(--cui-shadow), inset 2px 2px var(--cui-light);
+        --cui-3d-pressed: inset -1px -1px var(--cui-hilight), inset 1px 1px var(--cui-dkshadow), inset -2px -2px var(--cui-light), inset 2px 2px var(--cui-shadow);
+        --cui-3d-field: inset -1px -1px var(--cui-hilight), inset 1px 1px var(--cui-shadow), inset -2px -2px var(--cui-light), inset 2px 2px var(--cui-dkshadow);
+        --cui-3d-thin-in: inset -1px -1px var(--cui-hilight), inset 1px 1px var(--cui-shadow);
+        --cui-3d-thin-out: inset -1px -1px var(--cui-shadow), inset 1px 1px var(--cui-hilight);
+        --cui-checker: repeating-conic-gradient(var(--cui-hilight) 0 25%, var(--cui-face) 0 50%) 0 0 / 2px 2px;
+    }
+
+    :scope.cui-win7-classic {
+        --cui-font: "Segoe UI", Tahoma, sans-serif;
+        --cui-font-size: 12px;
+        --cui-face: #d4d0c8;
+        --cui-light: #d4d0c8;
+        --cui-dkshadow: #404040;
+        --cui-highlight: #0a246a;
+        --cui-accent: #0a246a;
+        --cui-accent-light: #a6caf0;
+        --cui-accent-dark: #061640;
+        --cui-inactive-title-text: #d4d0c8;
+        --cui-desktop-bg: #3a6ea5;
+        --cui-taskbar-height: 30px;
+        --cui-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='17' shape-rendering='crispEdges'%3E%3Crect width='16' height='17' fill='%23404040'/%3E%3Crect width='15' height='16' fill='%23d4d0c8'/%3E%3Crect x='1' y='1' width='14' height='15' fill='%23808080'/%3E%3Crect x='1' y='1' width='13' height='14' fill='%23fff'/%3E%3Crect x='2' y='2' width='12' height='13' fill='%23d4d0c8'/%3E%3Cpath d='M4 7h7v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1z'/%3E%3C/svg%3E");
+    }
+
+    /* ---------- Window ---------- */
+    .cui-window {
+        padding: 3px;
+        background: var(--cui-face);
+        box-shadow: var(--cui-3d-window);
+    }
+
+    .cui-window.cui-accent-border {
+        background: var(--cui-accent);
+    }
+
+    .cui-titlebar {
+        height: 18px;
+        padding: 0 2px 0 3px;
+        gap: 3px;
+        background: linear-gradient(90deg, var(--cui-accent), var(--cui-accent-light));
+        color: var(--cui-accent-fg);
+        font-weight: bold;
+    }
+
+    .cui-window.cui-inactive .cui-titlebar {
+        background: linear-gradient(90deg, var(--cui-inactive-title), var(--cui-inactive-title-2));
+        color: var(--cui-inactive-title-text);
+    }
+
+    .cui-title-icon {
+        width: 16px;
+        height: 16px;
+        font-size: 12px;
+    }
+
+    .cui-cap {
+        width: 16px;
+        height: 14px;
+        background: var(--cui-face);
+        box-shadow: var(--cui-3d-button);
+        color: #000;
+    }
+
+    .cui-cap:active {
+        box-shadow: var(--cui-3d-pressed);
+    }
+
+    .cui-cap:active .cui-glyph {
+        translate: 1px 1px;
+    }
+
+    .cui-cap-close,
+    .cui-cap-help + .cui-cap-min,
+    .cui-cap-help + .cui-cap-close {
+        margin-left: 2px;
+    }
+
+    .cui-glyph-help {
+        font: bold 11px/1 Arial, sans-serif;
+    }
+
+    .cui-window-client {
+        background: var(--cui-face);
+    }
+
+    .cui-window-menubar {
+        padding-bottom: 1px;
+    }
+
+    .cui-window-statusbar {
+        padding-top: 2px;
+    }
+
+    /* ---------- Menus ---------- */
+    .cui-menu {
+        padding: 2px;
+        background: var(--cui-face);
+        box-shadow: var(--cui-3d-window);
+        color: var(--cui-text);
+    }
+
+    .cui-menu-item {
+        min-height: 19px;
+        padding-right: 4px;
+    }
+
+    .cui-menu-icon {
+        width: 22px;
+    }
+
+    .cui-menu-item:not(.cui-disabled):hover,
+    .cui-menu-item:focus-visible {
+        background: var(--cui-highlight);
+        color: var(--cui-highlight-text);
+    }
+
+    .cui-menu-item.cui-disabled {
+        color: var(--cui-gray-text);
+        text-shadow: 1px 1px 0 var(--cui-hilight);
+    }
+
+    .cui-menu-separator {
+        height: 2px;
+        margin: 3px 1px;
+        border-top: 1px solid var(--cui-shadow);
+        border-bottom: 1px solid var(--cui-hilight);
+    }
+
+    .cui-submenu {
+        top: -3px;
+        left: calc(100% - 1px);
+    }
+
+    .cui-menubar-item {
+        padding: 2px 6px;
+    }
+
+    .cui-menubar-item:not(.cui-disabled):hover {
+        box-shadow: var(--cui-3d-thin-out);
+    }
+
+    .cui-menubar-item.cui-open {
+        box-shadow: var(--cui-3d-thin-in);
+    }
+
+    .cui-menubar-item.cui-disabled {
+        color: var(--cui-gray-text);
+    }
+
+    /* ---------- Desktop ---------- */
+    .cui-desktop-icon-label {
+        text-shadow: none;
+    }
+
+    .cui-desktop-icon:focus .cui-desktop-icon-label {
+        outline: 1px dotted #ff0;
+    }
+
+    /* ---------- Taskbar ---------- */
+    .cui-taskbar {
+        gap: 4px;
+        padding: 4px 2px 2px;
+        background: var(--cui-face);
+        box-shadow: inset 0 1px var(--cui-light), inset 0 2px var(--cui-hilight);
+        color: #000;
+    }
+
+    .cui-taskbar-main {
+        gap: 4px;
+    }
+
+    .cui-start-button {
+        padding: 0 5px 0 3px;
+        gap: 3px;
+        background: var(--cui-face);
+        box-shadow: var(--cui-3d-button);
+        font-weight: bold;
+    }
+
+    .cui-start-button.cui-pressed,
+    .cui-start-button:active {
+        box-shadow: var(--cui-3d-pressed);
+        padding: 1px 4px 0 4px;
+    }
+
+    .cui-start-logo {
+        gap: 2px;
+        transform: skewY(-8deg);
+    }
+
+    .cui-taskbar-buttons {
+        gap: 3px;
+    }
+
+    .cui-taskbar-button {
+        padding: 0 5px;
+        background: var(--cui-face);
+        box-shadow: var(--cui-3d-button);
+    }
+
+    .cui-taskbar-button.cui-active {
+        padding-top: 2px;
+        background: var(--cui-checker);
+        box-shadow: var(--cui-3d-pressed);
+        font-weight: bold;
+    }
+
+    .cui-tray {
+        gap: 4px;
+        padding: 0 8px 0 6px;
+        box-shadow: var(--cui-3d-thin-in);
+    }
+
+    .cui-clock-date {
+        display: none;
+    }
+
+    /* ---------- Start menu ---------- */
+    .cui-start-menu {
+        left: 2px;
+        bottom: calc(100% - 2px);
+        min-width: 210px;
+        padding: 3px;
+        background: var(--cui-face);
+        box-shadow: var(--cui-3d-window);
+    }
+
+    .cui-start-banner {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        flex: none;
+        width: 21px;
+        background: linear-gradient(0deg, var(--cui-accent), var(--cui-accent-light));
+        color: #fff;
+    }
+
+    .cui-start-banner > span {
+        padding: 6px 0;
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        font: bold 18px/1 Arial, sans-serif;
+        letter-spacing: 1px;
+        white-space: nowrap;
+    }
+
+    .cui-start-header {
+        display: none;
+    }
+
+    .cui-start-body {
+        flex-direction: column;
+    }
+
+    .cui-start-side {
+        margin-top: 3px;
+        padding-top: 3px;
+        border-top: 1px solid var(--cui-shadow);
+        box-shadow: inset 0 1px var(--cui-hilight);
+    }
+
+    .cui-start-menu .cui-menu-item {
+        min-height: 32px;
+        padding-right: 10px;
+    }
+
+    .cui-start-menu .cui-menu-icon {
+        width: 36px;
+    }
+
+    .cui-start-menu .cui-menu-icon .cui-icon {
+        width: 24px;
+        height: 24px;
+        font-size: 20px;
+    }
+
+    .cui-start-footer {
+        margin-top: 3px;
+        padding-top: 3px;
+        border-top: 1px solid var(--cui-shadow);
+        box-shadow: inset 0 1px var(--cui-hilight);
+    }
+
+    /* ---------- Ribbon (rendered as a classic toolbar) ---------- */
+    .cui-ribbon {
+        background: var(--cui-face);
+        box-shadow: var(--cui-3d-thin-out);
+        padding: 2px;
+    }
+
+    .cui-ribbon-tabstrip {
+        gap: 1px;
+        padding: 0 2px;
+    }
+
+    .cui-ribbon-app,
+    .cui-ribbon-tab {
+        padding: 2px 9px;
+    }
+
+    .cui-ribbon-app {
+        margin-right: 4px;
+        background: var(--cui-accent);
+        color: var(--cui-accent-fg);
+        box-shadow: var(--cui-3d-button);
+        font-weight: bold;
+    }
+
+    .cui-ribbon-app.cui-pressed {
+        box-shadow: var(--cui-3d-pressed);
+    }
+
+    .cui-ribbon-tab:hover {
+        box-shadow: var(--cui-3d-thin-out);
+    }
+
+    .cui-ribbon-tab.cui-selected {
+        box-shadow: inset 1px 1px var(--cui-hilight), inset -1px 0 var(--cui-shadow);
+        font-weight: bold;
+    }
+
+    .cui-ribbon-panel {
+        box-shadow: var(--cui-3d-thin-in);
+        padding: 1px;
+    }
+
+    .cui-ribbon-group {
+        box-shadow: inset -1px 0 var(--cui-hilight), inset -2px 0 var(--cui-shadow);
+        padding-right: 6px;
+    }
+
+    .cui-ribbon-group-title {
+        color: var(--cui-text);
+    }
+
+    .cui-ribbon-button:not(:disabled):hover {
+        box-shadow: var(--cui-3d-thin-out);
+    }
+
+    .cui-ribbon-button:not(:disabled):active {
+        box-shadow: var(--cui-3d-thin-in);
+    }
+
+    .cui-ribbon-button.cui-pressed {
+        background: var(--cui-checker);
+        box-shadow: var(--cui-3d-thin-in);
+    }
+
+    /* ---------- Tab control ---------- */
+    .cui-tabstrip {
+        padding-left: 2px;
+    }
+
+    .cui-tab {
+        margin-top: 2px;
+        padding: 3px 8px 2px;
+        border-radius: 3px 3px 0 0;
+        background: var(--cui-face);
+        box-shadow: inset 1px 1px var(--cui-hilight), inset -1px 0 var(--cui-dkshadow), inset -2px 0 var(--cui-shadow);
+    }
+
+    .cui-tab.cui-selected {
+        z-index: 2;
+        margin: 0 -2px -2px;
+        padding: 3px 10px 6px;
+    }
+
+    .cui-tab:focus-visible > span {
+        outline: 1px dotted #000;
+    }
+
+    .cui-tabpanel {
+        padding: 10px;
+        background: var(--cui-face);
+        box-shadow: inset 1px 1px var(--cui-hilight), inset -1px -1px var(--cui-dkshadow), inset -2px -2px var(--cui-shadow);
+    }
+
+    /* ---------- Status bar ---------- */
+    .cui-statusbar-panel {
+        padding: 2px 4px;
+        box-shadow: var(--cui-3d-thin-in);
+    }
+
+    /* ---------- Native controls ---------- */
+    :scope :where(.classic :is(button, input[type=button], input[type=submit], input[type=reset]):not(.cui-raw), :is(button, input[type=button], input[type=submit], input[type=reset]).classic) {
+        min-width: 75px;
+        min-height: 23px;
+        padding: 0 12px;
+        border: none;
+        border-radius: 0;
+        background: var(--cui-face);
+        box-shadow: var(--cui-3d-button);
+        color: var(--cui-text);
+        font: inherit;
+
+        &.cui-primary {
+            box-shadow: inset 0 0 0 1px var(--cui-dkshadow), inset -2px -2px var(--cui-dkshadow), inset 2px 2px var(--cui-hilight), inset -3px -3px var(--cui-shadow);
+        }
+
+        &:not(:disabled):active {
+            padding: 2px 11px 0 13px;
+            box-shadow: var(--cui-3d-pressed);
+        }
+
+        &:focus-visible {
+            outline: 1px dotted #000;
+            outline-offset: -4px;
+        }
+
+        &:disabled {
+            color: var(--cui-gray-text);
+            text-shadow: 1px 1px 0 var(--cui-hilight);
+        }
+    }
+
+    :scope :where(.classic :is(input:not([type]), input[type=text], input[type=password], input[type=email], input[type=number], input[type=search], input[type=url], input[type=tel], input[type=date], input[type=time], input[type=datetime-local], textarea):not(.cui-raw), :is(input:not([type]), input[type=text], input[type=password], input[type=email], input[type=number], input[type=search], input[type=url], input[type=tel], input[type=date], input[type=time], input[type=datetime-local], textarea).classic) {
+        min-height: 21px;
+        padding: 3px 4px;
+        border: none;
+        border-radius: 0;
+        background: var(--cui-window-bg);
+        box-shadow: var(--cui-3d-field);
+        color: #000;
+        font: inherit;
+        outline: none;
+
+        &:disabled,
+        &:read-only {
+            background: var(--cui-face);
+        }
+    }
+
+    :scope :where(.classic select:not(.cui-raw), select.classic) {
+        appearance: none;
+        height: 21px;
+        padding: 2px 22px 2px 4px;
+        border: none;
+        border-radius: 0;
+        background: var(--cui-window-bg) var(--cui-select-arrow) no-repeat right 2px center / 16px 17px;
+        box-shadow: var(--cui-3d-field);
+        color: #000;
+        font: inherit;
+        outline: none;
+
+        &:focus-visible {
+            background-color: var(--cui-highlight);
+            color: var(--cui-highlight-text);
+        }
+
+        &[multiple],
+        &[size]:not([size="1"]) {
+            height: auto;
+            padding: 2px;
+            background-image: none;
+            background-color: var(--cui-window-bg);
+            color: #000;
+        }
+
+        &:disabled {
+            background-color: var(--cui-face);
+            color: var(--cui-gray-text);
+        }
+    }
+
+    :scope :where(.classic input[type=checkbox]:not(.cui-raw), input[type=checkbox].classic) {
+        appearance: none;
+        width: 13px;
+        height: 13px;
+        margin: 0 4px 0 0;
+        border: none;
+        border-radius: 0;
+        background: var(--cui-window-bg) no-repeat center;
+        box-shadow: var(--cui-3d-field);
+        vertical-align: -2px;
+
+        &:checked {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'%3E%3Cpath d='M0 2h1v3H0zM1 3h1v3H1zM2 4h1v3H2zM3 3h1v3H3zM4 2h1v3H4zM5 1h1v3H5zM6 0h1v3H6z'/%3E%3C/svg%3E");
+        }
+
+        &:indeterminate {
+            background: var(--cui-checker);
+        }
+
+        &:disabled {
+            background-color: var(--cui-face);
+        }
+    }
+
+    :scope :where(.classic input[type=radio]:not(.cui-raw), input[type=radio].classic) {
+        appearance: none;
+        width: 12px;
+        height: 12px;
+        margin: 0 4px 0 0;
+        border: none;
+        border-radius: 50%;
+        background: var(--cui-window-bg);
+        box-shadow: inset 1px 1px var(--cui-shadow), inset -1px -1px var(--cui-hilight), inset 2px 2px var(--cui-dkshadow), inset -2px -2px var(--cui-light);
+        vertical-align: -2px;
+
+        &:checked {
+            background-image: radial-gradient(circle, #000 0 2px, transparent 2.5px);
+        }
+
+        &:disabled {
+            background-color: var(--cui-face);
+        }
+    }
+
+    :scope :where(.classic progress:not(.cui-raw), progress.classic) {
+        appearance: none;
+        height: 18px;
+        padding: 2px;
+        border: none;
+        background: var(--cui-face);
+        box-shadow: var(--cui-3d-thin-in);
+
+        &::-webkit-progress-bar {
+            background: transparent;
+        }
+
+        &::-webkit-progress-value {
+            background: repeating-linear-gradient(90deg, var(--cui-highlight) 0 8px, transparent 8px 10px);
+        }
+
+        &::-moz-progress-bar {
+            background: repeating-linear-gradient(90deg, var(--cui-highlight) 0 8px, transparent 8px 10px);
+        }
+    }
+
+    :scope :where(.classic input[type=range]:not(.cui-raw), input[type=range].classic) {
+        appearance: none;
+        height: 22px;
+        background: transparent;
+
+        &::-webkit-slider-runnable-track {
+            height: 4px;
+            background: var(--cui-face);
+            box-shadow: var(--cui-3d-field);
+        }
+
+        &::-webkit-slider-thumb {
+            appearance: none;
+            width: 11px;
+            height: 21px;
+            margin-top: -9px;
+            background: var(--cui-face);
+            box-shadow: var(--cui-3d-button);
+        }
+
+        &::-moz-range-track {
+            height: 4px;
+            background: var(--cui-face);
+            box-shadow: var(--cui-3d-field);
+        }
+
+        &::-moz-range-thumb {
+            width: 11px;
+            height: 21px;
+            border: none;
+            border-radius: 0;
+            background: var(--cui-face);
+            box-shadow: var(--cui-3d-button);
+        }
+    }
+
+    :scope :where(.classic fieldset:not(.cui-raw), fieldset.classic) {
+        margin: 0;
+        padding: 8px 10px 10px;
+        border: 2px solid;
+        border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5' shape-rendering='crispEdges'%3E%3Crect width='5' height='5' fill='%23fff'/%3E%3Cpath fill='%23808080' d='M0 0h4v1H1v3H0zM3 1h1v3H3zM1 3h2v1H1z'/%3E%3C/svg%3E") 2;
+
+        & > legend {
+            padding: 0 3px;
+        }
+    }
+
+    /* Scrollbars (Chromium / Safari) */
+    :scope :where(.classic *, .classic)::-webkit-scrollbar {
+        width: 16px;
+        height: 16px;
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-track {
+        background: var(--cui-checker);
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-thumb {
+        background: var(--cui-face);
+        box-shadow: var(--cui-3d-button);
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-corner {
+        background: var(--cui-face);
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button {
+        display: block;
+        width: 16px;
+        height: 16px;
+        background: var(--cui-face) no-repeat center;
+        box-shadow: var(--cui-3d-button);
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button:active {
+        box-shadow: var(--cui-3d-thin-in);
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button:vertical:decrement {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h1v1h1v1h1v1h1v1H0V3h1V2h1V1h1z'/%3E%3C/svg%3E");
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button:vertical:increment {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z'/%3E%3C/svg%3E");
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button:horizontal:decrement {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h1v7H3V6H2V5H1V4H0V3h1V2h1V1h1z'/%3E%3C/svg%3E");
+    }
+
+    :scope :where(.classic *, .classic)::-webkit-scrollbar-button:single-button:horizontal:increment {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h1v1h1v1h1v1H3v1H2v1H1v1H0z'/%3E%3C/svg%3E");
+    }
+}

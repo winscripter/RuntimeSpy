@@ -17,7 +17,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="wwwroot\" />
+    <ProjectReference Include="..\..\RuntimeSpy\RuntimeSpy.Contracts.Application\RuntimeSpy.Contracts.Application.csproj" />
+    <ProjectReference Include="..\..\RuntimeSpy\rsenv\rsenv.csproj" />
+    <ProjectReference Include="..\..\RuntimeSpy\UI\RuntimeSpy.UI.Razor\RuntimeSpy.UI.Razor.csproj" />
+    <ProjectReference Include="..\RuntimeSpy.ProjectSystem.Core\RuntimeSpy.ProjectSystem.Core.csproj" />
   </ItemGroup>
 
 </Project>

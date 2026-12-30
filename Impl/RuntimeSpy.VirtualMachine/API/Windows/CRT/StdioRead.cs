@@ -28,8 +28,9 @@ using RuntimeSpy.VirtualMachine.Memory;
 namespace RuntimeSpy.VirtualMachine.API.Windows {
     // Reading streams, writing raw blocks to them, and moving around in them.
     //
-    // Streams read files on the VM's disk; stdin, the console, has no input yet, so it's
-    // always at end of file. Text mode reads "\r\n" as "\n", and stops at Ctrl-Z (0x1A), as
+    // Streams read files on the VM's disk, and stdin the console, a line at a time as the
+    // user finishes them; it's at end of file if the console has no input, or after Ctrl+Z
+    // (which doesn't stick, as for the UCRT: another read waits again). Text mode reads "\r\n" as "\n", and stops at Ctrl-Z (0x1A), as
     // the UCRT does. Up to 16 characters can be pushed back with ungetc.
     //
     // A position (ftell, fgetpos) is a byte offset in the file, also in text mode, so it can
@@ -62,7 +63,7 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
             if (!TryGetCrtStream(stream, out CrtStream? crtStream))
                 return EOF;
 
-            return ReadCrtByte(crtStream);
+            return NeedsConsoleInput(crtStream) ? WaitForConsoleByte(crtStream) : ReadCrtByte(crtStream);
         }
 
         /// <summary>
@@ -102,11 +103,23 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
                 return 0;
 
             ulong total = size * count;
+
+            if (NeedsConsoleInput(crtStream))
+                return WaitForConsoleItems(crtStream, buffer, total, size);
+
             ulong done = 0;
             Span<byte> chunk = stackalloc byte[512];
             int used = 0;
 
             while (done < total) {
+                // The console's line had less than the program wants: wait for more.
+                if (NeedsConsoleInput(crtStream)) {
+                    if (used != 0)
+                        WriteGuestBytes(buffer + done - (ulong)used, chunk.Slice(0, used));
+
+                    return WaitForConsoleItems(crtStream, buffer, total, size, done);
+                }
+
                 int b = ReadCrtByte(crtStream);
 
                 if (b < 0)
@@ -345,13 +358,9 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
                 return EOF;
             }
 
-            // The console has no input yet.
-            if (target is ConsoleObject) {
-                stream.Eof = true;
-                return EOF;
-            }
+            FileObject? file = target as FileObject;
 
-            if (target is not FileObject file) {
+            if (file is null && target is not ConsoleObject) {
                 FailCrtStream(stream, EBADF); // Pipes aren't supported yet.
                 return EOF;
             }
@@ -390,14 +399,19 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
         }
 
         /// <summary>
-        /// The file's next byte, after the one text mode read ahead.
+        /// The file's or the console's next byte, after the one text mode read ahead.
         /// </summary>
         /// <returns>The byte, -1 at the end, or -2 after an error (errno is set).</returns>
-        private int ReadRawByte(CrtStream stream, FileObject file) {
+        private int ReadRawByte(CrtStream stream, FileObject? file) {
             if (stream.Lookahead >= 0) {
                 int ahead = stream.Lookahead;
                 stream.Lookahead = -1;
                 return ahead;
+            }
+
+            if (file is null) {
+                Span<byte> next = stackalloc byte[1];
+                return consoleInput is { HasInput: true } && consoleInput.Read(next) == 1 ? next[0] : -1;
             }
 
             try {
@@ -448,6 +462,87 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// Whether the next read of a stream has to wait for the user to finish a line.
+        /// </summary>
+        private bool NeedsConsoleInput(CrtStream stream) {
+            return consoleInput is { HasInput: false } && stream.Pushback.Count == 0 && stream.Lookahead < 0 && !stream.Closed && stream.CanRead &&
+                handles.TryGet(stream.Handle, out ConsoleObject? _, out HandleAccess access) && (access & HandleAccess.Read) != 0;
+        }
+
+        /// <summary>
+        /// fgetc on the console, once the user finishes a line.
+        /// </summary>
+        /// <returns>Nothing yet: the thread blocks, and gets the result when it goes on.</returns>
+        private int WaitForConsoleByte(CrtStream stream) {
+            int result = EOF;
+
+            WaitForConsole(() => {
+                if (NeedsConsoleInput(stream))
+                    return false;
+
+                result = ReadCrtByte(stream);
+                return true;
+            }, () => (uint)result);
+
+            return 0;
+        }
+
+        /// <summary>
+        /// fread on the console: reads lines as the user finishes them, until it has all the
+        /// bytes or the input ends.
+        /// </summary>
+        /// <param name="stream">The stream.</param>
+        /// <param name="buffer">Receives the bytes.</param>
+        /// <param name="total">How many the program wants.</param>
+        /// <param name="size">An item's size.</param>
+        /// <param name="done">How many were read already.</param>
+        /// <returns>Nothing yet: the thread blocks, and gets the result when it goes on.</returns>
+        private ulong WaitForConsoleItems(CrtStream stream, ulong buffer, ulong total, ulong size, ulong done = 0) {
+            WaitForConsole(() => {
+                while (done < total) {
+                    if (NeedsConsoleInput(stream))
+                        return false;
+
+                    int b = ReadCrtByte(stream);
+
+                    if (b < 0)
+                        return true;
+
+                    WriteByte(buffer + done, (byte)b);
+                    done++;
+                }
+
+                return true;
+            }, () => done / size);
+
+            return 0;
+        }
+
+        /// <summary>
+        /// Blocks the calling thread until a read of the console is done.
+        /// </summary>
+        /// <param name="tryFinish">Reads what there is; false if the user has to finish another line first. An exception it throws is rethrown when the thread goes on.</param>
+        /// <param name="getResult">The call's return value.</param>
+        private void WaitForConsole(Func<bool> tryFinish, Func<ulong> getResult) {
+            Exception? error = null;
+
+            waits.Block(() => {
+                // Another process's thread may be running, which mustn't get it.
+                try {
+                    return tryFinish();
+                } catch (VMAccessViolationException e) {
+                    error = e;
+                    return true;
+                }
+            }, null, _ => {
+                if (error is not null)
+                    throw error;
+
+                return getResult();
+            }, hostCanEnd: true);
         }
 
         /// <exception cref="VMAccessViolationException">The memory isn't writable.</exception>

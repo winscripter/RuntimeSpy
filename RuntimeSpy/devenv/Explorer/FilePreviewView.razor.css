@@ -12,7 +12,7 @@
     gap: 8px;
     flex: none;
     padding: 4px 8px;
-    background: #2d2d30;
+    background: var(--fe-background);
     border-bottom: 1px solid #3f3f46;
 }
 

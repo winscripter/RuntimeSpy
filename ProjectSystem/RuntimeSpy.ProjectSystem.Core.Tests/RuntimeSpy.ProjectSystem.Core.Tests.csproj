@@ -18,6 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\Extensions\Decompilers\RuntimeSpy.DecompilerProjects.Managed\RuntimeSpy.DecompilerProjects.Managed.csproj" />
     <ProjectReference Include="..\RuntimeSpy.ProjectSystem.Core\RuntimeSpy.ProjectSystem.Core.csproj" />
   </ItemGroup>
 

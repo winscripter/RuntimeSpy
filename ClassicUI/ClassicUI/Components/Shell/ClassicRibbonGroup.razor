@@ -1,0 +1,17 @@
+@namespace ClassicUI
+
+@* A labelled group of ribbon buttons. Small buttons stack three to a column. *@
+
+<div class="cui-ribbon-group @Class" role="group" aria-label="@Title">
+    <div class="cui-ribbon-group-content">@ChildContent</div>
+    @if (!string.IsNullOrEmpty(Title))
+    {
+        <div class="cui-ribbon-group-title">@Title</div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string? Class { get; set; }
+}

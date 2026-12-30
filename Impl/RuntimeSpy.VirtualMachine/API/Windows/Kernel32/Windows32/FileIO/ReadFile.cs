@@ -38,8 +38,8 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
         /// fit are read), ERROR_BROKEN_PIPE and the like (see NamedPipeApis.cs).
         /// </returns>
         /// <remarks>
-        /// There is no console input yet, so reading standard input behaves like an empty
-        /// redirected input: it succeeds with zero bytes (end of file).
+        /// Reading the console waits until the user finishes a line, and reads from that line
+        /// only: see ReadConsole.cs.
         /// </remarks>
         /// <exception cref="VMAccessViolationException">The OVERLAPPED's offset isn't readable; on Windows the program would crash too.</exception>
         public bool ReadFile(ulong hFile, ulong lpBuffer, uint nNumberOfBytesToRead, ulong lpNumberOfBytesRead, ulong lpOverlapped) {
@@ -89,7 +89,7 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
                 return StartPipeIo(operation, hFile, lpOverlapped, lpNumberOfBytesRead, completionRoutine);
 
             if (target is ConsoleObject)
-                return FinishAtOnce(operation, STATUS_SUCCESS, 0, lpNumberOfBytesRead);
+                return ReadConsoleBytes(operation, lpNumberOfBytesRead);
 
             FileObject file = (FileObject)target;
             bool overlapped = file.Overlapped || completionRoutine != 0;

@@ -1,0 +1,80 @@
+﻿@using System.Reflection
+@using System.Resources
+@using ICSharpCode.Decompiler
+@using RuntimeSpy.DecompilerProjects.Managed.Localization
+
+@foreach (IGrouping<string, PropertyInfo> grouping in GroupedSettings.OrderBy(x =>
+{
+    string name = x.Key;
+    if (name.Contains('/'))
+    {
+        return name.Substring(name.IndexOf('/') + 1);
+    }
+    else
+    {
+        return name;
+    }
+}))
+{
+    <h2>@grouping.Key</h2>
+
+    @foreach (var childSetting in grouping)
+    {
+        @if (childSetting.GetValue(Settings) is bool value)
+        {
+            <label>
+                <input type="checkbox"
+                       checked="@value"
+                       @onchange="e => ChangeCheckBox(e, childSetting)" />
+
+                @LocalizeSettingName(childSetting.Name)
+            </label>
+            <br />
+        }
+    }
+}
+
+<button @onclick="DoOK">OK</button>
+<button @onclick="DoCancel">Cancel</button>
+
+@code {
+    readonly List<Action> changingOptions = new();
+
+    [Parameter] public DecompilerSettings Settings { get; set; } = new();
+    [Parameter] public Action CloseWindow { get; set; } = () => { };
+
+    /// <summary>
+    /// Called after OK changed the settings, so that the project knows it has to be saved.
+    /// </summary>
+    [Parameter] public Action Applied { get; set; } = () => { };
+
+    IEnumerable<IGrouping<string, PropertyInfo>> GroupedSettings => DecompilerSettingsHelper.GroupOptions(Settings);
+
+    void ChangeCheckBox(ChangeEventArgs e, PropertyInfo property)
+    {
+        changingOptions.Add(() => property.SetValue(Settings, (bool)e.Value!));
+    }
+
+    public void ApplyAllSettings()
+    {
+        foreach (Action option in changingOptions)
+        {
+            option();
+        }
+    }
+
+    static string LocalizeSettingName(string name)
+    {
+        ResourceManager resourceManager = DecompilerOptionsStrings.ResourceManager;
+        return resourceManager.GetString("DecompilerSettings." + name) ?? name;
+    }
+
+    void DoCancel() => CloseWindow();
+
+    void DoOK()
+    {
+        ApplyAllSettings();
+        Applied();
+        CloseWindow();
+    }
+}

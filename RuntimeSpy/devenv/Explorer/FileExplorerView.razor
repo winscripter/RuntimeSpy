@@ -1,7 +1,9 @@
 ﻿@using Microsoft.AspNetCore.Components.Forms
 @using Zio
 
-<div class="explorer" data-fe-local-keys @ref="root" @onkeydown="OnRootKeyDownAsync">
+<div class="explorer" data-fe-local-keys data-fe-drop-root @ref="root" @onkeydown="OnRootKeyDownAsync">
+    @* Gets the files that are dropped from the user's computer (dom.js). *@
+    <InputFile OnChange="UploadDroppedAsync" multiple style="display: none" data-fe-dropped-files />
     @* ---- Menu bar ---- *@
     <div class="explorer-menu">
         <button class="explorer-menu-btn" @ref="fileMenuButton" @onclick="() => ShowMenuAsync(fileMenuButton, BuildFileMenu())">File</button>
@@ -51,7 +53,7 @@
     }
 
     @* ---- Navigation pane and item list ---- *@
-    <div class="explorer-main">
+    <div class="explorer-main" @ondrop="OnDrop">
         @if (showNavigationPane) {
             <div class="explorer-tree">
                 <FolderTreeNode FileSystem="Operations.FileSystem"
@@ -65,7 +67,7 @@
                                 OnDropInto="DropIntoAsync" />
             </div>
         }
-        <div class="explorer-content">
+        <div class="explorer-content" data-fe-file-drop>
             @if (viewMode == ExplorerViewMode.Details) {
                 <div class="explorer-header explorer-row-grid">
                     <span @onclick="() => SortBy(ExplorerSortColumn.Name)">Name @SortArrow(ExplorerSortColumn.Name)</span>
@@ -90,6 +92,7 @@
                     <div @key="item.Path.FullName"
                          class="explorer-item @(viewMode == ExplorerViewMode.Details ? "explorer-row-grid" : "") @(selected.Contains(item.Path) ? "selected" : "") @(index == focusIndex ? "focused" : "") @(ExplorerClipboard.IsCutItem(item.Path) ? "cut" : "") @(dropTarget == item.Path ? "drop" : "")"
                          data-index="@index"
+                         data-fe-file-drop="@item.IsDirectory"
                          title="@Tooltip(item)"
                          draggable="@(renaming == null ? "true" : "false")"
                          @onmousedown="e => OnItemMouseDown(e, index)" @onmousedown:stopPropagation

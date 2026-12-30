@@ -1,0 +1,95 @@
+@namespace ClassicUI
+@implements IClassicMenuHost
+
+@*
+    A ribbon: an optional application ("File") button with a menu, tabs, and groups of buttons.
+    Double-click a tab to collapse or expand the ribbon.
+*@
+
+<CascadingValue Value="this" IsFixed="true">
+    <div class="cui-ribbon @(Collapsed ? "cui-collapsed" : null) @Class" style="@Style">
+        <div class="cui-ribbon-tabstrip" role="tablist">
+            @if (ApplicationMenu is not null)
+            {
+                <button type="button" class="cui-raw cui-ribbon-app @(_appMenuOpen ? "cui-pressed" : null)" @onclick="ToggleAppMenu">
+                    @ApplicationButtonText
+                </button>
+            }
+            @foreach (var tab in _tabs)
+            {
+                <button type="button" role="tab" class="cui-raw cui-ribbon-tab @(tab == _selected ? "cui-selected" : null)"
+                        aria-selected="@(tab == _selected ? "true" : "false")"
+                        @onclick="() => Select(tab)" @ondblclick="ToggleCollapsed">
+                    @tab.Title
+                </button>
+            }
+        </div>
+        <div class="cui-ribbon-panel">
+            @ChildContent
+        </div>
+        @if (_appMenuOpen)
+        {
+            <div class="cui-popup-overlay" @onpointerdown="CloseMenu"></div>
+            <CascadingValue TValue="IClassicMenuHost" Value="this" IsFixed="true">
+                <div class="cui-menu cui-ribbon-appmenu" role="menu">@ApplicationMenu</div>
+            </CascadingValue>
+        }
+    </div>
+</CascadingValue>
+
+@code {
+    private readonly List<ClassicRibbonTab> _tabs = new();
+    private ClassicRibbonTab? _selected;
+    private bool _appMenuOpen;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? ApplicationMenu { get; set; }
+    [Parameter] public string ApplicationButtonText { get; set; } = "File";
+    [Parameter] public bool Collapsed { get; set; }
+    [Parameter] public EventCallback<bool> CollapsedChanged { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Style { get; set; }
+
+    internal bool IsSelected(ClassicRibbonTab tab) => tab == _selected;
+
+    internal void AddTab(ClassicRibbonTab tab)
+    {
+        _tabs.Add(tab);
+        if (_selected is null || tab.Selected)
+            _selected = tab;
+        StateHasChanged();
+    }
+
+    internal void RemoveTab(ClassicRibbonTab tab)
+    {
+        _tabs.Remove(tab);
+        if (_selected == tab)
+            _selected = _tabs.FirstOrDefault();
+        StateHasChanged();
+    }
+
+    public void Select(ClassicRibbonTab tab)
+    {
+        var previous = _selected;
+        _selected = tab;
+        previous?.Refresh();
+        tab.Refresh();
+        StateHasChanged();
+    }
+
+    private async Task ToggleCollapsed()
+    {
+        Collapsed = !Collapsed;
+        await CollapsedChanged.InvokeAsync(Collapsed);
+    }
+
+    private void ToggleAppMenu() => _appMenuOpen = !_appMenuOpen;
+
+    public void CloseMenu()
+    {
+        if (!_appMenuOpen)
+            return;
+        _appMenuOpen = false;
+        StateHasChanged();
+    }
+}

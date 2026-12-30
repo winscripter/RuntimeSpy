@@ -115,6 +115,16 @@
             top: 0;
         }
 
+    /* The text xterm measures its font with: letters that are never meant to be seen */
+    .xterm .xterm-char-measure-element {
+        display: inline-block;
+        visibility: hidden;
+        position: absolute;
+        top: 0;
+        left: -9999em;
+        line-height: normal;
+    }
+
     .xterm.enable-mouse-events {
         /* When mouse events are enabled (eg. tmux), revert to the standard pointer cursor */
         cursor: default;

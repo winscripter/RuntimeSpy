@@ -6,5 +6,6 @@
 
 		<Company>RuntimeSpy and Contributors</Company>
 		<Copyright>Copyright (c) 2023-2026, RuntimeSpy and Contributors</Copyright>
+		<Version>1.0.0-alpha</Version>
 	</PropertyGroup>
 </Project>

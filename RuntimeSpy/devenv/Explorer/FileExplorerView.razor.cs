@@ -21,6 +21,7 @@ using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 using RuntimeSpy;
+using RuntimeSpy.ProjectSystem.Core;
 using RuntimeSpy.UI.Razor.Iron;
 using System.Globalization;
 using System.IO.Compression;
@@ -78,12 +79,21 @@ namespace devenv.Explorer {
 
         List<UPath>? dragging;
         UPath? dropTarget;
+        UPath? dropFolder;          // the folder something was just dropped on, if not on the background
+        UPath uploadFolder;         // where the dropped files that are on their way go
+        int droppedCount;
 
         int version;
         string lastTitle = "";
 
         [Inject]
         IronRuntime Iron { get; set; } = default!;
+
+        [Inject]
+        devenv.Editor.TextEditorService TextEditor { get; set; } = default!;
+
+        [Inject]
+        devenv.Programs.ProgramService Programs { get; set; } = default!;
 
         [Inject]
         IJSRuntime JS { get; set; } = default!;
@@ -638,6 +648,15 @@ namespace devenv.Explorer {
             }
         }
 
+        async Task EditAsync(ExplorerItem item) {
+            try {
+                await TextEditor.OpenFileAsync(item.Path);
+            } catch (Exception e) {
+                Console.WriteLine(e);
+                await IronMessageBox.ShowAsync(e.Message, "File Explorer", IronMessageBoxButtons.OK, IronMessageBoxIcon.Error);
+            }
+        }
+
         async Task OpenAsync(ExplorerItem item) {
             if (renaming != null) {
                 return;
@@ -646,6 +665,14 @@ namespace devenv.Explorer {
                 await NavigateAsync(item.Path);
                 return;
             }
+            if (devenv.Programs.ProgramService.IsProgram(item.Name)) {
+                await Programs.RunAsync(item.Path);
+                return;
+            }
+            await PreviewAsync(item);
+        }
+
+        async Task PreviewAsync(ExplorerItem item) {
             await Iron.CreateWindowAsync<FilePreviewView>(
                 new IronWindowOptions { Title = item.Name, Width = 760, Height = 480 },
                 new Dictionary<string, object?> {
@@ -788,11 +815,13 @@ namespace devenv.Explorer {
                 SelectOnly(index);
             }
             dragging = SelectedItems().Select(i => i.Path).ToList();
+            StorageDrag.Paths = dragging;       // for Solution Explorer
         }
 
         void OnDragEnd() {
             dragging = null;
             dropTarget = null;
+            StorageDrag.Paths = [];
         }
 
         void OnDragEnterItem(ExplorerItem item) {
@@ -803,7 +832,18 @@ namespace devenv.Explorer {
             return item.IsDirectory ? DropIntoAsync(item.Path) : Task.CompletedTask;
         }
 
+        // Runs after the folder below the mouse, if any, got the event.
+        void OnDrop(DragEventArgs e) {
+            uploadFolder = dropFolder ?? current;
+            dropFolder = null;
+            droppedCount = e.DataTransfer.Files.Length;
+        }
+
         async Task DropIntoAsync(UPath folder) {
+            if (dragging == null) {
+                dropFolder = folder;    // files from the user's computer; their contents follow, see UploadDroppedAsync
+                return;
+            }
             List<UPath>? sources = dragging;
             dragging = null;
             dropTarget = null;
@@ -818,8 +858,20 @@ namespace devenv.Explorer {
 
         // ---------------------------------------------------------------- Upload, download
 
-        async Task UploadAsync(InputFileChangeEventArgs e) {
-            IReadOnlyList<IBrowserFile> files = e.GetMultipleFiles(maximumFileCount: 1000);
+        Task UploadAsync(InputFileChangeEventArgs e) => UploadAsync(e, current);
+
+        async Task UploadDroppedAsync(InputFileChangeEventArgs e) {
+            int count = droppedCount;
+            if (e.FileCount > 0) {
+                await UploadAsync(e, uploadFolder);
+            }
+            if (e.FileCount < count) {
+                await Iron.ShowMessageBoxAsync("Folders cannot be dropped here. Drop the files in them instead.", Caption, IronMessageBoxButtons.OK, IronMessageBoxIcon.Information);
+            }
+        }
+
+        async Task UploadAsync(InputFileChangeEventArgs e, UPath folder) {
+            IReadOnlyList<IBrowserFile> files = e.GetMultipleFiles(Math.Max(1, e.FileCount));
             if (files.Count == 0) {
                 return;
             }
@@ -843,7 +895,7 @@ namespace devenv.Explorer {
                         await using (Stream stream = file.OpenReadStream(maxAllowedSize: file.Size)) {
                             await stream.CopyToAsync(buffer, wait.CancellationToken);
                         }
-                        uploaded.Add(Operations.WriteNewFile(current, file.Name, buffer.ToArray()));
+                        uploaded.Add(Operations.WriteNewFile(folder, file.Name, buffer.ToArray()));
                     } catch (OperationCanceledException) {
                         break;
                     } catch (Exception ex) when (ex is ExplorerException or IOException) {
@@ -853,7 +905,9 @@ namespace devenv.Explorer {
                 }
             }
             Load();
-            SelectPaths(uploaded);
+            if (folder == current) {
+                SelectPaths(uploaded);
+            }
             if (problem != null) {
                 await ShowErrorAsync(problem);
             }
@@ -1028,9 +1082,15 @@ namespace devenv.Explorer {
             ExplorerItem item = visible[index];
             List<ExplorerItem> s = SelectedItems();
             bool single = s.Count == 1;
-            List<IronMenuItem> menu = new() {
-                Item(item.IsDirectory ? "Open" : "Preview", () => OpenAsync(item))
-            };
+            List<IronMenuItem> menu = new();
+            if (!item.IsDirectory && devenv.Programs.ProgramService.IsProgram(item.Name)) {
+                // Not Item(...), which would take the focus back from the program's window.
+                menu.Add(new IronMenuItem("Run", () => InvokeAsync(() => Programs.RunAsync(item.Path))) { Shortcut = "Enter" });
+            }
+            menu.Add(item.IsDirectory ? Item("Open", () => OpenAsync(item)) : Item("Preview", () => PreviewAsync(item)));
+            if (!item.IsDirectory && single) {
+                menu.Add(Item("Edit", () => EditAsync(item)));
+            }
             if (item.IsDirectory && single) {
                 menu.Add(Item("Open in new window", () => OpenInNewWindowAsync(item.Path)));
             }

@@ -1,0 +1,30 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>SoundServer</RootNamespace>
+  </PropertyGroup>
+
+
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="wwwroot\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\ClassicUI\ClassicUI\ClassicUI.csproj" />
+    <ProjectReference Include="..\..\RuntimeSpy\RuntimeSpy.Contracts.Application\RuntimeSpy.Contracts.Application.csproj" />
+    <ProjectReference Include="..\..\RuntimeSpy\UI\RuntimeSpy.UI.Razor\RuntimeSpy.UI.Razor.csproj" />
+    <ProjectReference Include="..\SoundServer.Binding\SoundServer.Binding.csproj" />
+  </ItemGroup>
+
+</Project>

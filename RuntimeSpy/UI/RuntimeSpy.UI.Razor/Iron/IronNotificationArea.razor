@@ -1,0 +1,28 @@
+﻿@* Copyright (C) 2023-2026, RuntimeSpy. Part of RuntimeSpy, licensed under the GNU GPL v3 or later. *@
+@* Draws the messages of IronNotifications. The layout of the IDE has one. *@
+@using Microsoft.AspNetCore.Components.Web
+@implements IDisposable
+@inject IronRuntime Iron
+
+<div class="fe-notifications" role="status">
+    @foreach (IronNotification item in Iron.Notifications.Items) {
+        <div class="fe-notification" @key="item"
+             @onmouseenter="() => Iron.Notifications.StopTimer(item)"
+             @onmouseleave="() => Iron.Notifications.StartTimer(item)">
+            <svg class="fe-notification-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                <path d="M12 2 L23 21 H1 Z" fill="#e51400" stroke="#e51400" stroke-width="1.5" stroke-linejoin="round" />
+                <path d="M12 9 V14.5 M12 17 V18.6" stroke="#fff" stroke-width="2.2" />
+            </svg>
+            <div class="fe-notification-text">@item.Text</div>
+            <button type="button" class="fe-notification-close" title="Close" @onclick="() => Iron.Notifications.Close(item)">✕</button>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized() => Iron.Notifications.Changed += OnChanged;
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Iron.Notifications.Changed -= OnChanged;
+}

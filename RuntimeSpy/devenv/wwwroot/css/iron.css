@@ -1,8 +1,12 @@
-﻿html, body {
+﻿:root {
+    --fe-background: #2d2d30;   /* of the IDE and its windows; the editor has its own */
+}
+
+html, body {
     margin: 0;
     height: 100%;
     overflow: hidden;
-    background: #1e1e1e;
+    background: var(--fe-background);
     font: 12px "Segoe UI", Tahoma, sans-serif;
     color: #f1f1f1;
 }
@@ -15,13 +19,115 @@
             pointer-events: none;
         }
 
+/*
+    Scroll bars like those of Visual Studio.
+    The colors of an SVG image cannot be changed from outside, so there is one arrow for each state.
+*/
+::-webkit-scrollbar {
+    width: 17px;
+    height: 17px;
+}
+
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner,
+.CodeMirror-scrollbar-filler, .CodeMirror-gutter-filler {
+    background-color: #3e3e42;
+}
+
+::-webkit-scrollbar-thumb {
+    background-color: #686868;
+    background-clip: padding-box;   /* the transparent border leaves some of the track visible */
+    border: 4px solid transparent;
+}
+
+::-webkit-scrollbar-thumb:vertical {
+    border-width: 0 4px;
+    min-height: 24px;
+}
+
+::-webkit-scrollbar-thumb:horizontal {
+    border-width: 4px 0;
+    min-width: 24px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: #9e9e9e;
+}
+
+::-webkit-scrollbar-thumb:active {
+    background-color: #efebef;
+}
+
+::-webkit-scrollbar-button:single-button {
+    display: block;
+    width: 17px;
+    height: 17px;
+    background-color: #3e3e42;
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+::-webkit-scrollbar-button:single-button:vertical:decrement {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath d='M4 11L8.5 6L13 11Z' fill='%23999'/%3E%3C/svg%3E");
+}
+
+::-webkit-scrollbar-button:single-button:vertical:decrement:hover {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath d='M4 11L8.5 6L13 11Z' fill='%23007acc'/%3E%3C/svg%3E");
+}
+
+::-webkit-scrollbar-button:single-button:vertical:decrement:disabled {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath d='M4 11L8.5 6L13 11Z' fill='%23555558'/%3E%3C/svg%3E");
+}
+
+::-webkit-scrollbar-button:single-button:vertical:increment {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath d='M4 6L8.5 11L13 6Z' fill='%23999'/%3E%3C/svg%3E");
+}
+
+::-webkit-scrollbar-button:single-button:vertical:increment:hover {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath d='M4 6L8.5 11L13 6Z' fill='%23007acc'/%3E%3C/svg%3E");
+}
+
+::-webkit-scrollbar-button:single-button:vertical:increment:disabled {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath d='M4 6L8.5 11L13 6Z' fill='%23555558'/%3E%3C/svg%3E");
+}
+
+::-webkit-scrollbar-button:single-button:horizontal:decrement {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath d='M11 4L6 8.5L11 13Z' fill='%23999'/%3E%3C/svg%3E");
+}
+
+::-webkit-scrollbar-button:single-button:horizontal:decrement:hover {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath d='M11 4L6 8.5L11 13Z' fill='%23007acc'/%3E%3C/svg%3E");
+}
+
+::-webkit-scrollbar-button:single-button:horizontal:decrement:disabled {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath d='M11 4L6 8.5L11 13Z' fill='%23555558'/%3E%3C/svg%3E");
+}
+
+::-webkit-scrollbar-button:single-button:horizontal:increment {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath d='M6 4L11 8.5L6 13Z' fill='%23999'/%3E%3C/svg%3E");
+}
+
+::-webkit-scrollbar-button:single-button:horizontal:increment:hover {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath d='M6 4L11 8.5L6 13Z' fill='%23007acc'/%3E%3C/svg%3E");
+}
+
+::-webkit-scrollbar-button:single-button:horizontal:increment:disabled {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath d='M6 4L11 8.5L6 13Z' fill='%23555558'/%3E%3C/svg%3E");
+}
+
+/* Firefox can only change the colors. Browsers that know the rules above would ignore them because of this one. */
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-color: #686868 #3e3e42;
+    }
+}
+
 .fe-shell {
     position: relative;
     width: 100%;
     height: 100vh;
     display: flex;
     flex-direction: column;
-    background: #2d2d30;
+    background: var(--fe-background);
     overflow: hidden;
 }
 
@@ -29,20 +135,15 @@
     display: flex;
     align-items: center;
     height: 30px;
-    background: #2d2d30;
+    background: var(--fe-background);
     flex: none;
 }
 
 .fe-icon {
     width: 20px;
-    height: 18px;
+    height: 20px;
     margin: 0 8px;
-    background: #68217a;
-    color: #fff;
-    font-weight: bold;
-    text-align: center;
-    line-height: 18px;
-    font-size: 11px;
+    background: url("../favicon.svg") center / contain no-repeat;
 }
 
 .fe-title {
@@ -60,17 +161,23 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #ccc;
+    color: #f1f1f1;
     cursor: default;
     font-size: 11px;
 }
 
-    .fe-wbtn:hover {
-        background: #3e3e40;
+    .fe-wicon {
+        display: block;
+        shape-rendering: crispEdges;
     }
 
-    .fe-wbtn.x:hover {
-        background: #e81123;
+    /* It has slanted edges. */
+    .fe-wicon.close {
+        shape-rendering: auto;
+    }
+
+    .fe-wbtn:hover {
+        background: #007acc;
         color: #fff;
     }
 
@@ -82,7 +189,7 @@
     position: relative;
     display: flex;
     height: 24px;
-    background: #2d2d30;
+    background: var(--fe-background);
     user-select: none;
 }
 
@@ -105,7 +212,7 @@
     display: flex;
     align-items: center;
     height: 28px;
-    background: #2d2d30;
+    background: var(--fe-background);
     border-top: 1px solid #3f3f46;
     border-bottom: 1px solid #3f3f46;
     padding: 0 4px;
@@ -136,7 +243,7 @@
     min-height: 0;
     display: flex;
     position: relative;
-    background: #2d2d30;
+    background: var(--fe-background);
     padding: 2px;
 }
 
@@ -167,6 +274,19 @@
     min-width: 220px;
     box-shadow: 2px 2px 6px rgba(0, 0, 0, .5);
     color: #f1f1f1;
+    animation: fe-menu-fade-in .2s ease-out;    /* runs each time the menu appears; it disappears at once */
+}
+
+@keyframes fe-menu-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fe-menu {
+        animation: none;
+    }
 }
 
 .fe-popup {
@@ -210,6 +330,11 @@
 .fe-mi-a {
     width: 16px;
     font-size: 8px;
+}
+
+/* The arrow of a submenu */
+.fe-mi:not(.dis):hover > .fe-mi-a {
+    color: #007acc;
 }
 
 .fe-sub {
@@ -264,7 +389,11 @@
     margin: 0 2px;
 }
 
-    .fe-panel.left, .fe-panel.right {
+    .fe-panel.left {
+        width: 330px;       /* Solution Explorer needs room for the names of assemblies and members */
+    }
+
+    .fe-panel.right {
         width: 230px;
     }
 
@@ -288,8 +417,24 @@
     color: #fff;
 }
 
-.fe-panel-t {
+.fe-panel-t, .fe-win.tool .fe-win-t {
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The dots between the title and the buttons of a tool window */
+.fe-grip {
     flex: 1;
+    height: 5px;
+    margin: 0 6px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1H0zM2 2h1v1H2z' fill='%23fff' fill-opacity='.35'/%3E%3C/svg%3E");
+    opacity: .6;
+}
+
+.fe-panel.act > .fe-panel-h > .fe-grip, .fe-win.act > .fe-win-h > .fe-grip {
+    opacity: 1;
 }
 
 .fe-btn-s {
@@ -341,7 +486,7 @@
 
 .fe-tabstrip {
     display: flex;
-    background: #2d2d30;
+    background: var(--fe-background);
     flex: none;
     overflow: hidden;
 }
@@ -364,6 +509,23 @@
         background: #007acc;
         color: #fff;
     }
+
+/* The document well: the line below the tabs has the color of the active tab, blue while the well has the focus. */
+.fe-tabs:not(.bottom) > .fe-tabstrip:not(:empty) {
+    border-bottom: 2px solid #3f3f46;
+}
+
+.fe-tabs:not(.bottom) .fe-tab.on {
+    background: #3f3f46;
+}
+
+.fe-center.act .fe-tabs:not(.bottom) > .fe-tabstrip:not(:empty) {
+    border-bottom-color: #007acc;
+}
+
+.fe-center.act .fe-tabs:not(.bottom) .fe-tab.on {
+    background: #007acc;
+}
 
 .fe-tabs.bottom .fe-tab.on {
     background: #252526;
@@ -433,8 +595,21 @@
     background: #264f78;
 }
 
+/* As in Visual Studio 2012 to 2017. The borders are inside the line, so the text does not move. */
 .cm-s-vs .CodeMirror-activeline-background {
-    background: #282828;
+    box-sizing: border-box;
+    border: solid #464646;
+    background: #1e1e1e;
+    border-width: 2px;
+}
+
+/* The dots between curly brackets (brace-guides.js) */
+.fe-brace-guide {
+    position: absolute;
+    z-index: 1;     /* above the active line, below the text */
+    width: 1px;
+    background: repeating-linear-gradient(#808080 0 1px, transparent 1px 4px);
+    pointer-events: none;
 }
 
 .cm-s-vs .cm-keyword, .cm-s-vs .cm-atom, .cm-s-vs .cm-tag {
@@ -466,8 +641,17 @@
 }
 
 .cm-s-vs .CodeMirror-matchingbracket {
-    background: #3a3d41;
-    color: #fff !important;
+    animation: cm-s-vs-matching-bracket 1s infinite;
+}
+
+@keyframes cm-s-vs-matching-bracket {
+    0%, 100% {
+        color: dodgerblue;
+    }
+
+    50% {
+        color: #fff;
+    }
 }
 
 .fe-tree {
@@ -512,7 +696,7 @@
     position: absolute;
     display: flex;
     flex-direction: column;
-    background: #2d2d30;
+    background: var(--fe-background);
     border: 1px solid #007acc;
     box-shadow: 0 4px 16px rgba(0, 0, 0, .6);
     resize: both;
@@ -543,7 +727,7 @@
     display: flex;
     align-items: center;
     height: 28px;
-    background: #2d2d30;
+    background: var(--fe-background);
     padding-left: 8px;
     flex: none;
 }
@@ -668,6 +852,7 @@
 
     .fe-panel.fe-fly.left {
         left: 22px;
+        width: 360px;
     }
 
     .fe-panel.fe-fly.right {
@@ -679,7 +864,7 @@
     flex-direction: column;
     flex: none;
     width: 22px;
-    background: #2d2d30;
+    background: var(--fe-background);
     padding-top: 4px;
 }
 
@@ -863,7 +1048,7 @@
     justify-content: flex-end;
     gap: 8px;
     padding: 10px 14px;
-    background: #2d2d30;
+    background: var(--fe-background);
 }
 
 .fe-msgbox-btn {
@@ -985,3 +1170,215 @@
         .fe-select option:hover {
             border-color: #007acc;
         }
+
+/*
+    Assembly tree (RuntimeSpy.DecompilerProjects.Managed, AsmClasses.cs)
+
+    Each kind of item has a light color, for public items, and a dark one, for private items.
+    --asm-light-part says how much of the light color each accessibility gets.
+    The colors of types and members are close to those of dnSpy.
+    Kinds that are not listed here keep the default text color.
+    The cm- classes are the same items in decompiled code: CodeMirror adds the prefix (decompiler.js).
+*/
+.asmtree-namespace,
+.cm-asmtree-namespace {
+    --asm-light: #ffe14d;   /* yellow */
+    --asm-dark: #b39a2e;    /* dark yellow */
+}
+
+.asmtree-class, .asmtree-interface, .asmtree-delegate, .asmtree-property,
+.cm-asmtree-class, .cm-asmtree-interface, .cm-asmtree-delegate, .cm-asmtree-property {
+    --asm-light: #4ec9b0;   /* teal */
+    --asm-dark: #2b7d6d;    /* dark teal */
+}
+
+.asmtree-enum,
+.cm-asmtree-enum {
+    --asm-light: #f5deb3;   /* wheat */
+    --asm-dark: #b09c74;    /* dark wheat */
+}
+
+.asmtree-struct,
+.cm-asmtree-struct {
+    --asm-light: #8cf03c;   /* lime */
+    --asm-dark: #559e1c;    /* dark lime */
+}
+
+.asmtree-field, .asmtree-constant, .asmtree-enum-member,
+.cm-asmtree-field, .cm-asmtree-constant, .cm-asmtree-enum-member {
+    --asm-light: #c58fff;   /* purple */
+    --asm-dark: #8f62c4;    /* dark purple */
+}
+
+.asmtree-method, .asmtree-constructor,
+.cm-asmtree-method, .cm-asmtree-constructor {
+    --asm-light: #ff9d3c;   /* orange */
+    --asm-dark: #ff9d3c;
+}
+
+/* The same as public types, whatever the accessibility. */
+.asmtree-event, .asmtree-method:not(.asmtree-public), .asmtree-constructor:not(.asmtree-public),
+.cm-asmtree-event, .cm-asmtree-method:not(.cm-asmtree-public), .cm-asmtree-constructor:not(.cm-asmtree-public) {
+    --asm-light: #4ec9b0;   /* teal */
+    --asm-dark: #4ec9b0;
+}
+
+.asmtree-public,
+.cm-asmtree-public {
+    --asm-light-part: 100%;
+}
+
+.asmtree-protected-internal,
+.cm-asmtree-protected-internal {
+    --asm-light-part: 80%;
+}
+
+.asmtree-protected,
+.cm-asmtree-protected {
+    --asm-light-part: 60%;
+}
+
+.asmtree-internal,
+.cm-asmtree-internal {
+    --asm-light-part: 40%;
+}
+
+.asmtree-private-protected,
+.cm-asmtree-private-protected {
+    --asm-light-part: 20%;
+}
+
+.asmtree-private,
+.cm-asmtree-private {
+    --asm-light-part: 0%;
+}
+
+/* Without public types, a namespace is fully dark. */
+.asmtree-namespace.asmtree-internal,
+.cm-asmtree-namespace.cm-asmtree-internal {
+    --asm-light-part: 0%;
+}
+
+[class*="asmtree-"] {
+    color: color-mix(in srgb, var(--asm-light) var(--asm-light-part), var(--asm-dark));
+}
+
+/* What the dragged files would be dropped on (dom.js) */
+.fe-drop-over {
+    outline: 1px solid #007acc;
+    outline-offset: -1px;
+    background-color: rgba(0, 122, 204, .2);
+}
+
+/* Links in decompiled code */
+.cm-asm-link:hover {
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.cm-s-vs .asm-revealed {
+    background: #264f78;
+}
+
+/* The keyword or name the text cursor is in. The colors of the code are too light for this background. */
+.cm-s-vs .asm-current {
+    box-sizing: border-box;
+    background: #133F71;
+}
+
+/* The box with the prototype and documentation of what the mouse is on */
+.asm-tooltip {
+    position: fixed;
+    z-index: 90000;
+    box-sizing: border-box;
+    width: max-content;     /* lines only wrap at the edge of the page */
+    max-width: calc(100vw - 8px);
+    max-height: min(320px, calc(100vh - 8px));
+    overflow: auto;
+    padding: 6px 8px;
+    background: var(--fe-background);
+    border: 1px solid #3f3f46;
+    box-shadow: 2px 2px 6px rgba(0, 0, 0, .5);
+    color: #f1f1f1;
+    font-size: 12px;
+    line-height: 1.45;
+    user-select: text;
+}
+
+.asm-tooltip-prototype {
+    font: 13px Consolas, "Courier New", monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.asm-tooltip-icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 5px;
+    vertical-align: -3px;
+}
+
+.asm-tooltip-keyword {
+    color: #569cd6;
+}
+
+.asm-tooltip-parameter {
+    color: #fff;
+    font-weight: bold;
+}
+
+.asm-tooltip-location, .asm-tooltip-title {
+    color: #999;
+}
+
+.asm-tooltip-section {
+    margin-top: 6px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Messages in the bottom left corner (IronNotificationArea.razor) */
+.fe-notifications {
+    position: fixed;
+    left: 12px;
+    bottom: 34px;       /* above the status bar */
+    z-index: 90000;     /* above windows, below menus */
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: min(420px, calc(100vw - 24px));
+}
+
+.fe-notification {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+    background: var(--fe-background);
+    border: 1px solid #e51400;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .5);
+    color: #f1f1f1;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.fe-notification-icon {
+    flex: none;
+}
+
+.fe-notification-text {
+    flex: 1;
+}
+
+.fe-notification-close {
+    flex: none;
+    padding: 0 4px;
+    background: none;
+    border: none;
+    color: #999;
+    cursor: default;
+}
+
+    .fe-notification-close:hover {
+        color: #fff;
+    }

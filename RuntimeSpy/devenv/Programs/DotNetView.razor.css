@@ -1,0 +1,111 @@
+/* The .NET window, in the colors of the Visual Studio 2019 dark theme. */
+.dotnet {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: #252526;
+    color: #f1f1f1;
+    cursor: default;
+}
+
+.dotnet-list {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th {
+    position: sticky;
+    top: 0;
+    background: #252526;
+    box-shadow: inset 0 -1px #3f3f46;
+    font-weight: normal;
+    text-align: left;
+}
+
+th, td {
+    padding: 4px 8px;
+    white-space: nowrap;
+}
+
+.dotnet-number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.dotnet-empty {
+    margin: 24px;
+    color: #a0a0a0;
+    text-align: center;
+}
+
+.dotnet-install {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--fe-background);
+    border-top: 1px solid #3f3f46;
+}
+
+    .dotnet-install p {
+        min-height: 16px;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .dotnet-install a {
+        color: #569cd6;
+    }
+
+.dotnet-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+}
+
+label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+select {
+    padding: 2px 4px;
+    background: #333337;
+    border: 1px solid #434346;
+    color: inherit;
+    font: inherit;
+}
+
+button {
+    font: inherit;
+}
+
+    button:disabled, button:disabled:hover, select:disabled {
+        background: #333337;
+        border-color: #434346;
+        color: #6d6d6d;
+    }
+
+progress {
+    flex: 1;
+    min-width: 80px;
+    accent-color: #007acc;
+}
+
+.dotnet-install .dotnet-note {
+    color: #a0a0a0;
+}
+
+.dotnet-install .dotnet-error {
+    color: #f48771;
+}

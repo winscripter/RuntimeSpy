@@ -21,6 +21,7 @@ C:\msys64\ucrt64\bin\gcc.exe AccessViolation.c -o "%NativeBuildDestination%Acces
 C:\msys64\ucrt64\bin\gcc.exe AsyncCallbacks.c -o "%NativeBuildDestination%AsyncCallbacks64.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,mainCRTStartup -Wl,--subsystem,console
 C:\msys64\ucrt64\bin\gcc.exe Child.c -o "%NativeBuildDestination%Child64.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,mainCRTStartup -Wl,--subsystem,console
 C:\msys64\ucrt64\bin\gcc.exe Clock.c -o "%NativeBuildDestination%Clock64.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,mainCRTStartup -Wl,--subsystem,console
+C:\msys64\ucrt64\bin\gcc.exe ConsoleInput.c -o "%NativeBuildDestination%ConsoleInput64.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,mainCRTStartup -Wl,--subsystem,console
 C:\msys64\ucrt64\bin\gcc.exe Contexts.c -o "%NativeBuildDestination%Contexts64.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,mainCRTStartup -Wl,--subsystem,console
 C:\msys64\ucrt64\bin\gcc.exe CrtMath.c -o "%NativeBuildDestination%CrtMath64.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,mainCRTStartup -Wl,--subsystem,console
 C:\msys64\ucrt64\bin\gcc.exe DebugBreak.c -o "%NativeBuildDestination%DebugBreak64.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,mainCRTStartup -Wl,--subsystem,console
@@ -32,6 +33,7 @@ REM FunctionTables.c is 64-bit only: function tables don't exist on 32-bit Windo
 C:\msys64\ucrt64\bin\gcc.exe FunctionTables.c -o "%NativeBuildDestination%FunctionTables64.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,mainCRTStartup -Wl,--subsystem,console
 C:\msys64\ucrt64\bin\gcc.exe Heap.c -o "%NativeBuildDestination%Heap64.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,mainCRTStartup -Wl,--subsystem,console
 C:\msys64\ucrt64\bin\gcc.exe HelloWorld.c -o "%NativeBuildDestination%HelloWorld64.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,mainCRTStartup -Wl,--subsystem,console
+C:\msys64\ucrt64\bin\gcc.exe HostPipes.c -o "%NativeBuildDestination%HostPipes64.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,mainCRTStartup -Wl,--subsystem,console
 C:\msys64\ucrt64\bin\gcc.exe Locks.c -o "%NativeBuildDestination%Locks64.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,mainCRTStartup -Wl,--subsystem,console
 C:\msys64\ucrt64\bin\gcc.exe Mapping.c -o "%NativeBuildDestination%Mapping64.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,mainCRTStartup -Wl,--subsystem,console
 C:\msys64\ucrt64\bin\gcc.exe Misc.c -o "%NativeBuildDestination%Misc64.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,mainCRTStartup -Wl,--subsystem,console
@@ -94,6 +96,7 @@ REM DLLs first: DllHost links against TestDll, ThreadControl against ThreadDll.
 "%MINGW_PATH%\gcc.exe" AsyncCallbacks.c -o "%NativeBuildDestination%AsyncCallbacks.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,_mainCRTStartup -Wl,--subsystem,console
 "%MINGW_PATH%\gcc.exe" Child.c -o "%NativeBuildDestination%Child.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,_mainCRTStartup -Wl,--subsystem,console
 "%MINGW_PATH%\gcc.exe" Clock.c -o "%NativeBuildDestination%Clock.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,_mainCRTStartup -Wl,--subsystem,console
+"%MINGW_PATH%\gcc.exe" ConsoleInput.c -o "%NativeBuildDestination%ConsoleInput.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,_mainCRTStartup -Wl,--subsystem,console
 "%MINGW_PATH%\gcc.exe" Contexts.c -o "%NativeBuildDestination%Contexts.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,_mainCRTStartup -Wl,--subsystem,console
 "%MINGW_PATH%\gcc.exe" CrtMath.c -o "%NativeBuildDestination%CrtMath.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,_mainCRTStartup -Wl,--subsystem,console
 "%MINGW_PATH%\gcc.exe" DebugBreak.c -o "%NativeBuildDestination%DebugBreak.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,_mainCRTStartup -Wl,--subsystem,console
@@ -103,6 +106,7 @@ REM DLLs first: DllHost links against TestDll, ThreadControl against ThreadDll.
 "%MINGW_PATH%\gcc.exe" FileIO.c -o "%NativeBuildDestination%FileIO.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,_mainCRTStartup -Wl,--subsystem,console
 "%MINGW_PATH%\gcc.exe" Heap.c -o "%NativeBuildDestination%Heap.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,_mainCRTStartup -Wl,--subsystem,console
 "%MINGW_PATH%\gcc.exe" HelloWorld.c -o "%NativeBuildDestination%HelloWorld.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,_mainCRTStartup -Wl,--subsystem,console
+"%MINGW_PATH%\gcc.exe" HostPipes.c -o "%NativeBuildDestination%HostPipes.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,_mainCRTStartup -Wl,--subsystem,console
 "%MINGW_PATH%\gcc.exe" Locks.c -o "%NativeBuildDestination%Locks.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,_mainCRTStartup -Wl,--subsystem,console
 "%MINGW_PATH%\gcc.exe" Mapping.c -o "%NativeBuildDestination%Mapping.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,_mainCRTStartup -Wl,--subsystem,console
 "%MINGW_PATH%\gcc.exe" Misc.c -o "%NativeBuildDestination%Misc.exe" -nostdlib -ffreestanding -fno-builtin -lkernel32 -Wl,-e,_mainCRTStartup -Wl,--subsystem,console

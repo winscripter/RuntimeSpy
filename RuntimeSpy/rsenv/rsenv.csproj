@@ -7,6 +7,30 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="StdOLE\**" />
+    <Compile Remove="Text\**" />
+    <Compile Remove="VisualStudio\CommandBars\**" />
+    <Compile Remove="VisualStudio\Shell.Deprecated\**" />
+    <Compile Remove="VisualStudio\TextManager\**" />
+    <Compile Remove="VisualStudio\UserNotifications\**" />
+    <Compile Remove="VisualStudio\VSHelp\**" />
+    <EmbeddedResource Remove="StdOLE\**" />
+    <EmbeddedResource Remove="Text\**" />
+    <EmbeddedResource Remove="VisualStudio\CommandBars\**" />
+    <EmbeddedResource Remove="VisualStudio\Shell.Deprecated\**" />
+    <EmbeddedResource Remove="VisualStudio\TextManager\**" />
+    <EmbeddedResource Remove="VisualStudio\UserNotifications\**" />
+    <EmbeddedResource Remove="VisualStudio\VSHelp\**" />
+    <None Remove="StdOLE\**" />
+    <None Remove="Text\**" />
+    <None Remove="VisualStudio\CommandBars\**" />
+    <None Remove="VisualStudio\Shell.Deprecated\**" />
+    <None Remove="VisualStudio\TextManager\**" />
+    <None Remove="VisualStudio\UserNotifications\**" />
+    <None Remove="VisualStudio\VSHelp\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.VisualBasic" Version="5.12.0" />
     <PackageReference Include="Microsoft.VisualStudio.Composition" Version="18.9.89" />
@@ -19,6 +43,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Impl\RuntimeSpy.VirtualMachine\RuntimeSpy.VirtualMachine.csproj" />
     <ProjectReference Include="..\RuntimeSpy.Contracts.Application\RuntimeSpy.Contracts.Application.csproj" />
+    <ProjectReference Include="..\RuntimeSpy.ImageCatalog\RuntimeSpy.ImageCatalog.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -39,17 +64,6 @@
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Strings.Designer.cs</LastGenOutput>
     </EmbeddedResource>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Text\" />
-    <Folder Include="StdOLE\" />
-    <Folder Include="VisualStudio\CommandBars\" />
-    <Folder Include="VisualStudio\Designer\" />
-    <Folder Include="VisualStudio\Shell.Deprecated\" />
-    <Folder Include="VisualStudio\UserNotifications\" />
-    <Folder Include="VisualStudio\TextManager\" />
-    <Folder Include="VisualStudio\VSHelp\" />
   </ItemGroup>
 
   <ItemGroup>

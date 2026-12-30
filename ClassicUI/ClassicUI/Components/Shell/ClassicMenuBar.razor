@@ -1,0 +1,50 @@
+@namespace ClassicUI
+@implements IClassicMenuHost
+
+@*
+    A window menu bar (File, Edit, View...). Click an item to open it; while one is open,
+    hovering another switches to it, as on Windows.
+*@
+
+<CascadingValue Value="this" IsFixed="true">
+    <CascadingValue TValue="IClassicMenuHost" Value="this" IsFixed="true">
+        <div class="cui-menubar @(_open is not null ? "cui-menubar-open" : null) @Class" role="menubar" style="@Style">
+            @if (_open is not null)
+            {
+                <div class="cui-popup-overlay" @onpointerdown="CloseMenu"></div>
+            }
+            @ChildContent
+        </div>
+    </CascadingValue>
+</CascadingValue>
+
+@code {
+    private ClassicMenuBarItem? _open;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Style { get; set; }
+
+    internal bool IsOpen(ClassicMenuBarItem item) => _open == item;
+
+    internal void Toggle(ClassicMenuBarItem item) => SetOpen(_open == item ? null : item);
+
+    internal void HoverOpen(ClassicMenuBarItem item)
+    {
+        if (_open is not null && _open != item)
+            SetOpen(item);
+    }
+
+    public void CloseMenu() => SetOpen(null);
+
+    private void SetOpen(ClassicMenuBarItem? item)
+    {
+        if (_open == item)
+            return;
+        var previous = _open;
+        _open = item;
+        previous?.Refresh();
+        item?.Refresh();
+        StateHasChanged();
+    }
+}

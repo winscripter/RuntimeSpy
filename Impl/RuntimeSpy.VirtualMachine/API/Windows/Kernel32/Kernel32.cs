@@ -55,6 +55,11 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
         private readonly IVMDebugService debugService;
         private readonly IVMProcessService processService;
         private readonly IVMConsole console;
+
+        /// <summary>
+        /// The console if programs can read from it; otherwise null, and standard input is at its end.
+        /// </summary>
+        private readonly IVMInteractiveConsole? consoleInput;
         private readonly GuestMemory memory;
         private readonly VMDisk disk;
         private readonly IVMExceptionService exceptions;
@@ -131,6 +136,7 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
             this.debugService = debugService;
             this.processService = processService;
             this.console = console;
+            consoleInput = console as IVMInteractiveConsole;
             this.memory = memory;
             this.disk = disk;
             this.exceptions = exceptions;

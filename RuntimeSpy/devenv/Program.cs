@@ -16,7 +16,9 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
+using ClassicUI.Core;
 using devenv;
+using devenv.Layout;
 using devenv.ToolBars;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
@@ -31,5 +33,9 @@ builder.Services.AddIron();
 
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 builder.Services.AddSingleton<IToolBarService>(new ToolBarService());
-
+// Scoped like IronRuntime, which it uses; WebAssembly has one scope, so there is still one service.
+builder.Services.AddScoped<devenv.Editor.TextEditorService>();
+builder.Services.AddScoped<devenv.Programs.ProgramService>();
+builder.Services.AddScoped<devenv.Programs.EnvironmentStore>();
+builder.Services.AddSingleton<IScopedClassicUIComponents>(new MainLayout.ScopedClassicUIComponents());
 await builder.Build().RunAsync();

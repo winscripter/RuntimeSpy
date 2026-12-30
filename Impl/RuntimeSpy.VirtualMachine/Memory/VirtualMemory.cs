@@ -885,6 +885,27 @@ namespace RuntimeSpy.VirtualMachine.Memory {
         }
 
         /// <summary>
+        /// Translates an address without side effects or exceptions, for the CPU's fast path:
+        /// only if the TLB has the page, and the access stays within it.
+        /// </summary>
+        /// <param name="address">The virtual address.</param>
+        /// <param name="size">How many bytes are accessed.</param>
+        /// <param name="access">What the access does.</param>
+        /// <returns>
+        /// The offset of the first byte in <see cref="Ram"/>, or -1 if it takes
+        /// <see cref="Translate"/> to find out, or to raise the fault.
+        /// </returns>
+        public int TryTranslateFast(ulong address, int size, MemoryAccessKind access) {
+            ulong pageNumber = address >> PageShift;
+            int slot = (int)(pageNumber & (TlbSize - 1));
+            int inPage = (int)(address & PageMask);
+
+            return tlbTags[slot] == pageNumber + 1 && inPage <= PageSize - size && Allows(tlbProtections[slot], access)
+                ? tlbOffsets[slot] + inPage
+                : -1;
+        }
+
+        /// <summary>
         /// Called when the program touches a guard page, before the page's guard is removed:
         /// it may grow the running thread's stack, which is how stacks grow on Windows.
         /// </summary>

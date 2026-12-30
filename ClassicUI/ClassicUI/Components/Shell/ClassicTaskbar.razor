@@ -1,0 +1,171 @@
+@namespace ClassicUI
+@implements IClassicMenuHost
+@implements IDisposable
+
+@*
+    The taskbar: Start button and Start menu, a button for every window open in the
+    surrounding ApplyClassicUI, extra pinned buttons, and the notification area with a clock.
+*@
+
+<div class="cui-taskbar @(_startOpen ? "cui-start-open" : null) @Class" style="@Style" role="toolbar" aria-label="Taskbar">
+    @if (_startOpen)
+    {
+        <div class="cui-popup-overlay" @onpointerdown="CloseMenu"></div>
+        <CascadingValue TValue="IClassicMenuHost" Value="this" IsFixed="true">
+            <div class="cui-start-menu" role="menu">
+                <div class="cui-start-banner"><span>@BannerText</span></div>
+                <div class="cui-start-main">
+                    @if (!string.IsNullOrEmpty(UserName))
+                    {
+                        <div class="cui-start-header">
+                            <ClassicIcon Value="@UserPicture" Fallback="@UserName[..1]" Class="cui-start-avatar" />
+                            <span class="cui-start-username">@UserName</span>
+                        </div>
+                    }
+                    <div class="cui-start-body">
+                        <div class="cui-start-items">@StartMenu</div>
+                        @if (StartMenuSide is not null)
+                        {
+                            <div class="cui-start-side">@StartMenuSide</div>
+                        }
+                    </div>
+                    @if (StartMenuFooter is not null)
+                    {
+                        <div class="cui-start-footer">@StartMenuFooter</div>
+                    }
+                </div>
+            </div>
+        </CascadingValue>
+    }
+
+    <div class="cui-taskbar-main">
+        @if (ShowStartButton)
+        {
+            <button type="button" class="cui-raw cui-start-button @(_startOpen ? "cui-pressed" : null)"
+                    aria-label="@StartText" aria-expanded="@(_startOpen ? "true" : "false")" @onclick="ToggleStart">
+                @if (string.IsNullOrEmpty(StartIcon))
+                {
+                    <span class="cui-start-logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                }
+                else
+                {
+                    <ClassicIcon Value="@StartIcon" Class="cui-start-logo-image" />
+                }
+                <span class="cui-start-text">@StartText</span>
+            </button>
+        }
+
+        <div class="cui-taskbar-buttons">
+            @ChildContent
+            @if (ShowWindows && _manager is not null)
+            {
+                @foreach (var window in _manager.Windows.Where(w => w.ShowInTaskbar))
+                {
+                    var active = _manager.ActiveWindow == window && !window.IsMinimized;
+                    <button type="button" @key="window.Id"
+                            class="cui-raw cui-taskbar-button cui-running @(active ? "cui-active" : null)"
+                            title="@window.Title" @onclick="() => OnWindowButtonClickAsync(window)">
+                        <ClassicIcon Value="@window.Icon" Fallback="@(string.IsNullOrEmpty(window.Title) ? "?" : window.Title[..1])" Class="cui-taskbar-icon" />
+                        <span class="cui-taskbar-title">@window.Title</span>
+                    </button>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="cui-tray">
+        @TrayContent
+        @if (ShowClock)
+        {
+            var now = DateTime.Now;
+            <div class="cui-clock" title="@now.ToLongDateString()">
+                <span class="cui-clock-time">@now.ToShortTimeString()</span>
+                <span class="cui-clock-date">@now.ToShortDateString()</span>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private bool _startOpen;
+    private ClassicWindowManager? _manager;
+    private Timer? _clockTimer;
+    private bool? _lastStartMenuOpen;
+
+    [CascadingParameter] public ClassicUIContext? Context { get; set; }
+    [Parameter] public RenderFragment? StartMenu { get; set; }
+    [Parameter] public RenderFragment? StartMenuSide { get; set; }
+    [Parameter] public RenderFragment? StartMenuFooter { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? TrayContent { get; set; }
+    [Parameter] public string StartText { get; set; } = "Start";
+    [Parameter] public string? StartIcon { get; set; }
+    [Parameter] public string BannerText { get; set; } = "ClassicUI";
+    [Parameter] public string? UserName { get; set; }
+    [Parameter] public string? UserPicture { get; set; }
+    [Parameter] public bool ShowStartButton { get; set; } = true;
+    [Parameter] public bool ShowWindows { get; set; } = true;
+    [Parameter] public bool ShowClock { get; set; } = true;
+    [Parameter] public bool StartMenuOpen { get; set; }
+    [Parameter] public EventCallback<bool> StartMenuOpenChanged { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Style { get; set; }
+
+    public bool IsStartMenuOpen => _startOpen;
+
+    protected override void OnParametersSet()
+    {
+        if (_lastStartMenuOpen != StartMenuOpen)
+        {
+            _lastStartMenuOpen = StartMenuOpen;
+            _startOpen = StartMenuOpen;
+        }
+
+        var manager = Context?.Windows;
+        if (ReferenceEquals(manager, _manager))
+            return;
+        if (_manager is not null)
+            _manager.Changed -= OnWindowsChanged;
+        _manager = manager;
+        if (_manager is not null)
+            _manager.Changed += OnWindowsChanged;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender && ShowClock)
+            _clockTimer = new Timer(_ => _ = InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15));
+    }
+
+    public void ToggleStart() => SetStartOpen(!_startOpen);
+
+    public void CloseMenu() => SetStartOpen(false);
+
+    private void SetStartOpen(bool open)
+    {
+        if (_startOpen == open)
+            return;
+        _startOpen = open;
+        StateHasChanged();
+        _ = StartMenuOpenChanged.InvokeAsync(open);
+    }
+
+    private async Task OnWindowButtonClickAsync(ClassicWindowHandle window)
+    {
+        if (window.IsMinimized)
+            await window.RestoreAsync();
+        else if (_manager?.ActiveWindow == window)
+            await window.MinimizeAsync();
+        else
+            _manager?.Activate(window);
+    }
+
+    private void OnWindowsChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        if (_manager is not null)
+            _manager.Changed -= OnWindowsChanged;
+        _clockTimer?.Dispose();
+    }
+}

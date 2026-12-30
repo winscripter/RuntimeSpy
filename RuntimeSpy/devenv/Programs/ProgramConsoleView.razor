@@ -1,0 +1,22 @@
+@using RuntimeSpy.UI.Razor.Components
+@inject IJSRuntime JS
+
+@* The terminal of a program running in the VM. ProgramService fills it. *@
+<div class="program-console">
+    <ConsoleComponent @ref="terminal" JSRuntime="JS" FitToHost="true" InputReceived="InputReceived" />
+</div>
+
+@code {
+    ConsoleComponent terminal = default!;
+
+    /// <summary>
+    /// Called with what the user types.
+    /// </summary>
+    [Parameter]
+    public Action<string>? InputReceived { get; set; }
+
+    /// <summary>
+    /// The terminal, once the view has rendered.
+    /// </summary>
+    public ConsoleComponent Terminal => terminal;
+}

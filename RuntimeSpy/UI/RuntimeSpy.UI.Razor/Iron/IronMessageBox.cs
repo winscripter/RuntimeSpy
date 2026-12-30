@@ -16,6 +16,7 @@
 //  along with RuntimeSpy. If not, see <https://www.gnu.org/licenses/>.
 //
 
+using ClassicUI;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -121,7 +122,8 @@ namespace RuntimeSpy.UI.Razor.Iron {
             string caption,
             IronMessageBoxButtons buttons,
             IronMessageBoxIcon icon,
-            IronMessageBoxDefaultButton defaultButton) {
+            IronMessageBoxDefaultButton defaultButton,
+            ClassicTheme theme) {
             IronDialogResult cancelResult = GetCancelResult(buttons);
             TaskCompletionSource<IronDialogResult> result = new(TaskCreationOptions.RunContinuationsAsynchronously);
             Action<IronDialogResult> onResult = r => result.TrySetResult(r);
@@ -148,6 +150,17 @@ namespace RuntimeSpy.UI.Razor.Iron {
             if (window.IsClosed) {
                 result.TrySetResult(cancelResult);
             }
+
+            var soundServer = SoundServer.Binding.SoundServer.Instance;
+            if (soundServer.Settings.IsEnabled && soundServer.Settings.Target is not null) {
+                await soundServer.TryPlayAsync((int)theme, icon switch {
+                    IronMessageBoxIcon.Error => "error",
+                    IronMessageBoxIcon.Warning => "warning",
+                    IronMessageBoxIcon.Information => "info",
+                    _ => null
+                });
+            }
+
             return await result.Task;
         }
 

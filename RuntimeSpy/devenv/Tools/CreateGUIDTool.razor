@@ -1,0 +1,133 @@
+﻿@using ClassicUI
+@using ClassicUI.Core
+<div class="container">
+    <div class="first">
+        <p>Select a GUID type and press "Copy". The result can then be pasted into the source code.</p>
+        <fieldset>
+            <legend>GUID type</legend>
+
+            <input type="radio" id="guidType0" name="guidTypes" value="0" @onchange="OnRadioChanged" />
+            <label for="guidType0">IMPLEMENT_OLECREATE(...)</label>
+            <br />
+
+            <input type="radio" id="guidType1" name="guidTypes" value="1" @onchange="OnRadioChanged" />
+            <label for="guidType1">DEFINE_GUID(...)</label>
+            <br />
+
+            <input type="radio" id="guidType2" name="guidTypes" value="2" @onchange="OnRadioChanged" />
+            <label for="guidType2">static const struct GUID</label>
+            <br />
+
+            <input type="radio" id="guidType3" name="guidTypes" value="3" @onchange="OnRadioChanged" />
+            <label for="guidType3">Registry format</label>
+            <br />
+
+            <input type="radio" id="guidType4" name="guidTypes" value="4" @onchange="OnRadioChanged" />
+            <label for="guidType4">[Guid(...)]</label>
+            <br />
+
+            <input type="radio" id="guidType5" name="guidTypes" value="5" @onchange="OnRadioChanged" />
+            <label for="guidType5">&lt;Guid(...)&gt;</label>
+        </fieldset>
+
+        <p>@GuidResult</p>
+    </div>
+    <div class="second">
+        <button @onclick="DoUpdateGuidTypes">New GUID</button> <br />
+        <button>Copy to clipboard</button> <br />
+    </div>
+</div>
+
+@code {
+    int selectedGuidType = 0;
+    string GuidResult { get; set; } = Generate(0);
+
+    void OnRadioChanged(ChangeEventArgs cea)
+    {
+        selectedGuidType = int.Parse(cea.Value!.ToString()!);
+        DoUpdateGuidTypes();
+    }
+
+    void DoUpdateGuidTypes()
+    {
+        GuidResult = Generate(selectedGuidType);
+        StateHasChanged();
+    }
+
+    static string Generate(int n)
+    {
+        switch (n)
+        {
+            case 0:
+            {
+                // IMPLEMENT_OLECREATE
+
+                Guid g = Guid.NewGuid();
+                string bracketedName = $"{{{g.ToString().ToUpper()}}}";
+
+                byte[] bytes = g.ToByteArray();
+                uint data1 = BitConverter.ToUInt32(bytes, 0);
+                ushort data2 = BitConverter.ToUInt16(bytes, 4);
+                ushort data3 = BitConverter.ToUInt16(bytes, 6);
+                byte[] data4 = bytes[8..16];
+
+                return $"// {bracketedName}\r\nIMPLEMENT_OLECREATE(<<class>>, <<external name>>, {data1:x8}, {data2:x4}, {data3:x4}, {data4[0]:x2}, {data4[1]:x2}, {data4[2]:x2}, {data4[3]:x2}, {data4[4]:x2}, {data4[5]:x2}, {data4[6]:x2}, {data4[7]:x2})";
+            }
+
+            case 1:
+            {
+                // DEFINE_GUID
+
+                Guid g = Guid.NewGuid();
+                string bracketedName = $"{{{g.ToString().ToUpper()}}}";
+
+                byte[] bytes = g.ToByteArray();
+                uint data1 = BitConverter.ToUInt32(bytes, 0);
+                ushort data2 = BitConverter.ToUInt16(bytes, 4);
+                ushort data3 = BitConverter.ToUInt16(bytes, 6);
+                byte[] data4 = bytes[8..16];
+
+                return $"// {bracketedName}\r\nDEFINE_GUID(<<name>>, {data1:x8}, {data2:x4}, {data3:x4}, {data4[0]:x2}, {data4[1]:x2}, {data4[2]:x2}, {data4[3]:x2}, {data4[4]:x2}, {data4[5]:x2}, {data4[6]:x2}, {data4[7]:x2})";
+            }
+
+            case 2:
+            {
+                // static const struct GUID
+
+                Guid g = Guid.NewGuid();
+                string bracketedName = $"{{{g.ToString().ToUpper()}}}";
+
+                byte[] bytes = g.ToByteArray();
+                uint data1 = BitConverter.ToUInt32(bytes, 0);
+                ushort data2 = BitConverter.ToUInt16(bytes, 4);
+                ushort data3 = BitConverter.ToUInt16(bytes, 6);
+                byte[] data4 = bytes[8..16];
+
+                return $"// {bracketedName}\r\nstatic const struct GUID <<name>> = {{ {data1:x8}, {data2:x4}, {data3:x4}, {{ {data4[0]:x2}, {data4[1]:x2}, {data4[2]:x2}, {data4[3]:x2}, {data4[4]:x2}, {data4[5]:x2}, {data4[6]:x2}, {data4[7]:x2} }} }};";
+            }
+
+            case 3:
+                return "{" + Guid.NewGuid().ToString() +"}";        // Registry format
+
+            case 4:
+                return "[Guid(\"" + Guid.NewGuid().ToString().ToUpper() + "\")]";   // C# GuidAttribute
+
+            case 5:
+                return "<Guid(\"" + Guid.NewGuid().ToString().ToUpper() + "\")>";   // VB GuidAttribute
+
+            default:
+                return "???";
+        }
+    }
+
+    public static void ShowWindow(IScopedClassicUIComponents components)
+    {
+        components.Add(
+            @<ClassicWindow Floating="true" Title="Create GUID" Width="350" Height="400" IsCentered="true">
+                <ChildContent>
+                    <CreateGUIDTool />
+                </ChildContent>
+            </ClassicWindow>
+        );
+    }
+}

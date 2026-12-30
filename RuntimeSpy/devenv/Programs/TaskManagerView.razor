@@ -1,0 +1,72 @@
+@using RuntimeSpy
+@using RuntimeSpy.VirtualMachine
+@inject ProgramService Programs
+@implements IDisposable
+
+@* What runs in the VM, and how much of it is used. *@
+<div class="tasks">
+    <div class="tasks-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected="@(showPerformance ? "false" : "true")" class="@(showPerformance ? null : "tasks-active")" @onclick="() => showPerformance = false">Processes</button>
+        <button type="button" role="tab" aria-selected="@(showPerformance ? "true" : "false")" class="@(showPerformance ? "tasks-active" : null)" @onclick="() => showPerformance = true">Performance</button>
+    </div>
+
+    @if (showPerformance)
+    {
+        <div class="tasks-performance">
+            <UsageGraph Title="CPU" Values="cpuHistory" Format="FormatPercent" />
+            <UsageGraph Title="Memory" Values="memoryHistory" Format="FormatMemoryPercent" />
+            <dl>
+                <div><dt>Speed</dt><dd>@($"{speed:N1} million instructions/s")</dd></div>
+                <div><dt>Processes</dt><dd>@rows.Length</dd></div>
+                <div><dt>Threads</dt><dd>@rows.Sum(r => r.Threads)</dd></div>
+                <div><dt>Disk</dt><dd>@($"{FormatSize(VM.Instance.StorageUsedBytes)} of {FormatSize(VM.Instance.StorageSize)}")</dd></div>
+            </dl>
+        </div>
+    }
+    else
+    {
+        <div class="tasks-list" tabindex="0" @onkeydown="OnKey">
+            <table>
+                <thead>
+                    <tr>
+                        @foreach (Column column in COLUMNS)
+                        {
+                            <th class="@(column.IsNumber ? "tasks-number" : null)" style="@(column.Width == null ? null : $"width: {column.Width}")"
+                                aria-sort="@(column != sortColumn ? "none" : sortDescending ? "descending" : "ascending")" @onclick="() => SortBy(column)">
+                                @column.Title@(column != sortColumn ? "" : sortDescending ? " ▾" : " ▴")
+                            </th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (Row row in rows)
+                    {
+                        <tr @key="row.Process" class="@(row.Process == selected ? "tasks-selected" : null)" title="@row.Process.CommandLine" @onclick="() => selected = row.Process">
+                            <td>@row.Name</td>
+                            <td class="tasks-number">@row.Process.Id</td>
+                            <td>@(row.IsBusy ? "Running" : "Waiting")</td>
+                            <td class="tasks-number">@FormatPercent(row.Cpu)</td>
+                            <td class="tasks-number">@FormatSize(row.Memory)</td>
+                            <td class="tasks-number">@row.Threads</td>
+                            <td>@($"{row.Process.Bitness}-bit")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (rows.Length == 0)
+            {
+                <p class="tasks-empty">No programs are running. Double-click an .exe file in File Explorer to run it.</p>
+            }
+        </div>
+    }
+
+    <div class="tasks-footer">
+        <span>@($"Processes: {rows.Length}")</span>
+        <span>@($"CPU: {FormatPercent(cpu)}")</span>
+        <span>@($"Memory: {FormatSize(memory)} of {FormatSize(VM.Instance.RAM)}")</span>
+        @if (!showPerformance)
+        {
+            <button type="button" class="fe-simple-btn" disabled="@(selected == null)" @onclick="EndSelected">End task</button>
+        }
+    </div>
+</div>

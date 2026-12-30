@@ -1,0 +1,21 @@
+@namespace ClassicUI
+
+<button type="button" class="cui-raw cui-ribbon-button @(Large ? "cui-large" : "cui-small") @(Pressed ? "cui-pressed" : null) @Class"
+        title="@(Title ?? Text)" disabled="@Disabled" aria-pressed="@(Pressed ? "true" : null)" @onclick="OnClick">
+    <ClassicIcon Value="@Icon" />
+    @if (!string.IsNullOrEmpty(Text))
+    {
+        <span class="cui-ribbon-label">@Text</span>
+    }
+</button>
+
+@code {
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public bool Large { get; set; }
+    [Parameter] public bool Pressed { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+    [Parameter] public string? Class { get; set; }
+}

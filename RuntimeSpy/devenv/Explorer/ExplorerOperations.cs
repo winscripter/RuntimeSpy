@@ -55,6 +55,16 @@ namespace devenv.Explorer {
         /// </summary>
         public static event Action? DiskChanged;
 
+        /// <summary>
+        /// Raised after an explorer renamed or moved a file or folder, with the old and the new path.
+        /// </summary>
+        public static event Action<UPath, UPath>? Moved;
+
+        /// <summary>
+        /// Refreshes the open explorers after another part of the IDE changed the disk.
+        /// </summary>
+        public static void NotifyDiskChanged() => DiskChanged?.Invoke();
+
         public IFileSystem FileSystem => disk.FileSystem;
 
         public long QuotaBytes => disk.QuotaBytes;
@@ -113,6 +123,7 @@ namespace devenv.Explorer {
             } else {
                 FileSystem.MoveFile(path, target);
             }
+            Moved?.Invoke(path, target);
             OnChanged();
             return target;
         }
@@ -176,6 +187,9 @@ namespace devenv.Explorer {
                         FileSystem.MoveFile(source, target);
                     } else {
                         FileSystem.CopyFile(source, target, overwrite: false);
+                    }
+                    if (move) {
+                        Moved?.Invoke(source, target);
                     }
                     results.Add(target);
                 }

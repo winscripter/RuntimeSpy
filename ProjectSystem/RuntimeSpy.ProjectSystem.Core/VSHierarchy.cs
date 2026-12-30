@@ -355,7 +355,10 @@ namespace RuntimeSpy.ProjectSystem.Core {
             nodes.Add(id, node);
             node.OnAttached();
             for (VSHierarchyNode? child = node.FirstChild; child is not null; child = child.NextSibling) {
-                Attach(child, null);
+                // OnAttached may have added children, which are attached already.
+                if (!child.IsAttached) {
+                    Attach(child, null);
+                }
             }
         }
 

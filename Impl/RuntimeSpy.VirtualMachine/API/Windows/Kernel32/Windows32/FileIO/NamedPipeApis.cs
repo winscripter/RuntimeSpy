@@ -37,7 +37,10 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
     // fit waits until the reader makes room, and one larger than the buffer goes in once
     // it's empty. All pipes together buffer at most 64 MiB, so a program can't fill host
     // memory with them. Remote clients and security don't exist in the VM.
-    public partial class WindowsMethods {
+    //
+    // The other end can also be outside the VM: the host's own code (see VMPipes), which
+    // shares the pipes' data and pending operations through KernelNamespace.
+    public partial class WindowsMethods : IIoOwner {
         private const string PipePrefix = @"\\.\pipe\";
         private const int MaxPipeNameLength = 256;
 
@@ -67,12 +70,12 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
         /// <summary>
         /// What WaitNamedPipe waits by default for a pipe created with a default timeout of 0.
         /// </summary>
-        private const uint DefaultPipeTimeout = 50;
+        internal const uint DefaultPipeTimeout = 50;
 
         /// <summary>
         /// Most bytes all pipes together hold.
         /// </summary>
-        private const long MaxPipeBytes = 64 * 1024 * 1024;
+        internal const long MaxPipeBytes = 64 * 1024 * 1024;
 
         /// <summary>
         /// Creates an instance of a named pipe: its server end.
@@ -154,7 +157,12 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
             }
 
             IoOperation operation = new(this, end, IoKind.Connect, processService.CurrentThreadId, 0, 0);
-            return StartPipeIo(operation, hNamedPipe, lpOverlapped, 0, 0);
+            bool connected = StartPipeIo(operation, hNamedPipe, lpOverlapped, 0, 0);
+
+            // A client outside the VM may be waiting for this.
+            pipe.ConnectCalled = true;
+            Namespace.PipeListening?.Invoke();
+            return connected;
         }
 
         /// <summary>
@@ -170,16 +178,7 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
                 return false;
             }
 
-            PipeInstance pipe = end.Instance;
-            Namespace.PipeBytes -= pipe.ToServer.Clear() + pipe.ToClient.Clear();
-
-            if (pipe.Client is PipeEndObject client) {
-                client.Detached = true;
-                pipe.Client = null;
-            }
-
-            pipe.State = PipeState.Disconnected;
-            CancelPendingIo(o => o.Target is PipeEndObject other && other.Instance == pipe, STATUS_PIPE_DISCONNECTED);
+            Namespace.DisconnectPipe(end.Instance);
             return true;
         }
 
@@ -236,7 +235,7 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
                         SetLastError(ERROR_POSSIBLE_DEADLOCK);
                         return 0;
                 }
-            });
+            }, hostCanEnd: family.Instances.Exists(i => i.HasHostEnd));
 
             return false;
         }
@@ -662,7 +661,7 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
         /// What a read finds on an end with nothing to read: STATUS_PENDING if it should wait
         /// for data, or the error it fails with.
         /// </summary>
-        private static uint GetReadState(PipeEndObject end) {
+        internal static uint GetReadState(PipeEndObject end) {
             PipeState state = end.Instance.State;
 
             if (end.IsServer) {
@@ -681,7 +680,7 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
         /// Whether an end can write: STATUS_PENDING if so (the data goes in when it fits),
         /// or the error it fails with.
         /// </summary>
-        private static uint GetWriteState(PipeEndObject end) {
+        internal static uint GetWriteState(PipeEndObject end) {
             PipeState state = end.Instance.State;
 
             if (end.IsServer) {
@@ -700,82 +699,25 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
             };
         }
 
-        /// <summary>
-        /// Completes a pipe's pending operations that can complete now, in order: a read that
-        /// makes room lets a write go on, which lets a read go on, and so on. Behind an
-        /// operation that must still wait, the later ones of its kind on its end wait too.
-        /// </summary>
-        private void ProgressPipe(PipeInstance pipe) {
-            bool progressed = true;
+        /// <inheritdoc cref="KernelNamespace.ProgressPipe"/>
+        private void ProgressPipe(PipeInstance pipe) => Namespace.ProgressPipe(pipe);
 
-            while (progressed) {
-                progressed = false;
-                HashSet<(KernelObject, IoKind)> waiting = new();
+        /// <inheritdoc cref="KernelNamespace.ClosePipeEnd"/>
+        private void OnPipeEndClosed(PipeEndObject end) => Namespace.ClosePipeEnd(end);
 
-                foreach (IoOperation operation in Namespace.PendingIo.ToArray()) {
-                    if (operation.Completed || operation.Target is not PipeEndObject end || end.Instance != pipe || waiting.Contains((end, operation.Kind)))
-                        continue;
+        /// <inheritdoc cref="KernelNamespace.CancelPendingIo"/>
+        private void CancelPendingIo(Predicate<IoOperation> match, uint status) => Namespace.CancelPendingIo(match, status);
 
-                    // In the memory of the process that started it.
-                    if (operation.Owner.TryPerformPipeIo(operation, out uint status, out uint bytes)) {
-                        operation.Owner.CompleteOperation(operation, status, bytes);
-                        progressed = true;
-                    } else {
-                        waiting.Add((end, operation.Kind));
-                    }
-                }
-            }
-        }
+        /// <inheritdoc/>
+        bool IIoOwner.TryPerformPipeIo(IoOperation operation, out uint status, out uint bytes) => TryPerformPipeIo(operation, out status, out bytes);
 
-        /// <summary>
-        /// A pipe end's last handle closed: its pending operations are cancelled, what it
-        /// would have read is dropped, and the other end sees the pipe broken. A server end
-        /// takes its instance out of the pipe's name.
-        /// </summary>
-        private void OnPipeEndClosed(PipeEndObject end) {
-            PipeInstance pipe = end.Instance;
-            CancelPendingIo(o => o.Target == end);
-            Namespace.PipeBytes -= end.Incoming.Clear();
-
-            if (end.IsServer) {
-                pipe.Server = null;
-                pipe.State = PipeState.ServerClosed;
-
-                if (pipe.Family is NamedPipe family) {
-                    family.Instances.Remove(pipe);
-
-                    if (family.Instances.Count == 0 && Namespace.Pipes.TryGetValue(family.Name, out NamedPipe? current) && current == family)
-                        Namespace.Pipes.Remove(family.Name);
-                }
-
-                // Nobody will read what the client wrote.
-                if (pipe.Client is null)
-                    Namespace.PipeBytes -= pipe.ToClient.Clear();
-            } else if (!end.Detached && pipe.Client == end) {
-                pipe.Client = null;
-
-                if (pipe.State == PipeState.Connected)
-                    pipe.State = PipeState.ClientClosed;
-                else if (pipe.State == PipeState.ServerClosed)
-                    Namespace.PipeBytes -= pipe.ToServer.Clear();
-            }
-
-            ProgressPipe(pipe);
-            waits.Notify();
-        }
-
-        /// <summary>
-        /// Cancels the pending operations that match, completing them with an NTSTATUS.
-        /// </summary>
-        private void CancelPendingIo(Predicate<IoOperation> match, uint status) {
-            foreach (IoOperation operation in Namespace.PendingIo.FindAll(match))
-                operation.Owner.CompleteOperation(operation, status, 0);
-        }
+        /// <inheritdoc/>
+        void IIoOwner.CompleteOperation(IoOperation operation, uint status, uint bytes) => CompleteOperation(operation, status, bytes);
 
         /// <summary>
         /// Gets a pipe's name from a path: what follows <c>\\.\pipe\</c>.
         /// </summary>
-        private static bool TryParsePipeName(string path, [NotNullWhen(true)] out string? name) {
+        internal static bool TryParsePipeName(string path, [NotNullWhen(true)] out string? name) {
             name = null;
 
             if (!IsPipePath(path) || path.Length == PipePrefix.Length || path.Length - PipePrefix.Length > MaxPipeNameLength)
@@ -790,6 +732,6 @@ namespace RuntimeSpy.VirtualMachine.API.Windows {
         /// </summary>
         private static bool IsPipePath(string path) => path.StartsWith(PipePrefix, StringComparison.OrdinalIgnoreCase);
 
-        private static int GetPipeBufferSize(uint requested) => (int)Math.Clamp(requested, MinPipeBuffer, MaxPipeBuffer);
+        internal static int GetPipeBufferSize(uint requested) => (int)Math.Clamp(requested, MinPipeBuffer, MaxPipeBuffer);
     }
 }

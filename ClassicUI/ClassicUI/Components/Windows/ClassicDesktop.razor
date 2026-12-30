@@ -1,0 +1,32 @@
+@namespace ClassicUI
+
+@*
+    A desktop surface: a positioned area with the theme's wallpaper that hosts floating windows,
+    desktop icons and, at the bottom, a taskbar. Maximized windows fill the area above the taskbar.
+*@
+
+<div class="cui-desktop @(Taskbar is not null ? "cui-has-taskbar" : null) @Class" style="@DesktopStyle" @attributes="AdditionalAttributes">
+    <div class="cui-desktop-workarea">
+        @if (Icons is not null)
+        {
+            <div class="cui-desktop-icons">@Icons</div>
+        }
+        @ChildContent
+    </div>
+    @Taskbar
+</div>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Icons { get; set; }
+    [Parameter] public RenderFragment? Taskbar { get; set; }
+    [Parameter] public string Height { get; set; } = "600px";
+    [Parameter] public string? Wallpaper { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Style { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string DesktopStyle => $"height:{Height};" + (Wallpaper is null ? "" : $"--cui-wallpaper:{Wallpaper};") + Style;
+}

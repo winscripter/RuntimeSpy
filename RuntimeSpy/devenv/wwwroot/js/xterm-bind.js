@@ -81,7 +81,11 @@ function XTnew(target, name) {
     const terminal = new Terminal({
         theme: {
             background: '#1e1e1e',
-            foreground: '#ffffff'
+            foreground: '#ffffff',
+            // The same as the scroll bars in iron.css.
+            scrollbarSliderBackground: '#686868',
+            scrollbarSliderHoverBackground: '#9e9e9e',
+            scrollbarSliderActiveBackground: '#efebef'
         }
     });
     terminal.open(document.getElementById(target));
@@ -97,17 +101,129 @@ function XTnewRandomName(target) {
     return name;
 }
 
-function XTattach(e, name) {
+/**
+ * The xterm options of a terminal that programs run in.
+ */
+const XTprogramOptions = {
+    // Programs may end lines with \n only, which starts a new line at the left on a Windows console too.
+    convertEol: true,
+    cursorBlink: true,
+    fontFamily: 'Consolas, "Courier New", monospace',
+    fontSize: 14,
+    scrollback: 5000
+};
+
+/**
+ * Creates a terminal in an element.
+ *
+ * Options (all optional):
+ *   fit    whether it always has as many columns and rows as fit the element
+ *   input  a .NET object whose OnTerminalInput gets what the user types or pastes
+ */
+function XTattach(e, name, options) {
+    const fit = !!(options && options.fit);
+    const input = options && options.input;
     const terminal = new Terminal({
+        ...(input ? XTprogramOptions : {}),
         theme: {
             background: '#1e1e1e',
-            foreground: '#ffffff'
+            foreground: '#ffffff',
+            // The same as the scroll bars in iron.css.
+            scrollbarSliderBackground: '#686868',
+            scrollbarSliderHoverBackground: '#9e9e9e',
+            scrollbarSliderActiveBackground: '#efebef'
         }
     });
     terminal.open(e);
     const term = new TerminalBinding(terminal, name);
     XTermBind_counter++;
     XTbindTerminal(term);
+
+    if (input) {
+        XTsendInput(terminal, input);
+    }
+    if (fit) {
+        XTfit(terminal, e);
+        term.resizeObserver = new ResizeObserver(function () { XTfit(terminal, e); });
+        term.resizeObserver.observe(e);
+    }
+}
+
+/**
+ * Sends what the user types or pastes to a .NET object.
+ */
+function XTsendInput(terminal, input) {
+    // Reverse wraparound: Backspace goes back over the edge of a line that wrapped.
+    terminal.write("\x1B[?45h");
+    terminal.onData(function (data) {
+        input.invokeMethodAsync("OnTerminalInput", data).catch(function (error) {
+            console.error("[xterm]", error);
+        });
+    });
+    // Ctrl+C copies if something is selected, and Ctrl+V pastes: left to the browser, which
+    // makes xterm copy or paste. Otherwise both would be typed as control characters.
+    terminal.attachCustomKeyEventHandler(function (ev) {
+        const ctrlOnly = ev.ctrlKey && !ev.altKey && !ev.metaKey;
+        if (ctrlOnly && (ev.code === "KeyV" || (ev.code === "KeyC" && terminal.hasSelection()))) {
+            return false;
+        }
+        return true;
+    });
+}
+
+/**
+ * Gives a terminal as many columns and rows as fit an element, as xterm's fit addon does.
+ */
+function XTfit(terminal, host) {
+    const renderer = terminal._core && terminal._core._renderService;
+    const cell = renderer && renderer.dimensions.css.cell;
+    // Nothing to measure yet, or the window is minimized.
+    if (!cell || !cell.width || !cell.height || !host.clientWidth || !host.clientHeight) {
+        return;
+    }
+    const scrollbar = 14;
+    const cols = Math.max(2, Math.floor((host.clientWidth - scrollbar) / cell.width));
+    const rows = Math.max(1, Math.floor(host.clientHeight / cell.height));
+    if (cols !== terminal.cols || rows !== terminal.rows) {
+        terminal.resize(cols, rows);
+    }
+}
+
+/**
+ * Writes UTF-8 bytes. The promise resolves once the terminal has taken them in.
+ */
+function XTwriteBytes(name, bytes) {
+    const term = XTfindTerminalByName(name);
+    if (!term) {
+        return Promise.resolve();
+    }
+    // A terminal that's disposed meanwhile may never call back, so XTdispose resolves these.
+    const pending = term.pendingWrites ??= new Set();
+    return new Promise(function (resolve) {
+        pending.add(resolve);
+        term.getInstance().write(bytes, function () {
+            pending.delete(resolve);
+            resolve();
+        });
+    });
+}
+
+function XTfocus(name) {
+    XTfindTerminalByName(name)?.getInstance().focus();
+}
+
+/**
+ * Removes a terminal and what it uses.
+ */
+function XTdispose(name) {
+    const term = XTfindTerminalByName(name);
+    if (!term) {
+        return;
+    }
+    commonTerminalList.splice(commonTerminalList.indexOf(term), 1);
+    term.resizeObserver?.disconnect();
+    term.getInstance().dispose();
+    term.pendingWrites?.forEach(function (resolve) { resolve(); });
 }
 
 function XTwriteText(name, text) {

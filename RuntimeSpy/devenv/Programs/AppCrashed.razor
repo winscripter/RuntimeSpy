@@ -1,0 +1,17 @@
+﻿@using RuntimeSpy.ImageCatalog
+@using RuntimeSpy.UI.Razor.ImageCatalog
+
+<h4>
+    <KnownImage ImageFiles="KnownImages.StatusCriticalError" />
+    @AppName has crashed
+</h4>
+
+<p>@ErrorDetails</p>
+
+<p>Exit code: @ExitCode (@("0x" + ExitCode.ToString("X8")))</p>
+
+@code {
+    [Parameter] public string AppName { get; set; } = string.Empty;
+    [Parameter] public string ErrorDetails { get; set; } = string.Empty;
+    [Parameter] public int ExitCode { get; set; }
+}

@@ -77,14 +77,17 @@ namespace RuntimeSpy.VirtualMachine.Memory {
         /// Everything that writes to <see cref="Ram"/> must call this (or <see cref="NoteWrite(int, int)"/>).
         /// </summary>
         /// <param name="ramOffset">The byte's offset in <see cref="Ram"/>.</param>
+        /// <returns>Whether code was cached from the frame.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void NoteWrite(int ramOffset) {
+        public bool NoteWrite(int ramOffset) {
             int frame = ramOffset >> VirtualMemory.PageShift;
 
-            if (codeFrames[frame]) {
-                codeFrames[frame] = false;
-                frameVersions[frame]++;
-            }
+            if (!codeFrames[frame])
+                return false;
+
+            codeFrames[frame] = false;
+            frameVersions[frame]++;
+            return true;
         }
 
         /// <summary>

@@ -31,7 +31,7 @@ namespace RuntimeSpy.Extensions.HelpViewer {
             IMenuService menuService = extensionServices.MenuService;
             IMenu help = menuService.TryGet(KnownMenuIds.Help, out IMenu? menu)
                 ? menu
-                : menuService.Register(KnownMenuIds.Help, "Help", 5);
+                : menuService.Register(KnownMenuIds.Help, "Help", menuService.Menus.Count); // last
 
             IMenuItem viewer = help.GetOrAddGroup(0).CreateNewClickableMenu(0, "Help Viewer...");
             viewer.Icon = "📘";

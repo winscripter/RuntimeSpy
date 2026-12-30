@@ -1,0 +1,21 @@
+@namespace ClassicUI
+
+<fieldset class="cui-groupbox @Class" style="@Style" disabled="@Disabled">
+    @if (!string.IsNullOrEmpty(Title))
+    {
+        <legend>@Title</legend>
+    }
+    @ChildContent
+</fieldset>
+
+@code {
+    [Parameter] public string? Title { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter] public string? Style { get; set; }
+}

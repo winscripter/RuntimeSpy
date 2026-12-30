@@ -1,0 +1,81 @@
+/* Environment Variables manager. The colors are those of the ClassicUI theme. */
+.env, .env-editor {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    gap: 8px;
+    padding: 10px;
+}
+
+.env {
+    height: 100%;
+}
+
+.env-intro, .env-error {
+    flex: none;
+    margin: 0;
+}
+
+.env-error {
+    padding-left: 8px;
+    border-left: 3px solid #c42b1c;
+}
+
+.env-list {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    background: var(--cui-window-bg);
+    border: 1px solid var(--cui-gray-text);
+    cursor: default;
+    user-select: none;
+}
+
+    .env-list table {
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+    }
+
+    .env-list th {
+        position: sticky;
+        top: 0;
+        background: var(--cui-face);
+        font-weight: normal;
+        text-align: left;
+    }
+
+    .env-list th, .env-list td {
+        padding: 3px 6px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+.env-name {
+    width: 34%;
+}
+
+.env-selected {
+    background: var(--cui-highlight);
+    color: var(--cui-highlight-text);
+}
+
+.env-buttons {
+    display: flex;
+    flex: none;
+    gap: 6px;
+}
+
+    .env-buttons button {
+        min-width: 75px;
+    }
+
+.env-gap {
+    flex: 1;
+}
+
+.env-editor input {
+    box-sizing: border-box;
+    width: 100%;
+}

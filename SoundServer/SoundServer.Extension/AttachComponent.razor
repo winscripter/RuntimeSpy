@@ -1,0 +1,37 @@
+﻿@using ClassicUI
+@using ClassicUI.Core
+@using RuntimeSpy.UI.Razor.Iron
+<h3>Attach Sound Server</h3>
+<p>Enter the URL where the Sound Server is hosted.</p>
+<p><b>Note: </b> it must be http, not https.</p>
+
+<textarea @bind="link">http://localhost:17389/</textarea>
+<button @onclick="Disable">Disable Sound Server</button>
+<button @onclick="Connect">Connect</button>
+@code {
+    string link = "http://localhost:17389/";
+
+    void Disable()
+    {
+        SoundServer.Binding.SoundServer.Instance.Settings.IsEnabled = false;
+        IronMessageBox.ShowAsync("Successfully disabled sound server.", "RuntimeSpy", IronMessageBoxButtons.OK, IronMessageBoxIcon.Information);
+    }
+
+    void Connect()
+    {
+        SoundServer.Binding.SoundServer.Instance.Settings.IsEnabled = true;
+        SoundServer.Binding.SoundServer.Instance.Settings.Target = link;
+        IronMessageBox.ShowAsync("Successfully connected sound server.", "RuntimeSpy", IronMessageBoxButtons.OK, IronMessageBoxIcon.Information);
+    }
+
+    public static void Display(IScopedClassicUIComponents components)
+    {
+        components.Add(
+            @<ClassicWindow Width="310" Height="215" IsCentered="true" Floating="true">
+                <ChildContent>
+                    <AttachComponent />
+                </ChildContent>
+            </ClassicWindow>
+        );
+    }
+}

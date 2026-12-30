@@ -159,7 +159,7 @@ namespace RuntimeSpy.ProjectSystem.Core {
         }
 
 #pragma warning disable VSTHRD002 // EnvDTE and IVsSolution are synchronous; the file is read into memory first, so the serializer does not yield.
-        public void Open(string FileName) => OpenAsync(FileName).GetAwaiter().GetResult();
+        public void Open(string FileName) => _ = OpenAsync(FileName);   // ! .GetAwaiter().GetResult() causes a crash in Blazor WASM
 #pragma warning restore VSTHRD002
 
         /// <summary>

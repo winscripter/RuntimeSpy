@@ -33,10 +33,10 @@ namespace devenv.Boot {
             // Children
             IMenuGroup uiAestheticsGroup = item.Children.GetOrAddGroup(0);
             IMenuItem systemStyle = uiAestheticsGroup.CreateNewMenuWithChildren(0, Strings.Tools_UIAesthetics_WindowStyles);
-            IMenuItem accentColor = uiAestheticsGroup.CreateNewMenuWithChildren(1, Strings.Tools_UIAesthetics_AccentColor);
-            IMenuItem displayColorsOnBorders = uiAestheticsGroup.CreateNewCheckableMenu(2, Strings.Tools_UIAesthetics_BorderColors, false);
-            IMenuItem displayColorsOnTitlebars = uiAestheticsGroup.CreateNewCheckableMenu(3, Strings.Tools_UIAesthetics_TitleBarColors, false);
-            IMenuItem dark = uiAestheticsGroup.CreateNewCheckableMenu(4, Strings.Tools_UIAesthetics_DefaultWindowsAreDark, false);
+            //IMenuItem accentColor = uiAestheticsGroup.CreateNewMenuWithChildren(1, Strings.Tools_UIAesthetics_AccentColor);
+            //IMenuItem displayColorsOnBorders = uiAestheticsGroup.CreateNewCheckableMenu(2, Strings.Tools_UIAesthetics_BorderColors, false);
+            //IMenuItem displayColorsOnTitlebars = uiAestheticsGroup.CreateNewCheckableMenu(3, Strings.Tools_UIAesthetics_TitleBarColors, false);
+            //IMenuItem dark = uiAestheticsGroup.CreateNewCheckableMenu(4, Strings.Tools_UIAesthetics_DefaultWindowsAreDark, false);
 
             // Window styles
             IMenuGroup winStyleGroup = systemStyle.Children.GetOrAddGroup(0);

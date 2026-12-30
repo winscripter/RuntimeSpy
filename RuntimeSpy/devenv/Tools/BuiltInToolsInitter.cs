@@ -45,11 +45,11 @@ namespace devenv.Tools {
             };
 
             // Encoding and Conversion
-            IMenuItem eacTool = group.CreateNewClickableMenu(2, "Encoding and Conversion...");
-            eacTool.Clicked += (s) => {
-                EaCTool.ShowWindow(components);
-                return Task.CompletedTask;
-            };
+            //IMenuItem eacTool = group.CreateNewClickableMenu(2, "Encoding and Conversion...");
+            //eacTool.Clicked += (s) => {
+            //    EaCTool.ShowWindow(components);
+            //    return Task.CompletedTask;
+            //};
 
             // The virtual machine's tools, in a group of their own
             IMenuGroup vmGroup = menu.GetOrAddGroup(7);

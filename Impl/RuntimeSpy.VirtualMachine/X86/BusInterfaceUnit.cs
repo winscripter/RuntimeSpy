@@ -20,6 +20,7 @@ using Iced.Intel;
 using RuntimeSpy.VirtualMachine.Memory;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 
 namespace RuntimeSpy.VirtualMachine.X86 {
     /// <summary>
@@ -115,6 +116,134 @@ namespace RuntimeSpy.VirtualMachine.X86 {
         /// <returns>The version.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal int GetCodeVersion(int ramOffset) => physical.GetCodeVersion(ramOffset);
+
+        /// <summary>
+        /// Whether code cached from an address is still current: the address still leads to
+        /// the same byte of RAM, with execute access, and nothing wrote to its frame since.
+        /// </summary>
+        /// <param name="address">The code's address.</param>
+        /// <param name="ramOffset">Where its first byte was in RAM.</param>
+        /// <param name="version">Its frame's code version then.</param>
+        /// <returns>True if it's current; false if it isn't, or it takes <see cref="TranslateCode"/> to find out.</returns>
+        internal bool IsCodeCurrent(ulong address, int ramOffset, int version) {
+            return memory.TryTranslateFast(address, 1, MemoryAccessKind.Execute) == ramOffset && physical.GetCodeVersion(ramOffset) == version;
+        }
+
+        /// <summary>
+        /// Finds the RAM an instruction's address leads to, if that takes neither a fault nor a page walk.
+        /// </summary>
+        /// <param name="address">The address.</param>
+        /// <param name="code">The code from there to the end of the page.</param>
+        /// <returns>The offset of the first byte in RAM, or -1.</returns>
+        internal int TryGetCode(ulong address, out ArraySegment<byte> code) {
+            int offset = memory.TryTranslateFast(address, 1, MemoryAccessKind.Execute);
+            code = offset < 0 ? default : new ArraySegment<byte>(ram, offset, VirtualMemory.PageSize - (int)(address & VirtualMemory.PageMask));
+            return offset;
+        }
+
+        /// <summary>
+        /// Reads an integer, if that takes neither a fault nor a page walk.
+        /// </summary>
+        /// <param name="address">The virtual address.</param>
+        /// <param name="size">Its size: 1, 2, 4 or 8.</param>
+        /// <param name="value">The integer, zero-extended.</param>
+        /// <returns>Whether it was read. If not, nothing happened.</returns>
+        internal bool TryRead(ulong address, int size, out ulong value) {
+            int offset = memory.TryTranslateFast(address, size, MemoryAccessKind.Read);
+
+            if (offset < 0) {
+                value = 0;
+                return false;
+            }
+
+            ref byte source = ref ram[offset];
+
+            // The access is within a page, and frames are entirely in RAM.
+            value = size switch {
+                8 => Unsafe.ReadUnaligned<ulong>(ref source),
+                4 => Unsafe.ReadUnaligned<uint>(ref source),
+                2 => Unsafe.ReadUnaligned<ushort>(ref source),
+                _ => source,
+            };
+            return true;
+        }
+
+        /// <summary>
+        /// Whether <see cref="TryWrite(ulong, int, ulong, ref bool)"/> would write.
+        /// </summary>
+        /// <param name="address">The virtual address.</param>
+        /// <param name="size">How many bytes.</param>
+        /// <returns>Whether it would.</returns>
+        internal bool CanWriteFast(ulong address, int size) => memory.TryTranslateFast(address, size, MemoryAccessKind.Write) >= 0;
+
+        /// <summary>
+        /// Reads a vector, if that takes neither a fault nor a page walk.
+        /// </summary>
+        /// <param name="address">The virtual address.</param>
+        /// <param name="value">The vector.</param>
+        /// <returns>Whether it was read. If not, nothing happened.</returns>
+        internal bool TryRead(ulong address, out Vector128<ulong> value) {
+            int offset = memory.TryTranslateFast(address, 16, MemoryAccessKind.Read);
+            value = offset < 0 ? default : Unsafe.ReadUnaligned<Vector128<ulong>>(ref ram[offset]);
+            return offset >= 0;
+        }
+
+        /// <summary>
+        /// Writes a vector, if that takes neither a fault nor a page walk.
+        /// </summary>
+        /// <param name="address">The virtual address.</param>
+        /// <param name="value">The vector.</param>
+        /// <param name="wroteCode">Whether code was cached from the page.</param>
+        /// <returns>Whether it was written. If not, nothing happened.</returns>
+        internal bool TryWrite(ulong address, Vector128<ulong> value, ref bool wroteCode) {
+            int offset = memory.TryTranslateFast(address, 16, MemoryAccessKind.Write);
+
+            if (offset < 0)
+                return false;
+
+            if (physical.NoteWrite(offset))
+                wroteCode = true;
+
+            Unsafe.WriteUnaligned(ref ram[offset], value);
+            return true;
+        }
+
+        /// <summary>
+        /// Writes an integer, if that takes neither a fault nor a page walk.
+        /// </summary>
+        /// <param name="address">The virtual address.</param>
+        /// <param name="size">Its size: 1, 2, 4 or 8.</param>
+        /// <param name="value">The integer; only its low bytes count.</param>
+        /// <param name="wroteCode">Whether code was cached from the page, which may be the code that's running.</param>
+        /// <returns>Whether it was written. If not, nothing happened.</returns>
+        internal bool TryWrite(ulong address, int size, ulong value, ref bool wroteCode) {
+            int offset = memory.TryTranslateFast(address, size, MemoryAccessKind.Write);
+
+            if (offset < 0)
+                return false;
+
+            if (physical.NoteWrite(offset))
+                wroteCode = true;
+
+            ref byte destination = ref ram[offset];
+
+            switch (size) {
+                case 8:
+                    Unsafe.WriteUnaligned(ref destination, value);
+                    break;
+                case 4:
+                    Unsafe.WriteUnaligned(ref destination, (uint)value);
+                    break;
+                case 2:
+                    Unsafe.WriteUnaligned(ref destination, (ushort)value);
+                    break;
+                default:
+                    destination = (byte)value;
+                    break;
+            }
+
+            return true;
+        }
 
         /// <summary>
         /// Marks the frame a byte of RAM is in as holding cached code (see <see cref="PhysicalMemory.MarkCode"/>).

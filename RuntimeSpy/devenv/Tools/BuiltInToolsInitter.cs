@@ -63,7 +63,10 @@ namespace devenv.Tools {
                 return Task.CompletedTask;
             };
 
-            IMenuItem keepWindowsOpen = vmGroup.CreateNewCheckableMenu(2, "Keep Console Windows Open", programs.KeepWindowsOpen);
+            IMenuItem dotNet = vmGroup.CreateNewClickableMenu(2, ".NET...");
+            dotNet.Clicked += (s) => DotNetView.ShowAsync(iron);
+
+            IMenuItem keepWindowsOpen = vmGroup.CreateNewCheckableMenu(3, "Keep Console Windows Open", programs.KeepWindowsOpen);
             keepWindowsOpen.Clicked += (s) => programs.SetKeepWindowsOpenAsync(keepWindowsOpen.IsChecked);
         }
     }

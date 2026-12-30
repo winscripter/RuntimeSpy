@@ -31,4 +31,5 @@ and Visual Studio.
 - In-memory file system implemented using [Zio](https://github.com/xoofx/zio)
 - Disassembler powered by [Iced](https://github.com/icedland/iced) (x86) and [AsmArm64](https://github.com/xoofx/asmarm64) (ARM64)
 - PE parser powered by [PeNet](https://github.com/secana/penet)
+- Terminal UI powered by [xterm.js](https://github.com/xtermjs/xterm.js)
 - Lots of things would've taken decades to build. [Claude Code](https://claude.ai) helped build components that were impossible for one person.

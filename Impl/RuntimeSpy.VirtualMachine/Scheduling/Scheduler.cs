@@ -520,6 +520,37 @@ namespace RuntimeSpy.VirtualMachine.Scheduling {
         }
 
         /// <summary>
+        /// Runs instructions of the running thread, at least one, with the same effect as
+        /// calling <see cref="Step"/> that many times, only faster.
+        /// </summary>
+        /// <param name="maxSteps">How many <paramref name="steps"/> there can be, more than there are so far.</param>
+        /// <param name="steps">
+        /// How many there are so far. If an instruction throws, it isn't counted, but the
+        /// ones before are.
+        /// </param>
+        /// <returns>What the last <see cref="Step"/> returned.</returns>
+        public bool Run(ulong maxSteps, ref ulong steps) {
+            // Step does what there is to do between two instructions. The common ones that run
+            // here can't cause anything, but the last one before the thread's turn ends is Step's.
+            if (running is { SuspendCount: 0 } && pendingExit is null && pendingBlock is null && !pendingYield) {
+                Cpu cpu = running.Process.Processor;
+                ulong limit = Math.Min(maxSteps - steps, quantumLeft);
+
+                if (limit > 1 && !cpu.Halted) {
+                    ulong done = cpu.RunFast(limit - 1);
+                    quantumLeft -= done;
+                    steps += done;
+                }
+            }
+
+            if (!Step())
+                return false;
+
+            steps++;
+            return true;
+        }
+
+        /// <summary>
         /// A thread is ready: it waits for its turn, unless it's suspended.
         /// </summary>
         private void MakeReady(ScheduledThread thread) {

@@ -55,6 +55,32 @@ namespace devenv.Programs {
         }
 
         /// <summary>
+        /// Lets programs find .NET, unless the variables for that are set already.
+        /// </summary>
+        /// <param name="folder">The folder with dotnet.exe, as programs in the VM see it.</param>
+        /// <param name="bitness">Whether it's for 32-bit or 64-bit programs: 32 or 64.</param>
+        /// <returns>A task that completes when the variables are saved.</returns>
+        public async Task AddDotNetAsync(string folder, int bitness) {
+            VMEnvironment environment = new(VM.Instance.Environment.GetVariables());
+
+            // Programs for .NET 5 and earlier only know the second one.
+            foreach (string name in bitness == 32 ? new[] { "DOTNET_ROOT_X86", "DOTNET_ROOT(x86)" } : ["DOTNET_ROOT_X64", "DOTNET_ROOT"]) {
+                if (!environment.TryGetVariable(name, out _)) {
+                    environment.TrySetVariable(name, folder);
+                }
+            }
+
+            environment.TryGetVariable("PATH", out string? path);
+            string[] folders = (path ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries);
+
+            if (!folders.Any(f => f.TrimEnd('\\').Equals(folder, StringComparison.OrdinalIgnoreCase))) {
+                environment.TrySetVariable("PATH", string.Join(';', folders.Append(folder)));
+            }
+
+            await ApplyAsync(environment);
+        }
+
+        /// <summary>
         /// Gives programs started from now on these variables, and saves them.
         /// </summary>
         /// <param name="environment">The variables. They're copied.</param>

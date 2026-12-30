@@ -246,7 +246,8 @@ static void testLCMapString(void) {
     check(LCMapStringEx(L"en-US", LCMAP_LOWERCASE, inPlace, -1, inPlace, 6, 0, 0, 0) == 6 && wideEqual(inPlace, L"mixed"), "LCMapStringEx in place");
 
     SetLastError(0);
-    check(LCMapStringEx(L"en-US", LCMAP_SORTKEY, L"pullet", -1, buffer, 16, 0, 0, 0) == 0 && GetLastError() == ERROR_INVALID_FLAGS, "LCMAP_SORTKEY isn't supported");
+    check(LCMapStringEx(L"en-US", LCMAP_SORTKEY | LCMAP_UPPERCASE, L"pullet", -1, buffer, 16, 0, 0, 0) == 0 && GetLastError() == ERROR_INVALID_FLAGS, "LCMAP_SORTKEY doesn't go with a mapping");
+    check(LCMapStringEx(L"en-US", LCMAP_SORTKEY, L"pullet", -1, 0, 0, 0, 0, 0) > 0, "LCMAP_SORTKEY asks for the size");
 
     SetLastError(0);
     check(LCMapStringEx(L"xx-XX", LCMAP_UPPERCASE, L"pullet", -1, buffer, 16, 0, 0, 0) == 0 && GetLastError() == ERROR_INVALID_PARAMETER, "LCMapStringEx of an unknown locale");

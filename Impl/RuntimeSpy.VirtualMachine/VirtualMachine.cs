@@ -268,8 +268,8 @@ namespace RuntimeSpy.VirtualMachine {
         public ulong Run(ulong maxSteps) {
             ulong steps = 0;
 
-            while (steps < maxSteps && kernel.Scheduler.Step())
-                steps++;
+            while (steps < maxSteps && kernel.Scheduler.Run(maxSteps, ref steps)) {
+            }
 
             return steps;
         }
@@ -291,8 +291,8 @@ namespace RuntimeSpy.VirtualMachine {
                 try {
                     while (steps < maxSteps) {
                         try {
-                            for (; steps < maxSteps; steps++) {
-                                if (!scheduler.Step()) {
+                            while (steps < maxSteps) {
+                                if (!scheduler.Run(maxSteps, ref steps)) {
                                     return scheduler.Stop switch {
                                         SchedulerStop.Idle => VMRunState.Sleeping,
                                         SchedulerStop.WaitingForHost => VMRunState.WaitingForHost,

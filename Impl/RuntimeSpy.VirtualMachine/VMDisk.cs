@@ -60,14 +60,30 @@ namespace RuntimeSpy.VirtualMachine {
         public IFileSystem FileSystem => fs;
 
         /// <summary>
-        /// Maximum number of bytes programs can use, counted in clusters.
+        /// Maximum number of bytes programs can use, counted in clusters. Only the host can
+        /// change it, with <see cref="SetQuota"/>.
         /// </summary>
-        public long QuotaBytes { get; }
+        public long QuotaBytes { get; private set; }
 
         /// <summary>
         /// Bytes currently in use, counted in clusters.
         /// </summary>
         public long UsedBytes { get; private set; }
+
+        /// <summary>
+        /// Changes the size of the disk, such as to make room for something the user installs.
+        /// </summary>
+        /// <param name="quotaBytes">
+        /// The new <see cref="QuotaBytes"/>. If more is in use already, nothing is lost, but
+        /// nothing can be added either.
+        /// </param>
+        /// <exception cref="ArgumentOutOfRangeException">It's less than a cluster.</exception>
+        public void SetQuota(long quotaBytes) {
+            if (quotaBytes < ClusterSize)
+                throw new ArgumentOutOfRangeException(nameof(quotaBytes), $"The quota must be at least one cluster ({ClusterSize} bytes).");
+
+            QuotaBytes = quotaBytes;
+        }
 
         /// <summary>
         /// Bytes a file of <paramref name="length"/> bytes occupies on disk: whole

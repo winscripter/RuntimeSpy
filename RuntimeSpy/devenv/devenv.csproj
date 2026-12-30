@@ -15,6 +15,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Can't be compiled ahead of time: it needs Microsoft.VisualStudio.Telemetry, which isn't there. Interpret it instead. -->
+    <_AOT_InternalForceInterpretAssemblies Include="Microsoft.VisualStudio.TextTemplating.15.0.dll" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.15" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.15" PrivateAssets="all" />
   </ItemGroup>
@@ -52,5 +57,24 @@
   <ItemGroup>
     <Folder Include="Scripting\" />
   </ItemGroup>
+
+  <!--
+    The WASM tools take the COM methods in these assemblies for calls into the runtime, and fail on some of their
+    parameters. Hide the assemblies from that step only; they're still part of the app.
+  -->
+  <Target Name="HideComInteropFromNativeCalls" BeforeTargets="_GenerateManagedToNative">
+    <ItemGroup>
+      <HiddenComInterop Include="@(_WasmAssembliesInternal)"
+                        Condition="'%(Filename)' == 'Microsoft.VisualStudio.Interop' or '%(Filename)' == 'Microsoft.VisualStudio.Imaging.Interop.14.0.DesignTime'" />
+      <_WasmAssembliesInternal Remove="@(HiddenComInterop)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="RestoreComInteropAfterNativeCalls" AfterTargets="_GenerateManagedToNative">
+    <ItemGroup>
+      <_WasmAssembliesInternal Include="@(HiddenComInterop)" />
+      <HiddenComInterop Remove="@(HiddenComInterop)" />
+    </ItemGroup>
+  </Target>
 
 </Project>

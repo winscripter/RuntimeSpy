@@ -60,11 +60,6 @@ namespace RuntimeSpy.VirtualMachine {
         private uint nextId = FirstId;
 
         /// <summary>
-        /// How many instructions the processes that have ended executed.
-        /// </summary>
-        private ulong endedInstructions;
-
-        /// <summary>
         /// Creates an empty VM.
         /// </summary>
         /// <param name="ram">Size of the VM's physical memory in bytes, a positive multiple of 4096.</param>
@@ -118,16 +113,7 @@ namespace RuntimeSpy.VirtualMachine {
         /// <summary>
         /// How many instructions all processes have executed so far, including those that have ended.
         /// </summary>
-        public ulong InstructionsRetired {
-            get {
-                ulong total = endedInstructions;
-
-                foreach (VMProcess process in processes)
-                    total += process.InstructionsRetired;
-
-                return total;
-            }
-        }
+        public ulong InstructionsRetired => Time.Instructions;
 
         /// <summary>
         /// Raised when the host did something that may let the VM go on, such as writing to a pipe.
@@ -283,10 +269,8 @@ namespace RuntimeSpy.VirtualMachine {
             // Threads waiting for it can go on.
             Scheduler.Notify();
 
-            if (started) {
-                endedInstructions += process.InstructionsRetired;
+            if (started)
                 ProcessExited?.Invoke(process);
-            }
         }
 
         /// <inheritdoc/>
